@@ -1,10 +1,10 @@
 ---
 title: "Upgrade"
-description: "Move your deployment to a newer unicorn release with one command, and know why the database changes first."
+description: "Back up your database, pull a newer unicorn release, run migrations and deploy, verify the sync, or roll back safely."
 icon: refresh-cw
 ---
 
-A newer unicorn release can add tables and columns to your database. `npm run upgrade` applies those changes first and then deploys the new code. Your history, sources and connected apps carry over.
+`npm run upgrade` applies pending remote database migrations first and then deploys the updated Worker code. Your course history, configured sources, saved plans, corrections, and connected apps carry over, and if you are upgrading from a release that predates connected apps, deploying automatically creates and binds the key-value store for connected apps.
 
 ## Upgrade
 
@@ -14,70 +14,70 @@ A newer unicorn release can add tables and columns to your database. `npm run up
     npx wrangler d1 export unicorn --remote --output backup.sql
     ```
 
-    The free Cloudflare plan has no point-in-time restore, so this export is your only way back. Keep the file until you have run the checks below.
+    Cloudflare's free plan does not include point-in-time database restore, so this export is your recovery path. Keep `backup.sql` until your post-upgrade checks succeed.
   </Step>
-  <Step title="Get the new release">
-    From your unicorn folder:
+  <Step title="Pull the new release">
+    Because `npm run setup` writes your personal `database_id` directly into the git-tracked `wrangler.jsonc` file, `git pull` can stop or report a merge conflict if the new release also modifies `wrangler.jsonc`. Before pulling, note your `database_id` value or run `git stash`:
 
     ```bash
     git pull
     npm install
     ```
 
-    {/* TODO: verify — `npm run setup` writes your database ID into the tracked wrangler.jsonc, so `git pull` can report a conflict there. Confirm the recommended way to keep that line. */}
-
-    If `git pull` stops because of changes in `wrangler.jsonc`, that is your own database ID. Keep your line when you resolve it.
+    If you stashed local edits, run `git stash pop` after `git pull`. If git marks a conflict in `wrangler.jsonc`, keep your local `database_id` line and accept all other upstream changes in `wrangler.jsonc`. Running `npm install` after pulling ensures updated packages are installed before you migrate and deploy.
   </Step>
   <Step title="Run the upgrade">
     ```bash
     npm run upgrade
     ```
 
-    This runs two commands in order: it applies the database migrations to your remote database, then deploys the Worker.
+    This executes `wrangler d1 migrations apply unicorn --remote` followed by `wrangler deploy`. The hourly scheduler stays running through a normal deploy, so you do not need to start it again unless you had stopped it.
   </Step>
-  <Step title="Check it">
-    Open `https://<your-worker>.workers.dev/health`. You want `"status":"ready"`, `"database":true` and `"scheduler":"running"`. Then ask your agent to check unicorn's status, as in [Connect your agent](/unicorn/connect#verify-the-connection).
+  <Step title="Verify the deployment">
+    Open `https://<your-worker>.workers.dev/health` or query it with `curl`. Expect HTTP `200` with `"status": "ready"`, `"database": true`, and `"scheduler": "running"`.
+
+    Ask any connected client to check unicorn's status as described in [Verify the connection](/unicorn/connect#verify-the-connection).
   </Step>
 </Steps>
 
-You do not need to start the scheduler again. It keeps running through a deploy unless you had stopped it.
-
-## Why the database changes first
-
-The hourly sync in the new code reads tables and columns that the new migrations add. If you deploy first, every sync fails until the migration lands. If you migrate first, the old code keeps working against a database that only gained something.
-
-For the same reason, do not run `wrangler deploy` by itself to upgrade. Always use `npm run upgrade`, or the two commands it contains, in that order.
-
-To see which migrations your database has applied:
-
-```bash
-npx wrangler d1 migrations list unicorn --remote
-```
-
-A migration that has already run is never run again.
-
 ## Check the sync after an upgrade
 
-To run a sync now rather than wait for the hour, use the settings page: open **Maintenance** and click **Sync now**.
+Trigger an immediate sync instead of waiting for the next hourly run:
 
-From a terminal, use your admin token:
+- From `/settings`, open the **Maintenance** card and click **Sync now**.
+- From a terminal using your admin token:
 
 ```bash
 curl -X POST https://<your-worker>.workers.dev/sync -H "Authorization: Bearer <your-admin-token>"
 ```
 
-A `200` answer means every source pulled cleanly. A `207` means at least one source reported an error, and the response names it.
+HTTP `200` means every configured source pulled without errors. HTTP `207` means at least one source reported an error, and the JSON response names the failing source and its error code.
+
+## Why the database changes first
+
+The new Worker's hourly sync reads tables and columns added by the new migrations. Deploying before migrating causes every hourly sync to fail until migrations run, whereas migrating first keeps the older running Worker working while additive changes land.
+
+Never upgrade by running `npx wrangler deploy` by itself; always use `npm run upgrade`, or apply remote migrations first and then deploy.
+
+To inspect which migrations have already been applied to your remote database:
+
+```bash
+npx wrangler d1 migrations list unicorn --remote
+```
+
+Migrations already recorded as applied are never run a second time.
 
 ## If you deployed an earlier version
 
-Releases before the memory layer ran their own AI agent inside the Worker and had a different database. If your database is at migration 0011, the upgrade to the current release also:
+Earlier releases ran their own AI agent inside the Worker and used a different database schema. If your database is at migration `0011` or earlier, upgrading to the current release (`0016`) also:
 
-- Deletes the old agent's conversation history, notification queue and job records. They are not recoverable without your backup.
-- Keeps your saved corrections.
-- Copies your existing change history into the new format, and later removes the noisiest legacy entries, such as view counts and vote counts, while keeping real changes like deadlines and state changes. Your agent's saved position in the change feed keeps working.
+- Deletes the old agent's conversation history, notification queue, and job records (unrecoverable without `backup.sql`).
+- Keeps your saved `remember` corrections, items, plans, briefs, sources, and settings.
+- Copies existing change history into the new format and prunes noisy legacy counter entries (such as view, vote, star, and reply counts, and author-swap noise) while keeping real changes (such as new items, deadlines, and state changes) and preserving sequence numbers so your agent's saved cursor keeps working.
+- Adds support for custom read-only tools and encrypted `/settings` source credentials (existing Worker secrets continue taking precedence unchanged).
 - Removes the old agent class from the Worker.
 
-The Telegram, email and Discord settings are no longer read by anything. You can delete those secrets:
+Telegram, email, Discord notifier, and BYOK model secrets are no longer read by anything in unicorn. Check which secrets are set first with `npx wrangler secret list`, and delete only the obsolete ones that appear:
 
 ```bash
 npx wrangler secret list
@@ -90,11 +90,11 @@ npx wrangler secret delete EMAIL_FROM
 npx wrangler secret delete EMAIL_TO
 ```
 
-Delete only the ones `secret list` shows. Keep `ADMIN_TOKEN`, `MCP_TOKEN` and every source credential.
+Keep `ADMIN_TOKEN`, `MCP_TOKEN`, and all source credentials.
 
 ## Roll back
 
-Database migrations only go forward, and your backup cannot be replayed over a migrated database. To go back, restore the backup into a new database and point the older release at it. Your original database stays untouched, so you can move forward again later.
+Database migrations only move forward, and `backup.sql` cannot be imported over an already-migrated database because table definitions collide. To roll back, restore `backup.sql` into a new database and point the previous code checkout at it; your original `unicorn` database stays untouched so you can upgrade again later.
 
 <Steps>
   <Step title="Restore the backup into a new database">
@@ -103,27 +103,27 @@ Database migrations only go forward, and your backup cannot be replayed over a m
     npx wrangler d1 execute unicorn-rollback --remote --file backup.sql
     ```
 
-    The first command prints a database ID. Copy it.
+    Copy the `database_id` printed by the first command.
   </Step>
-  <Step title="Check out the release you came from">
+  <Step title="Check out the previous release">
     ```bash
     git checkout <previous-commit>
     ```
   </Step>
-  <Step title="Point it at the restored database">
-    In that checkout's `wrangler.jsonc`, set `database_name` to `unicorn-rollback` and `database_id` to the ID you copied.
+  <Step title="Configure wrangler.jsonc for the restored database">
+    In that checkout's `wrangler.jsonc`, set `database_name` to `unicorn-rollback` and `database_id` to the new ID you copied.
+
+    If you are rolling back past the memory-layer release, append one entry to the `migrations` list in `wrangler.jsonc` before deploying because Cloudflare has already removed the old agent class:
+
+    ```json
+    { "tag": "v4", "new_sqlite_classes": ["AgentSession"] }
+    ```
   </Step>
-  <Step title="Deploy">
+  <Step title="Deploy the checked-out release">
     ```bash
     npx wrangler deploy
     ```
   </Step>
 </Steps>
 
-If you are rolling back past the memory-layer release, add one more entry to the `migrations` list in `wrangler.jsonc` before you deploy, because Cloudflare has already removed the old agent class:
-
-```json
-{ "tag": "v4", "new_sqlite_classes": ["AgentSession"] }
-```
-
-The old agent's conversations do not come back. Only the database does.
+Old agent conversation state does not come back on rollback; only the database contents from `backup.sql` are restored.
