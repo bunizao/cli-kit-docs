@@ -1,122 +1,128 @@
 ---
 title: "Connect your agent"
-description: "Add unicorn to Claude Code, claude.ai, Claude desktop, Claude on mobile, Cowork or ChatGPT."
+description: "Connect unicorn to Claude Code, claude.ai, Claude desktop, Claude mobile, Cowork, or ChatGPT using an MCP token or browser approval."
 icon: plug
 ---
 
-Your agent reaches unicorn at one address: `https://<your-worker>.workers.dev/mcp`. Every client below uses it. What differs is how you prove it is you.
+Every direct MCP client and custom connector connects to `https://<your-worker>.workers.dev/mcp` on a [deployed unicorn](/unicorn/deploy). Clients sign in either with an MCP token (a long bearer secret pasted once, copied from the **Connect your agent** card on `/settings`, which also provides ready-to-copy commands with your token filled in) or through browser approval (OAuth), where you sign in with username `unicorn` and your admin token and click **Approve**.
 
-<Info>
-  There are two ways to sign in. A **token** is a long secret you paste once, which suits a terminal or a script. **OAuth** opens a page in your browser where you approve the connection, which is what claude.ai and ChatGPT use. unicorn supports both, so you pick whichever your client offers.
-</Info>
-
-| Client | How it connects |
-| --- | --- |
-| Claude Code | Plugin (token), or direct add (token or browser approval) |
-| claude.ai (web) and Claude desktop | Custom connector, browser approval |
-| Claude on mobile | The same account connection, nothing to add |
-| Cowork | The same account connection, nothing to add |
-| ChatGPT | Custom connector, browser approval only |
-
-## Before you start
-
-- A deployed unicorn. See [Deploy](/unicorn/deploy).
-- Your admin token, for the browser approval page. The user name there is `unicorn`.
-- Your MCP token for a token sign-in. The **Connect your agent** card on the settings page shows commands with it already filled in.
+| Client | Connection method | Sign-in |
+| --- | --- | --- |
+| Claude Code | Plugin, or direct `claude mcp add` | MCP token (plugin or `--header`), or browser approval (`/mcp`) |
+| claude.ai and Claude desktop | Custom connector | Browser approval |
+| Claude mobile | Shared account connector | Inherits claude.ai or desktop approval |
+| Cowork | Shared account connector | Inherits claude.ai or desktop approval |
+| ChatGPT | Custom connector | Browser approval only |
 
 ## Claude Code
 
-Use the plugin. It adds the connection, the four playbooks and a start-of-session check for unread briefs.
+The unicorn plugin installs the MCP connection, the four playbook skills, the `setup-routines` skill, and a session-start check for unread briefs.
 
 <Steps>
-  <Step title="Add the plugin">
+  <Step title="Install the plugin">
+    Run these commands in your terminal:
+
     ```bash
     claude plugin marketplace add TuuHub/unicorn
     claude plugin install unicorn@unicorn
     ```
 
-    Inside a session, the equivalent is `/plugin marketplace add TuuHub/unicorn` followed by `/plugin install unicorn`. The settings page shows these slash forms.
+    Inside an active Claude Code session, run `/plugin marketplace add TuuHub/unicorn` followed by `/plugin install unicorn`. Both slash commands are also shown on `/settings` under **Connect your agent**.
   </Step>
-  <Step title="Enter two values">
-    Claude Code asks for your **Worker URL** and your **MCP token**. You can change them later with `/config`. Enter the base address, such as `https://<your-worker>.workers.dev`, with no trailing slash and without `/mcp`. The token is stored and never shown again.
+  <Step title="Enter your Worker URL and MCP token">
+    During installation, Claude Code prompts for two values, which you can change later with `/config`:
+
+    - **Worker URL**: Enter your base address without a trailing slash and without `/mcp` (for example, `https://<your-worker>.workers.dev`), because the plugin appends `/mcp` automatically.
+    - **MCP token**: Paste your MCP token secret. Claude Code stores it securely and never displays it again.
   </Step>
   <Step title="Start a new session">
-    Open Claude Code in any folder. At the start of each session the plugin asks unicorn for up to five unread brief titles and prints them. If unicorn does not answer within three seconds, it stays silent and the session starts normally.
+    Restart Claude Code or open a new session to load the MCP server and skills. On session startup, resume, or clear, the plugin requests up to 5 unread brief titles from unicorn and prints them as session context. If the plugin is not configured yet, there are no unread briefs, or unicorn does not answer within 3 seconds, the check stays silent and the session starts normally.
   </Step>
 </Steps>
 
-The plugin also includes a `setup-routines` skill, which schedules the playbooks for you. See [Playbooks](/unicorn/playbooks#schedule-them).
+To schedule the four playbooks, ask Claude to "set up my unicorn routines" to run the `setup-routines` skill (see [Playbooks](/unicorn/playbooks#schedule-them)). Because Claude Code cloud routines and Cowork scheduled tasks run without access to your local plugin configuration, add unicorn as a claude.ai connector before scheduling routines.
 
 ### Without the plugin
 
-Add the connection directly, with your MCP token:
+Add the connection directly with your MCP token:
 
 ```bash
 claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp --header "Authorization: Bearer <your-token>"
 ```
 
-Or leave out `--header` to sign in through the browser. Run `/mcp` inside a session, choose `unicorn` and follow the approval page.
+To use browser approval instead, omit `--header`:
 
-## claude.ai, Claude desktop, mobile and Cowork
+```bash
+claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp
+```
 
-Add unicorn once to your Claude account and every Claude app uses it.
+Then run `/mcp` inside a Claude Code session, select `unicorn`, sign in with username `unicorn` and your admin token, and click **Approve**.
+
+## claude.ai, Claude desktop, mobile, and Cowork
+
+Adding unicorn once to your Claude account makes it available across claude.ai, Claude desktop, Claude mobile, and Cowork.
 
 <Steps>
   <Step title="Open connectors">
-    In claude.ai, go to **Customize → Connectors**. Depending on your version, the entry is under **Settings → Connectors**.
+    In claude.ai, open **Customize → Connectors** (or **Settings → Connectors**, depending on your version).
   </Step>
   <Step title="Add a custom connector">
     Click **Add custom connector** and enter `https://<your-worker>.workers.dev/mcp`.
   </Step>
-  <Step title="Approve">
-    Claude opens your browser. When the browser asks for a user name and password, enter `unicorn` and your admin token, then click **Approve**.
+  <Step title="Approve the connection">
+    When your browser opens unicorn's approval page, sign in with username `unicorn` and your admin token, then click **Approve**.
   </Step>
 </Steps>
 
-On a Team or Enterprise plan, an owner first adds the connection under **Organization settings → Connectors**. Each member then clicks **Connect** under their own **Customize → Connectors** and approves it separately. Every person who connects needs the admin token of the deployment, so share unicorn only with people who should see that student's data.
+On a Team or Enterprise plan, an organization owner adds the connector once under **Organization settings → Connectors**, and each member clicks **Connect** under their own **Customize → Connectors** to approve it individually. Because every approval requires that deployment's admin token and unicorn holds one person's courses, share unicorn only with people who should see that student's data.
 
-Claude on your phone and Cowork read the same account list, so there is nothing more to add once you have approved on the web or desktop. Cowork's scheduled tasks reach unicorn through this same connection.
+Claude mobile and Cowork read the same account connector list, so nothing else needs to be added after you approve in claude.ai or Claude desktop. Cowork's scheduled tasks reach unicorn through this connector.
 
 ## ChatGPT
 
-ChatGPT needs a paid plan and Developer mode.
+ChatGPT connectors require a paid plan (Plus or above), Developer mode, and browser approval (OAuth). A pasted MCP token does not work in ChatGPT connectors.
 
 <Steps>
-  <Step title="Turn on Developer mode">
-    Go to **Settings → Apps & Connectors → Advanced settings** and switch on **Developer mode**.
+  <Step title="Switch on Developer mode">
+    Open **Settings → Apps & Connectors → Advanced settings** and switch on **Developer mode**.
   </Step>
   <Step title="Create the connector">
-    Go to **Settings → Connectors** and click **Create**. Enter `https://<your-worker>.workers.dev/mcp`.
+    Open **Settings → Connectors**, click **Create**, and enter `https://<your-worker>.workers.dev/mcp`.
   </Step>
-  <Step title="Approve">
-    Sign in with user name `unicorn` and your admin token, then click **Approve**.
+  <Step title="Approve the connection">
+    Sign in with username `unicorn` and your admin token, then click **Approve**.
   </Step>
 </Steps>
 
-ChatGPT accepts browser approval only. A pasted token does not work there.
+ChatGPT calls tools, but it does not show unicorn's playbooks in a prompt picker. Ask for a playbook in plain language (for example, "Run the unicorn weekly-plan playbook."), which invokes `run_playbook`. See [Playbooks](/unicorn/playbooks).
 
-ChatGPT calls tools but does not list unicorn's playbooks as commands. To run one, ask for it in words: "Run the unicorn weekly-plan playbook." See [Playbooks](/unicorn/playbooks).
-
-ChatGPT may ask you to confirm each tool call that saves something, such as marking briefs read or saving a plan. That prompt is ChatGPT's own default. Those calls only ever change unicorn's notes, never a source.
-
-## What approving grants
-
-Approving gives that client one permission: read your unicorn memory and update unicorn's own notes, such as briefs and plans. It never writes to Ed, Moodle, Canvas or Gmail. See [Security](/unicorn/security).
-
-A connection renews its sign-in on its own, and each renewal lasts 30 days. If a client asks you to approve again, sign in as before. {/* TODO: verify — the refresh token TTL is 30 days; confirm whether a rotated refresh token restarts that window. */} To cut one off, open the settings page and remove it under **Connected apps**. The client then has to ask for approval again.
+ChatGPT may ask you to confirm each tool call that saves data in unicorn, such as marking briefs read, saving a plan, labeling items, or saving a note. That confirmation prompt is ChatGPT's default behavior; those calls only update unicorn's own notes and never write to Ed, Moodle, Canvas, or Gmail.
 
 ## Verify the connection
 
-In any client, ask:
+In any connected client, ask:
 
 ```text
 Check unicorn's status.
 ```
 
-Your agent calls `status` and replies with one line per source, showing its item count and either `last sync` with a time or `waiting for its first sync`, followed by the scheduler state and your timezone.
+Your agent calls `status` and reports:
+
+- One line per source with its active item count and sync state: `last sync` with a timestamp, `configured, waiting for its first sync`, or `not configured` (plus `error:` if the last sync failed).
+- The scheduler state (`Scheduler: running` or `Scheduler: stopped`) and your timezone.
 
 <Check>
-  Each source you set up shows a recent `last sync` time and no `error:`, and the line `Scheduler: running` appears. The connection works end to end.
+  Every configured source shows a recent `last sync` time with no `error:`, and `Scheduler: running` appears. The connection is working end to end.
 </Check>
 
 If the client cannot connect, see [Troubleshooting](/unicorn/troubleshooting#a-client-cannot-connect).
+
+## What approving grants
+
+Approving a client grants one permission: read your unicorn memory and update unicorn's own notes (briefs, plans, labels, and corrections). Approved connections cannot access admin tools and never write to Ed, Moodle, Canvas, or Gmail. See [Security](/unicorn/security).
+
+When you approve a local desktop or terminal app that redirects back to your own computer, the consent page displays a warning reminding you to approve only if you started the connection yourself.
+
+Access tokens last 1 hour and renew automatically in the background. The approved connection itself lasts 30 days from initial approval; background renewals rotate the token without extending that 30-day window, so after 30 days the client asks you to approve again.
+
+A unicorn deployment allows up to 20 registered OAuth clients at once. If you hit that limit when adding a new client, revoke an unused app first. To cut off a client's access, open `/settings`, go to **Connected apps**, and click **Revoke** next to the app; that client must ask for approval again before it can reconnect.

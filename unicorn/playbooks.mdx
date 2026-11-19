@@ -1,40 +1,22 @@
 ---
 title: "Playbooks"
-description: "Run unicorn's four built-in procedures on demand or on a schedule: weekly plan, assignment breakdown, forum brief and triage."
+description: "Run unicorn's four built-in procedures (weekly-plan, decompose-assignment, forum-brief, and triage) on demand or on a schedule."
 icon: list-checks
 ---
 
-A playbook is a written procedure that your agent follows. unicorn supplies the steps and the data, your agent does the thinking, and the result lands in your briefs or plans. unicorn runs no model itself, so a playbook only happens when your agent runs it.
+A playbook is a written procedure that your agent follows. unicorn supplies the procedure steps, prefetched data, and your saved `remember` notes. Your agent does the reasoning and writes the resulting briefs, plans, or bucket labels. Because unicorn runs no model itself, a playbook runs only when your agent invokes it.
 
-Each playbook needs only unicorn. If you also have Ed or Moodle connected live, your agent may use them to read a spec or a thread in full, but the playbook works without them.
+Every playbook works with unicorn alone. If you also have live campus tools connected (such as Ed, Moodle, Canvas, or Gmail), your agent may use them to read a full specification or thread, though none are required.
 
-## The four playbooks
+## Run on demand
 
-| Playbook | What it does | Output | Suggested schedule |
-| --- | --- | --- | --- |
-| `weekly-plan` | Builds a dated checklist for the next seven days across every course, using deadlines due in the next 14 days. | A weekly plan and a brief | Monday 07:30 |
-| `decompose-assignment` | Splits each assessment due within 21 days that has no plan yet into three to seven tasks, spread across the days left. | An assignment plan and a brief per assessment | Daily 08:00 |
-| `forum-brief` | Summarises staff notices and edited threads since the last forum brief, grouped by course. | A brief | Daily 18:00 |
-| `triage` | Files items unicorn could not place into buckets. It leaves unsure items alone. | Labels, and a brief only if something needs you | Daily 07:15 |
-
-How each one behaves, in terms you can check:
-
-- **weekly-plan** puts multi-day work on the earlier days, not the day before it is due. When two deadlines collide, or a state is unclear, it adds a "Needs your input" section and asks one question. A quiet week still produces a plan that says nothing is due, so your other devices find a plan for it.
-- **decompose-assignment** never overwrites a plan that exists. If it cannot find the assessment's description, it says so instead of inventing tasks. It sizes the work to the assessment's weight and plans lighter weekends unless you have told it otherwise.
-- **forum-brief** remembers where it stopped, so each run covers only what is new. It always writes a brief, saying "Nothing new on the forums" when that is the case, so the next run does not re-read the same period.
-- **triage** puts something in `life/other` rather than guess a course, and never changes a label you or your agent set on purpose. See [buckets](/unicorn/reference/tools#buckets).
-
-All four follow the notes you saved with `remember`. A note such as "no work on Sundays" changes the plans.
-
-## Run one now
-
-Ask for it by name, in any client:
+Ask for any playbook by name in any connected client:
 
 ```text
 Run the unicorn weekly-plan playbook.
 ```
 
-To narrow it, say so in the request:
+To narrow a run to one course or assignment, name the target in your request:
 
 ```text
 Run the unicorn forum-brief playbook for UNIT only.
@@ -44,53 +26,65 @@ Run the unicorn forum-brief playbook for UNIT only.
 Run the unicorn decompose-assignment playbook for the second assignment in UNIT.
 ```
 
-{/* TODO: verify — the playbook prompts declare an `assignment` or `course` argument, but unicorn's text for the procedure does not insert it. Naming the target in your request works because your agent reads it, not because unicorn passes it on. */}
+Although the `decompose-assignment` and `forum-brief` prompts declare optional `assignment` and `course` arguments, unicorn returns the procedure text verbatim without substituting those arguments. The `run_playbook` tool accepts only the playbook name (`weekly-plan`, `decompose-assignment`, `forum-brief`, or `triage`). Naming a course or assignment in your message works because your agent reads your target and scopes the steps itself.
 
-How your client offers them:
+Each client exposes playbooks differently:
 
-- **Claude Code with the plugin** installs each playbook as a skill. Claude picks the right one from a request such as "plan my week" or "what did staff post". Type `/` and search for the playbook name to choose one yourself. {/* TODO: verify — the exact slash command names the plugin produces. */}
-- **claude.ai** serves them as prompts you can pick from your connector.
-- **ChatGPT and any client that only calls tools** use the `run_playbook` tool. Say "run the weekly-plan playbook" and the client calls it.
+- **Claude Code with the unicorn plugin**: Installs five skills (`unicorn-weekly-plan`, `unicorn-decompose-assignment`, `unicorn-forum-brief`, `unicorn-triage`, and `unicorn-setup-routines` for scheduling). Claude picks the matching skill from plain requests such as `"plan my week"` or `"what did staff post"`, or you can type `/` and choose a skill by name.
+- **claude.ai**: Exposes `weekly-plan`, `decompose-assignment`, `forum-brief`, and `triage` as prompts you can pick from your **unicorn** connector.
+- **ChatGPT and tool-only clients**: Call the `run_playbook` tool when you ask to run a playbook by name. In one call, `run_playbook` returns the procedure text, your saved `remember` corrections, and the starting data for that playbook.
 
-`run_playbook` returns the procedure, the data it needs, already fetched, and your saved corrections. Your agent then follows the steps, filing briefs and plans as it goes.
+## Built-in playbooks
+
+| Playbook | What it does | Output | Suggested schedule (local) |
+| --- | --- | --- | --- |
+| `weekly-plan` | Builds a dated 7-day checklist across course and life deadlines using a 14-day lookahead. | A weekly plan and a `weekly-plan` brief | Monday `07:30` |
+| `decompose-assignment` | Splits unsubmitted or incomplete assessments due within 21 days into 3 to 7 dated tasks with hour estimates. | An assignment plan and an `assignment-plan` brief per assessment | Daily `08:00` |
+| `forum-brief` | Summarizes new staff notices and edited threads or content since the previous brief, grouped by course. | A `forum-brief` brief | Daily `18:00` |
+| `triage` | Sorts unlabeled course and life items into the five bucket patterns. | Bucket labels in one batch, plus a `triage` brief when review is needed | Daily `07:15` |
+
+All four playbooks receive every verbatim note you saved with `remember` under `corrections`. A note such as `"no work on Sundays"` overrides default scheduling assumptions.
+
+### weekly-plan
+
+Builds a dated checklist for the next 7 days across every course and non-course life deadline, looking ahead 14 days so multi-day assignments due in days 8 to 14 already appear on this week's calendar. It ranks items by due date and effort, placing multi-day work on earlier days rather than the day before it is due.
+
+- **Prefetched data**: Current local ISO week, items due within 14 days, course codes, and any existing plan for that week.
+- **Ambiguities**: When two deadlines collide on the same day or an item's status is unclear, adds a `"Needs your input"` section with at most one clarifying question without blocking the rest of the plan.
+- **Repeated and quiet runs**: Uses the local ISO week (such as `2026-W39`) as its key so running twice in the same week creates no duplicate briefs. When nothing is due in the next 14 days, still saves a plan and brief saying `"Nothing due this week."` so other devices reading your plan find a real entry.
+
+### decompose-assignment
+
+Scans every unsubmitted or incomplete assessment due within 21 days that has no plan yet, or a single assessment you name. It splits the remaining work into 3 to 7 concrete dated tasks with hour estimates sized to the assessment's weight, spreading tasks across the remaining days with lighter weekends unless a `remember` note says otherwise.
+
+- **Prefetched data**: Unsubmitted assessments due within 21 days that have no plan yet.
+- **Existing plans**: Never overwrites an existing plan. When run interactively for a named assignment that already has one, your agent reports that and shows the existing plan.
+- **Missing specs or empty runs**: If no specification or description exists in the assessment, its bucket, or a connected live source, your agent notes in the brief that the specification could not be found instead of inventing tasks. If no assessments need a plan or a named assessment is not found, nothing is saved and your agent reports that plainly.
+
+### forum-brief
+
+Summarizes new staff notices and edited threads or content since the previous forum brief for all courses or a single course you name. It reads up to 5 pages of 200 change events per run and groups results by course, newest first, skipping courses with no new activity. For edited items, it explains what changed rather than only noting that an edit happened.
+
+- **Prefetched data**: Starting cursor from the previous forum brief (or `0`) plus up to 200 change events since that cursor.
+- **Cursor tracking and quiet runs**: Records a trailing cursor line (`cursor: <n>`) in each brief so the next run covers only newer changes. Quiet runs still write a brief saying `"Nothing new on the forums."` so the cursor advances and the next run does not re-read the same period.
+
+### triage
+
+Sorts unlabeled items across courses and life into the five bucket patterns: `course/<CODE>/<assignment-slug>`, `course/<CODE>/general`, `life/events`, `life/admin`, and `life/other`. It reuses existing assignment slugs and adds a topic only when unambiguous. See [buckets](/unicorn/reference/tools#buckets) for pattern rules.
+
+- **Prefetched data**: Up to 100 unlabeled items, known course codes, and the five bucket patterns.
+- **Conservative placement**: Never changes a label that you or your agent previously set deliberately. Chooses `life/other` rather than guessing a course, and leaves genuinely ambiguous items unlabeled.
+- **Quiet runs**: Skips writing a brief completely when everything labels cleanly with nothing needing review. Otherwise writes a `triage` brief titled `Triage — items needing a look`.
 
 ## Schedule them
 
-A scheduled run is a routine: your client's own scheduler starts a fresh session on a timetable and sends one line, such as "Run the unicorn weekly-plan playbook." unicorn has no scheduler for playbooks, because unicorn never starts your agent.
+A scheduled run is a routine managed by your AI client's scheduler, which starts a fresh session on a timetable and sends a one-line prompt. unicorn has no built-in scheduler for playbooks because unicorn never starts your agent.
 
 <Warning>
-  A routine runs in the cloud, so it cannot use a plugin or local connection on your computer. It reaches unicorn only through the connector you added to your Claude account. Complete the claude.ai steps in [Connect your agent](/unicorn/connect) first.
+  Claude Code routines and Cowork scheduled tasks run in the cloud, so they cannot use your local plugin config or a local MCP connection on your computer. They reach unicorn only through the **unicorn** connector added to your `claude.ai` account (`claude.ai/customize/connectors` pointing to `https://<your-worker>.workers.dev/mcp`, approved with your admin token). Complete the `claude.ai` steps in [Connect your agent](/unicorn/connect) before creating routines.
 </Warning>
 
-### Claude Code
-
-The easiest way is to ask. With the plugin installed, say:
-
-```text
-Set up my unicorn routines.
-```
-
-The plugin's `setup-routines` skill walks you through adding the connection to your account, then creates each routine. To create one yourself:
-
-```text
-/schedule every Monday at 7:30am, run the unicorn weekly-plan playbook
-```
-
-When it asks which connectors the routine can use, make sure unicorn is included. A routine that calls only unicorn does not use files, so any repository works if it asks for one.
-
-You can also create routines in the browser at claude.ai/code/routines, or from the desktop app's Code tab.
-
-### Cowork
-
-Open the **Schedule** tab, click **New Task**, name it, paste the one-line prompt and choose a cadence. Cowork offers hourly, daily, weekly and weekdays, so pick the nearest match. A time may drift from the table above. Check that unicorn is enabled for the task.
-
-### ChatGPT
-
-{/* TODO: verify — ChatGPT scheduling for connectors is not covered in unicorn's docs. Confirm what ChatGPT offers before promising it. */}
-
-unicorn's documentation does not cover scheduling in ChatGPT. Run playbooks there on demand with `run_playbook`.
-
-### The prompts
+Use these exact one-line prompts when creating routines:
 
 | Playbook | Prompt |
 | --- | --- |
@@ -99,6 +93,36 @@ unicorn's documentation does not cover scheduling in ChatGPT. Run playbooks ther
 | `forum-brief` | `Run the unicorn forum-brief playbook.` |
 | `triage` | `Run the unicorn triage playbook.` |
 
-### Check that it worked
+<Tabs>
+  <Tab title="Claude Code">
+    With the unicorn plugin installed, ask:
 
-After a routine has run, ask your agent "What's new in unicorn?". The brief appears with its title, for example "Weekly plan — 2026-W39". Use **Run now** in the scheduler to try one before its first real run.
+    ```text
+    Set up my unicorn routines.
+    ```
+
+    This triggers the `unicorn-setup-routines` skill, which walks you through adding the `claude.ai` connector and creating all four routines.
+
+    You can also create a routine yourself with `/schedule`:
+
+    ```text
+    /schedule every Monday at 7:30am, run the unicorn weekly-plan playbook
+    ```
+
+    Enable the **unicorn** connector for the routine. If the wizard asks for a repository, any repository works because a routine calling only unicorn does not touch local files. You can also create routines in the browser at `claude.ai/code/routines`, or from the Claude desktop app's Code tab (**Routines → New routine → Cloud**).
+  </Tab>
+  <Tab title="Cowork">
+    Open the **Schedule** tab, click **New Task** (or type `/schedule` inside a task), give it a name, paste one of the prompts above, and pick a cadence.
+
+    Cowork offers hourly, daily, weekly, and weekdays presets, so pick the nearest match (exact run times may differ from the suggested schedule table). Enable the **unicorn** connector for the task.
+  </Tab>
+  <Tab title="ChatGPT">
+    unicorn's documentation does not cover scheduled connector runs in ChatGPT. Run playbooks there on demand by asking your agent to call `run_playbook`.
+  </Tab>
+</Tabs>
+
+### Verify a scheduled run
+
+Use **Run now** in your client's scheduler to test a routine immediately before waiting for its next scheduled time.
+
+After a run finishes, ask your agent `"What's new in unicorn?"`. The resulting brief appears with its title, for example `Weekly plan — 2026-W39`.

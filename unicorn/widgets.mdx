@@ -1,48 +1,84 @@
 ---
 title: "Widgets"
-description: "The six interactive views unicorn can show in your agent's chat, which apps display them, and what you see elsewhere."
+description: "unicorn renders six interactive cards in supported chat clients, falls back to full plain text elsewhere, and limits changes to brief read status and plan checklists."
 icon: layout-dashboard
 ---
 
-A widget is a small interactive card that appears inside the chat, in place of a block of text. unicorn has six. Each one shows the same information your agent would otherwise write out, and adds buttons for the obvious next step.
+A widget is an interactive card rendered inside your AI client's chat in place of a block of plain text. Each of unicorn's six widgets displays the same data your agent would otherwise write out in text, paired with buttons for common next actions. Ask your agent in plain words, such as `"Show my unread briefs"` or `"Show my weekly plan"`, and supported clients render the matching card automatically.
+
+Other unicorn actions without a dedicated card (marking briefs read directly, writing a brief, viewing life items, saving a `remember` note, labeling items, or running a playbook) return normal text responses.
 
 ## The six widgets
 
-| Widget | Appears when you ask for | What it shows | Buttons |
-| --- | --- | --- | --- |
-| Briefs | Your unread briefs | Each brief, read or unread | **Mark read**, **Mark all read**, **Discuss this** |
-| Course | One course | Its buckets and the items in each, with staff posts marked | **Open**, **Break this down**, **What do staff say about this?** |
-| Changes | What changed | Recent change events, newest first | **What matters here?** |
-| Plan | A weekly or assignment plan | The checklist, with tickable items | Ticking an item saves the plan. **Replan the rest** |
-| Deadlines | Upcoming deadlines, or a search for items | Items on a timeline by due date | **Plan around this** |
-| Connections | unicorn's status | Each source, its last sync and any error | **Help me fix** a source |
+| Widget | Triggering tools | Primary buttons and actions |
+| --- | --- | --- |
+| [Briefs](#briefs) | `get_briefs` | **Mark read**, **Mark all read**, **Discuss this** |
+| [Course](#course) | `course` | **Open**, **Break this down**, **What do staff say about this?** |
+| [Changes](#changes) | `changes_since` | **What matters here?** |
+| [Plan](#plan) | `get_plan`, `save_plan` | Tick items to auto-save, **Replan the rest** |
+| [Deadlines](#deadlines) | `upcoming`, `search_items` | **Plan around this** |
+| [Connections](#connections) | `status` | **Help me fix** `<Source>` |
 
-A button that says "Discuss this" or "Break this down" does not run anything by itself. It sends a message to your agent, as if you had typed it, and your agent then replies.
+Widget buttons work in one of two ways:
 
-## Where they appear
+- **Prompt buttons** (**Discuss this**, **Break this down**, **What do staff say about this?**, **What matters here?**, **Plan around this**, **Replan the rest**, and **Help me fix** `<Source>`) do not modify unicorn by themselves. Clicking one sends a specific message naming that brief, item, bucket, plan, or source to your agent as if you typed it, and your agent replies. Clients that cannot send follow-up messages from a widget hide prompt buttons automatically rather than showing broken controls.
+- **Direct actions** (**Mark read**, **Mark all read**, and ticking checkboxes on a **Plan**) update unicorn's state immediately and, when your client supports it, quietly inform your agent of the change so your next turn stays in sync.
+
+### Briefs
+
+Appears when you ask for your briefs (`get_briefs`). It displays the unread brief count in the header and each brief with a kind badge, relative timestamp, read status, title, and formatted markdown body, or a caught-up empty state when none are returned.
+
+**Mark read** appears on unread briefs and **Mark all read** sits in the header (disabled when zero briefs are unread). Both mark briefs as read in unicorn. **Discuss this** sends a follow-up message naming that specific brief to your agent.
+
+### Course
+
+Appears when you ask for one course (`course`). It displays the course code, title, term, and source badges, followed by each bucket (with due date, status badge, and expandable items showing source icons, timestamps, a **Staff** badge for staff posts, and snippets) plus a collapsible **Unlabeled** section when unlabeled items exist. If a course query matches multiple offerings, it lists the matches; if none match, it shows an empty state.
+
+**Open** appears inside expanded items and ambiguous course matches that include a URL to open the source link. **Break this down** and **What do staff say about this?** appear on assignment buckets that have a due date, asking your agent to decompose that assignment or summarize staff posts for that bucket.
+
+### Changes
+
+Appears when you ask what changed (`changes_since`). It displays summary count badges by change type (added, archived, restored, deadline changes, state changes, grade changes, content changes, and staff notices) and recent change events grouped by course and bucket. Edited items expand to show **Before** and **After** diffs. When there are no events, it shows `"Nothing changed"`.
+
+**What matters here?** appears in the header when changes are present and asks your agent to highlight what matters in that batch.
+
+### Plan
+
+Appears when you view a weekly or assignment plan (`get_plan`) or your agent saves one (`save_plan`). It displays the heading (**Weekly plan** or **Assignment plan**), the week label for weekly plans, the last-updated time, a progress bar (`done/total done`), and tickable checklist items, or `"No plan yet"` when no plan exists.
+
+Ticking or unticking an item updates only that line in the checklist and automatically saves the plan back to unicorn after a short pause (showing `Saving…` and `Saved`, or an error message if saving fails). **Replan the rest** appears when the plan has checklist items and sends the remaining unchecked tasks to your agent to replan.
+
+### Deadlines
+
+Appears when you ask for upcoming deadlines (`upcoming`) or search for items (`search_items`). It displays items grouped by day along a timeline (highlighting overdue days, due time, course badge, and status badge), plus a **No due date** section for search results without a due date. When empty, it shows `"Nothing coming up"`.
+
+**Plan around this** appears on items that have a due date and asks your agent to help plan around that item and due date.
+
+### Connections
+
+Appears when you check unicorn's status (`status`). It displays each source with a status indicator (connected, stale when the last sync is more than 3 hours old, error, or not connected), item count, last sync time, and any error message, plus a footer showing whether the hourly scheduler is running (with last cycle time) and your configured timezone.
+
+**Help me fix** `<Source>` (for example, **Help me fix Canvas**) appears only on sources that currently have an error and sends a follow-up message with that source and error so your agent can help diagnose it.
+
+## Client support and plain-text fallback
 
 | Client | Widgets |
 | --- | --- |
-| claude.ai (web) | Yes |
+| `claude.ai` (web) | Yes |
 | Claude desktop | Yes |
 | Claude on mobile | Yes |
 | ChatGPT | Yes |
-| Claude Code | No. You get the text version. |
-| Cowork | Not confirmed. If you see plain text, that is the fallback. |
-| Other MCP clients | Only if the client supports MCP Apps. Otherwise you get the text version. |
+| Claude Code | No (displays plain text) |
+| Cowork | Not confirmed (if you see plain text, that is the fallback) |
+| Other MCP clients | Only if the client supports MCP Apps; otherwise displays plain text |
 
-{/* TODO: verify — Cowork widget rendering is not confirmed in unicorn's docs. */}
+Every widget-backed tool also returns the complete plain-text output. Clients without widget support display that plain text, so no information is missing.
 
-## The text fallback
-
-Every tool result also comes as plain text, and the text has the full content. A client that cannot show a widget shows the text, so nothing is missing. Buttons that need your agent, such as **Discuss this**, are hidden in a client that cannot send messages from a widget.
+If you see plain text instead of a card, ask your agent for the same view in plain words (for example, `"show my unread briefs"`) and confirm your client supports widgets in the table above. Seeing plain text in an unsupported client is the expected fallback. It does not indicate a fault in unicorn.
 
 ## What widgets can and cannot do
 
-- They change unicorn's own state only: marking a brief read, or saving a plan when you tick an item.
-- They never write to Ed, Moodle, Canvas or Gmail.
-- They load nothing from the internet. Everything a widget shows came from your unicorn.
-
-## When a widget does not show
-
-Ask your agent for the same thing in words, for example "show my unread briefs", and check that the client is one from the table above. If the plain text shows instead of a card, the client does not support widgets. That is expected and not a fault in unicorn.
+- Widgets change unicorn's own state in only two ways: marking briefs as read (`ack_briefs`) and saving a plan when you tick or untick a checklist item (`save_plan`).
+- Widgets never write to Ed Discussion, Moodle, Canvas, or Gmail.
+- Widgets make no external network requests and load no external assets or scripts. Everything rendered inside a widget comes directly from your unicorn Worker.
+- **Open** buttons only open standard web and email links (`http`, `https`, and `mailto`), blocking unsafe link schemes.
