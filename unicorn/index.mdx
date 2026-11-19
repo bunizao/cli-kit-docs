@@ -1,57 +1,64 @@
 ---
 title: "unicorn"
-description: "A memory layer for your own AI agent: one Worker on your free Cloudflare account that remembers Ed, Moodle, Canvas, Gmail and feeds, and hands the result to your agent."
+description: "A single-user memory layer for your AI agent: one Worker on your free Cloudflare account that syncs Ed, Moodle, Canvas, Gmail, and feeds every hour."
 icon: sparkles
 ---
 
-unicorn remembers your courses so your AI agent doesn't have to start from nothing every session. You deploy it once, to your own free Cloudflare account. Every hour it reads your sources, records what changed, groups what belongs to the same course, and writes a short daily digest. Your agent (Claude Code, claude.ai, Claude desktop, Claude on your phone, Cowork or ChatGPT) then reads that memory through one connection.
+unicorn remembers your courses so your AI agent does not start from scratch each session. You deploy it once to your own free Cloudflare account, where it syncs your sources every hour, records changes, groups items by course, and writes a daily digest. Connect once over remote MCP from Claude Code, claude.ai, Claude desktop, Claude on your phone, Cowork, or ChatGPT.
 
-For a two-minute look at how it works, see the [unicorn site](https://unicorn.tuuhub.com).
+See the [unicorn site](https://unicorn.tuuhub.com) for a two-minute overview, or start with one of two setup paths:
 
-unicorn runs no AI model of its own. Your agent does all the reasoning, with the model you already use. unicorn only reads from your sources and never writes to them: it cannot post to Ed, submit to Moodle or Canvas, or send email.
+- [Set up with your agent](/unicorn/agent-setup): Have a coding agent run setup for you, or tell an agent with terminal access to read `https://unicorn.tuuhub.com/docs/unicorn/agent-setup.md` from a clone of the repository.
+- [Deploy](/unicorn/deploy): Clone the repository and run `npm run setup` by hand.
 
-## Who it is for
+## Trust and scope
 
-unicorn is for a student who already uses an AI agent and wants it to know what happened since yesterday. It is single-user: one deployment holds one person's courses, and nobody else can read it. You deploy it yourself, and you stay in control of the credentials it holds.
+unicorn is single-user: one deployment holds one person's courses on your own Cloudflare account, nobody else can read it, and you control the credentials it stores. It runs no AI model and makes no model calls. Your connected agent does all the reasoning using the model you already use.
 
-It is not a replacement for the [Moodle](/moodle/index), [Ed Discussion](/edstem/index) or [OnTrack](/ontrack/index) tools on this site. Those give your agent live access. unicorn adds the part they don't have, which is memory.
+Toward your external sources, unicorn is strictly read-only. It never writes back to them and cannot post to Ed, submit to Moodle or Canvas, or send email. When your agent saves plans, acknowledges briefs, records standing corrections, or labels items, those writes go only to unicorn's own store on your Cloudflare account.
 
 ## Live and memory
 
-The same source can reach your agent two ways, and the best setup uses both.
+unicorn does not replace the live [Moodle](/moodle/index), [Ed Discussion](/edstem/index), and [OnTrack](/ontrack/index) tools on this site. Those tools give your agent live, real-time access to full page detail one source at a time. unicorn adds memory: it syncs every hour, remembers a baseline, detects changes, and joins Ed, Moodle, Canvas, and Gmail into one cross-course view.
 
 | | Live | Memory |
 | --- | --- | --- |
-| How it is connected | Your client mounts the source directly, for example the Ed or Moodle MCP server | unicorn ingests the source every hour |
-| What it answers | What is on the page right now | What changed since you last looked, and how this course looks across every system |
-| Strength | Fresh, real-time, can read full detail | Remembers a baseline, notices changes, joins Ed, Moodle, Canvas and Gmail into one course view |
+| How it is connected | Your client mounts the source directly, such as the Ed or Moodle MCP server | unicorn ingests the source every hour |
+| What it answers | What is on the page right now | What changed since you last looked, and how a course looks across every system |
+| Strength | Fresh, real-time, and reads full page detail | Remembers a baseline, detects changes, and joins Ed, Moodle, Canvas, and Gmail into one course view |
 | Weakness | Forgets between sessions and sees each source on its own | Up to an hour behind, and holds a summary rather than every page |
 
-Ask your agent "what changed in UNIT since Monday" and it uses memory. Ask it to read a specific thread in full and it uses the live source. Use memory for changes and cross-course questions, and live access for detail.
+The two layers work best together. Ask your agent "what changed in UNIT since Monday" and it uses memory; ask it to read a specific thread or page in full right now and it uses live access. Use memory for changes and cross-course questions, and live access when you need full real-time detail.
 
 ## What you get
 
-- A daily digest, written each morning when something happened: deadlines in the next seven days, new notices, and what changed.
-- A change feed with typed events, such as a deadline that moved or a grade that was released.
-- A single view of a course across Ed, Moodle, Canvas and email, filed into buckets per assignment.
-- Upcoming deadlines across every source.
-- Plans that you save from one device and read from another.
-- Four playbooks your agent runs on a schedule: weekly plan, assignment breakdown, forum brief and triage.
-- Six small interactive widgets in clients that can show them.
-- Your own read-only tools, defined in plain language.
+- Four built-in sources (Ed Discussion, Moodle, Canvas, and Gmail), plus custom RSS/Atom feeds, HTTP APIs, or remote MCP tools defined through declarative JSON [manifests](/unicorn/manifests).
+- Hourly sync that groups items for the same course across Ed, Moodle, Canvas, and email into 5 bucket shapes: per-assignment course buckets, a general course bucket, and three life buckets for events, admin, and other.
+- A daily digest written once per day at or after 07:00 in your configured timezone, covering deadlines in the next seven days, new staff notices, and changes since the previous digest (moved deadlines, released grades, and updated content), and skipped completely when nothing happened.
+- A change feed with 8 typed change events, including added, archived, and restored items, moved deadlines, status changes, released grades, content updates, and staff notices.
+- Upcoming deadlines across every source, alongside weekly and per-assignment plans stored in your Cloudflare deployment so you can save a plan on one device and read or update it from another.
+- 14 built-in memory tools covering briefs, changes, course and life views, search, upcoming deadlines, plans, standing corrections, item labelling, sync status, and running playbooks.
+- Four built-in playbooks that your agent can run on demand or on a schedule: weekly plan, assignment breakdown, forum brief, and triage.
+- Six interactive widgets (Briefs, Course, Changes, Plan, Deadlines, and Connections) rendered as cards in clients that support them, with full text output in clients that do not.
+- Up to 20 custom read-only tools over unicorn's data views that you define yourself or install from shared definitions without overwriting any built-in tool.
+
+## Guides
 
 <Columns cols={2}>
+  <Card title="Set up with your agent" icon="bot" href="/unicorn/agent-setup">
+    Have a coding agent deploy unicorn and connect your sources.
+  </Card>
   <Card title="Deploy" icon="rocket" href="/unicorn/deploy">
-    Set up unicorn on your Cloudflare account with one command.
+    Set up unicorn on your Cloudflare account with `npm run setup`.
   </Card>
   <Card title="Sources" icon="database" href="/unicorn/sources">
-    Connect Ed, Moodle, Canvas, Gmail, and feeds, now or later.
+    Connect Ed, Moodle, Canvas, Gmail, and custom feeds, now or later.
   </Card>
   <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
-    Claude Code, claude.ai, Claude desktop, mobile, Cowork and ChatGPT.
+    Claude Code, claude.ai, Claude desktop, mobile, Cowork, and ChatGPT.
   </Card>
   <Card title="Daily use" icon="calendar-check" href="/unicorn/daily-use">
-    Briefs, changes, deadlines, plans and corrections, with example prompts.
+    Briefs, changes, deadlines, plans, and corrections, with example prompts.
   </Card>
   <Card title="Playbooks" icon="list-checks" href="/unicorn/playbooks">
     Run the four built-in procedures on demand or on a schedule.
@@ -60,7 +67,7 @@ Ask your agent "what changed in UNIT since Monday" and it uses memory. Ask it to
     The six interactive views and where they appear.
   </Card>
   <Card title="Custom tools" icon="wrench" href="/unicorn/custom-tools">
-    Add your own read-only questions, or install shared ones.
+    Add up to 20 read-only tools, or install shared ones.
   </Card>
   <Card title="Upgrade" icon="refresh-cw" href="/unicorn/upgrade">
     Move to a newer release without losing history.
@@ -69,9 +76,12 @@ Ask your agent "what changed in UNIT since Monday" and it uses memory. Ask it to
     What is stored, how it is protected, and how to revoke access.
   </Card>
   <Card title="Troubleshooting" icon="life-buoy" href="/unicorn/troubleshooting">
-    Exact fixes for sync errors, sign-in problems and a stopped scheduler.
+    Exact fixes for sync errors, sign-in problems, and a stopped scheduler.
   </Card>
   <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
-    Every tool your agent sees, the change events and the five buckets.
+    All 14 built-in tools, the 8 change events, and the 5 buckets.
+  </Card>
+  <Card title="Manifest format" icon="file-json" href="/unicorn/manifests">
+    Declarative JSON manifests for custom feeds, HTTP APIs, and remote MCP tools.
   </Card>
 </Columns>

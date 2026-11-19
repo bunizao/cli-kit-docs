@@ -1,67 +1,65 @@
 ---
 title: "Deploy unicorn"
-description: "Install unicorn on your own free Cloudflare account with one command, then check that it is running."
+description: "Deploy unicorn once from your computer to your own free Cloudflare account, save your admin token, and verify that it is running."
 icon: rocket
 ---
 
-You deploy unicorn once, from your own computer, to your own Cloudflare account. The installer asks for a few things, sets everything up and starts the hourly sync. Collect a credential for each source you want first, or add them afterwards.
+Deploy unicorn once from your computer to your own Cloudflare account. If you prefer to hand the entire setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup).
 
 ## Prerequisites
 
-- Node.js 22.19 or newer. Check with `node --version`.
+- Node.js `22.19.0` or newer (checked by the installer, or verify first with `node --version`).
 - A free [Cloudflare](https://dash.cloudflare.com/sign-up) account. The free plan is enough for one student.
-- `git` and `curl`.
-- A credential for each source you want now. You can add any of them later, so none is required to deploy. See [Sources](/unicorn/sources) for what each one needs.
+- `git` and `curl` (the installer invokes `curl` directly to start the hourly scheduler).
+- Optional source credentials. You can configure sources during deploy or add any source later in `/settings` with no redeploy needed. See [Sources](/unicorn/sources).
 
 ## Install
 
-<Steps>
-  <Step title="Get the code">
-    ```bash
-    git clone https://github.com/TuuHub/unicorn.git
-    cd unicorn
-    ```
-  </Step>
-  <Step title="Run the installer">
-    ```bash
-    npm run setup
-    ```
+Clone the repository and run the interactive installer:
 
-    The installer runs these steps in order and prints each one as it goes:
+```bash
+git clone https://github.com/TuuHub/unicorn.git
+cd unicorn
+npm run setup
+```
 
-    1. Checks your Node.js version and installs dependencies.
-    2. Opens your browser so you can sign in to Cloudflare.
-    3. Creates a database named `unicorn`, or reuses one that already exists, and records its ID in `wrangler.jsonc`.
-    4. Applies the database migrations.
-    5. Sets your timezone. It uses the one your computer reports, for example `Australia/Melbourne`. The daily digest is written at 07:00 in this timezone.
-    6. Generates two random secrets, an admin token and an MCP token, and stores them as Worker secrets.
-    7. Asks which sources you want and prompts for each credential.
-    8. Deploys the Worker.
-    9. Asks for your Worker URL, then starts the hourly scheduler.
-    10. Prints the commands that connect your agent.
-  </Step>
-  <Step title="Give the installer your Worker URL">
-    When it asks, paste the address of your Worker, for example `https://<your-worker>.workers.dev`. Cloudflare prints it at the end of the deploy step. The installer needs it to start the scheduler and to build the connect commands. If you leave it blank, start the scheduler from the settings page afterwards.
-  </Step>
-</Steps>
+The installer runs these steps in order and prints each step as it runs:
 
-The installer is safe to run again, but it generates new tokens each time. After a second run, any client that used the old MCP token needs the new one.
+1. Checks your Node.js version (`22.19.0` or newer) and installs dependencies (`npm install`).
+2. Opens your browser so you can sign in to Cloudflare.
+3. Creates a Cloudflare D1 database named `unicorn` (or reuses an existing one) and writes its `database_id` into `wrangler.jsonc`. If it cannot detect an existing ID automatically, it prompts you to paste the `database_id`.
+4. Applies the remote database migrations.
+5. Sets your default timezone to the IANA zone your computer reports (for example `Australia/Melbourne`), falling back to `UTC` if unavailable. The daily digest runs once local time reaches `07:00` in this timezone. Re-running setup updates only the timezone without overwriting other saved settings.
+6. Generates two random secrets (`ADMIN_TOKEN` and `MCP_TOKEN`) and stores both as Worker secrets.
+7. Asks which built-in sources you want (Ed Discussion, Moodle, Canvas, Gmail) and configures each selected source:
+   - For Ed Discussion, Canvas, and Gmail, it reads matching environment variables if already set or prompts at the terminal, then stores non-empty values as Worker secrets. For Gmail, you still finish connecting Google from `/settings` after deploy.
+   - For Moodle, it asks whether to run `npm run moodle:push` now.
+   - If you select no sources, it reminds you that you can add any source later from `/settings` with no redeploy needed.
+8. Deploys the Worker, which also automatically provisions and binds the key-value store for connected apps.
+9. Prompts for the Worker URL printed by Cloudflare at the end of the deploy step (for example `https://<your-worker>.workers.dev`). When you provide a URL, the installer sends `POST /schedule` with your admin token to start the hourly scheduler, or prints the manual `curl` command if `curl` cannot reach it. If you leave the URL blank, start the scheduler from `/settings` afterwards.
+10. Prints a summary with the `/settings` login reminder (`unicorn` plus your admin token) and, when a Worker URL was given, the commands to connect Claude Code (including your live `MCP_TOKEN`), the connector URL for claude.ai and ChatGPT (`https://<your-worker>.workers.dev/mcp`), and the Claude Code plugin install commands.
+
+Because the printed Claude Code connect command includes your live `MCP_TOKEN` whenever a Worker URL is provided, treat that terminal output as secret and do not paste it into a shared chat.
+
+<Warning>
+  Re-running `npm run setup` reuses an existing `unicorn` database rather than failing, but it generates new random `ADMIN_TOKEN` and `MCP_TOKEN` secrets on every run. Any client using the old static `MCP_TOKEN` needs the new one, any source credentials previously pasted into `/settings` become unreadable until you re-enter them, and you must replace `ADMIN_TOKEN` again with `npx wrangler secret put ADMIN_TOKEN` so you know its value. To update an existing deployment to newer code without rotating tokens, run `npm run upgrade` instead (see [Upgrade](/unicorn/upgrade)).
+</Warning>
 
 ## Save your admin token
 
 <Warning>
-  The installer stores your admin token but does not print it. You need it to open the settings page, to approve a claude.ai or ChatGPT connection, and to start the scheduler by hand. Cloudflare does not let you read a Worker secret back.
+  The installer stores the generated `ADMIN_TOKEN` as a Worker secret without printing it. Although the installer's final message suggests retrieving tokens from the Cloudflare dashboard, Cloudflare does not let you read a Worker secret back once stored.
 </Warning>
 
-{/* TODO: verify — setup.mjs generates ADMIN_TOKEN and stores it without printing it, then says to "retrieve them from the Cloudflare dashboard", which is not possible for a Worker secret. The fix below replaces the token with one you choose. It is not in upstream docs. */}
+You need your admin token to sign in to `/settings`, to approve a claude.ai, ChatGPT, or other OAuth connector, and to start or stop the scheduler or run manual syncs from the command line.
 
-Right after the installer finishes, replace the admin token with one you choose and keep it in a password manager:
+Right after `npm run setup` finishes, replace `ADMIN_TOKEN` with a long random value you choose and save it in a password manager:
 
 ```bash
 npx wrangler secret put ADMIN_TOKEN
 ```
 
-Paste a long random value when prompted. Do this before you paste any credential into the settings page. Credentials saved there are encrypted with a key derived from the admin token, so changing the token later makes them unreadable and you have to enter them again. Credentials you set during install are stored as Worker secrets, so they are not affected.
+Do this before you paste any source credential into `/settings`. Credentials saved through `/settings` are encrypted with a key derived from the admin token, so changing `ADMIN_TOKEN` later makes them unreadable and `/settings` will ask you to re-enter them. Credentials set during `npm run setup` or via `npx wrangler secret put` are stored as Worker secrets and are not affected by changing `ADMIN_TOKEN`.
 
 ## Check that it is running
 
@@ -71,17 +69,39 @@ Open `https://<your-worker>.workers.dev/health` in a browser, or run:
 curl https://<your-worker>.workers.dev/health
 ```
 
-A healthy deployment answers with `"status":"ready"`, `"database":true` and `"scheduler":"running"`. The page needs no sign-in and contains no personal data.
+The `/health` endpoint requires no sign-in and contains no personal data. A healthy deployment returns HTTP `200` with JSON matching this structure:
+
+```json
+{
+  "status": "ready",
+  "database": true,
+  "scheduler": "running",
+  "mcp": {
+    "door": "/mcp",
+    "admin": "/mcp/admin"
+  },
+  "settings": "/settings"
+}
+```
+
+If the database check fails, `/health` returns HTTP `503` with `"status": "degraded"` and `"database": false`. If the hourly scheduler has not been started, `"scheduler"` reports `"stopped"`.
+
+Next, open `https://<your-worker>.workers.dev/settings` (opening the bare Worker URL `https://<your-worker>.workers.dev/` also redirects to `/settings`). Sign in with HTTP Basic credentials:
+
+- Username: `unicorn`
+- Password: your admin token
 
 <Check>
-  Open `https://<your-worker>.workers.dev/settings`. Your browser asks for a user name and password. The user name is `unicorn`. The password is your admin token. The first sync runs about five seconds after the scheduler starts, and the Sources card then shows when each source last synced.
+  The first sync runs 5 seconds after the scheduler starts, and subsequent syncs run every hour. In `/settings`, the **Deployment health** card shows whether the hourly scheduler is running and when the last cycle ran, and each card under **Sources** shows when that source last synced, how many active items it holds, and any sync error.
 </Check>
 
-If `scheduler` says `stopped`, open the settings page and click **Start scheduler**. See [Troubleshooting](/unicorn/troubleshooting) for other states.
+If `scheduler` reports `stopped`, open `/settings` and click **Start scheduler** (or run the `curl` command shown in the alert banner). See [Troubleshooting](/unicorn/troubleshooting) for other states.
 
 ## Deploy with a coding agent
 
-An agent can run the installer without prompts. [Set up with your agent](/unicorn/agent-setup) is a page you hand to the agent that walks it through the whole setup. To run the installer yourself without prompts, pass `--yes` and give it everything it would otherwise ask for.
+If you want a coding agent to guide the whole setup, hand it [Set up with your agent](/unicorn/agent-setup).
+
+To run the installer without prompts yourself or from an agent, pass `--yes` (`-y`) along with any flags or `SETUP_*` environment variables you need:
 
 ```bash
 npm run setup -- --yes \
@@ -90,35 +110,41 @@ npm run setup -- --yes \
   --timezone Australia/Melbourne
 ```
 
+Both `--flag value` and `--flag=value` forms are accepted. An explicit flag always overrides its `SETUP_*` environment variable, and unrecognized flags are ignored.
+
 | Flag | Environment variable | Meaning |
 | --- | --- | --- |
-| `--yes`, `-y` | `SETUP_YES` | Never prompt. Skip anything that needs input. |
-| `--sources <list>` | `SETUP_SOURCES` | Comma or space separated: `ed`, `moodle`, `canvas`, `gmail`. |
+| `--yes`, `-y` | `SETUP_YES` | Never prompt and skip any step that requires terminal input. `SETUP_YES` accepts `1`, `true`, `yes`, or `y` (case-insensitive). Any other value is treated as false. |
+| `--sources <list>` | `SETUP_SOURCES` | Comma- or whitespace-separated subset of `ed`, `moodle`, `canvas`, `gmail` (case-insensitive, deduplicated). An unknown source name stops the installer immediately and lists every invalid name. |
 | `--worker-url <url>` | `SETUP_WORKER_URL` | Your Worker address. Needed to start the scheduler and print connect commands. |
-| `--timezone <zone>` | `SETUP_TIMEZONE` | An IANA zone such as `Australia/Melbourne`. Defaults to your computer's zone. |
+| `--timezone <zone>` | `SETUP_TIMEZONE` | An IANA timezone such as `Australia/Melbourne`. Defaults to your computer's timezone (or `UTC` if unavailable). |
 
-A flag overrides its environment variable. The installer ignores flags it does not recognize.
+Source credential environment variables are read in both interactive and `--yes` modes:
 
-Source credentials come from the environment when you use `--yes`:
+| Source | Environment variables | Notes |
+| --- | --- | --- |
+| Ed | `ED_API_TOKEN` | Stored as a Worker secret when non-empty. |
+| Canvas | `CANVAS_BASE_URL`, `PLUGIN_SECRET_CANVAS_TOKEN` | Both are required. If either is missing, Canvas is skipped. |
+| Gmail | `PLUGIN_SECRET_GOOGLE_CLIENT_ID`, `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` | Both are required. If either is missing, Gmail is skipped. After deploy, finish connecting Gmail in `/settings`. |
+| Moodle | None | With `--yes`, the installer prints a reminder to run `npm run moodle:push` once deployed. See [Moodle](/unicorn/sources#moodle). |
 
-| Source | Environment variables |
-| --- | --- |
-| Ed | `ED_API_TOKEN` |
-| Canvas | `CANVAS_BASE_URL` and `PLUGIN_SECRET_CANVAS_TOKEN` |
-| Gmail | `PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` |
-| Moodle | None. The installer only prints a reminder to run `npm run moodle:push`. See [Sources](/unicorn/sources#moodle). |
+What to expect in `--yes` mode:
 
-What an agent should expect:
-
-- A source listed in `--sources` whose variables are missing is skipped with a note to paste the credential in the settings page.
-- Without `--sources`, no source is configured.
-- Without `--worker-url`, the installer does not start the scheduler and does not print the connect commands. You can read the Worker address from the deploy output, then start the scheduler from the settings page.
-- Cloudflare sign-in still opens a browser the first time. Sign in before handing the run to an agent, or have the person at the keyboard complete it.
-- The installer prints your MCP token inside the connect command. Treat the terminal output as secret and do not paste it into a shared chat.
+- Any source listed in `--sources` whose environment variables are missing is skipped with a note to paste the credential in `/settings`.
+- Without `--sources` and without `SETUP_SOURCES`, no source is configured.
+- Without `--worker-url` and without `SETUP_WORKER_URL`, the installer does not start the scheduler and does not print the connect commands. Read the Worker URL from the deploy output and start the scheduler from `/settings`.
+- Cloudflare sign-in still opens a browser the first time. Sign in beforehand or have the person at the keyboard approve it.
+- When `--worker-url` is provided, the installer prints your live `MCP_TOKEN` inside the connect command. Treat the terminal output as secret and do not paste it into a shared chat.
 
 ## What gets created
 
-Everything lives in your Cloudflare account: one Worker named `unicorn`, one database and one small key-value store for connected apps. Nothing is created anywhere else. To remove unicorn, delete the Worker and the database in the Cloudflare dashboard.
+Everything lives inside your Cloudflare account:
+
+1. One Worker named `unicorn` (including its hourly scheduler state).
+2. One Cloudflare D1 database named `unicorn`.
+3. One Cloudflare KV namespace (key-value store) for connected apps.
+
+Nothing is created anywhere else. To remove unicorn completely, delete all three in the Cloudflare dashboard: the Worker, the D1 database, and the KV namespace.
 
 <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
   Add the connection to Claude Code, claude.ai, Claude desktop, mobile, Cowork or ChatGPT.
