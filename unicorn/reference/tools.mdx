@@ -1,258 +1,457 @@
 ---
 title: "Tool reference"
-description: "The tools your agent sees on unicorn, with their inputs and results, plus the change events and the five buckets."
+description: "Complete reference for unicorn's door tools, playbook prompts, admin tools, change types, and bucket shapes."
 sidebarTitle: "Tools"
 icon: book-open
 ---
 
-This page lists what your agent can call on unicorn. You do not call these yourself. You ask in plain language and your agent picks the tool, as in [Daily use](/unicorn/daily-use).
+You speak to your agent in plain language as described in [Daily use](/unicorn/daily-use), and your agent selects the matching tool on unicorn. This page documents the exact tool surface, inputs, defaults, limits, widget bindings, and outputs across both MCP endpoints.
 
-{/* This page is written by hand. Unlike the command references for the other tools, it is not generated, because unicorn publishes no captured tool catalog. Every name and input here was checked against unicorn's source. */}
+## Connections
 
-unicorn exposes two separate connections:
+unicorn exposes two separate MCP endpoints:
 
-- The **door**, at `https://<your-worker>.workers.dev/mcp`. It has 14 built-in tools, up to 20 tools you define, four playbook prompts and six widgets. Your agent uses this one every day.
-- The **admin connection**, at `https://<your-worker>.workers.dev/mcp/admin`. It takes the admin token only. You mount it briefly to manage feeds and custom tools. See [Custom tools](/unicorn/custom-tools#mount-the-admin-connection).
+| Connection | Endpoint | Authentication | Exposed surface | Purpose |
+| --- | --- | --- | --- | --- |
+| **Door** | `https://<your-worker>.workers.dev/mcp` | OAuth browser approval or static MCP token bearer | 14 built-in tools, up to 20 custom read-only tools, 4 prompts, and 6 widgets | Daily agent use |
+| **Admin** | `https://<your-worker>.workers.dev/mcp/admin` | Admin token bearer only (browser OAuth approval cannot reach it) | 17 operator tools | Inspecting data, managing source manifests, and defining or installing custom tools ([Custom tools](/unicorn/custom-tools#mount-the-admin-connection)) |
 
-Every result is text first. Each one ends with a `Next:` line that suggests what to call next, computed from the data. A failure reads `Error (code): message` and includes a hint for fixing it.
+### Output, errors, and write scope
 
-None of the door tools writes to Ed, Moodle, Canvas or Gmail. The tools marked **Writes unicorn state** change only briefs, plans, labels or corrections inside your deployment.
+- **Door tools** return complete plain text paired with structured data. Every text result ends with a `Next:` line suggesting concrete follow-up calls computed from the returned data. Failures return `Error (code): message` followed by a `Next:` hint line.
+- **Admin tools** return JSON text without a `Next:` line. Failures return a JSON error object with a message (and, for custom-tool commands, an error code and fix hint).
+- **Write scope**: No tool on either connection writes to Ed, Moodle, Canvas, or Gmail. Tools marked **Writes unicorn state** modify only data stored inside your Cloudflare deployment (briefs, plans, labels, corrections, links, manifests, or custom tools).
 
 ## Door tools
 
 ### get_briefs
 
-List briefs, which are the notes unicorn and your playbooks leave in your inbox. Call it at the start of a session. Shows the briefs widget.
+List briefs left in your inbox by the daily digest or playbooks. Call at session start. Read-only. Widget: Briefs.
 
 <ParamField path="unreadOnly" type="boolean" default="true">
-  Set to `false` to include briefs you have already read.
+  Set to `false` to include already-read briefs.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  How many to return, from 1 to 100.
+  Maximum number of briefs to return, from `1` to `100`.
 </ParamField>
 
-Returns the briefs and the total number that are unread. Read-only.
+Returns `briefs` (newest first, with full body never truncated) and `unread` (total unread count across all briefs, not only this page).
 
 ### ack_briefs
 
-Mark briefs as read so `get_briefs` stops returning them by default. It never deletes anything. Writes unicorn state.
+Mark briefs as read so `get_briefs` stops returning them by default. Never deletes briefs. **Writes unicorn state**. No widget.
 
 <ParamField path="ids" type="string[]" required>
-  Brief ids from `get_briefs`. Between 1 and 100.
+  Brief IDs from `get_briefs`, between `1` and `100` entries.
 </ParamField>
 
-Returns how many were marked.
+Returns `acknowledged` (how many briefs were newly marked read).
 
 ### write_brief
 
-File a finished playbook result as a brief. A repeat call with the same key does nothing, so a retried call never makes a duplicate. Writes unicorn state.
+File a finished playbook result as a durable brief. Idempotent on `kind` + `idempotencyKey`: a retry with the same key does nothing and creates no duplicate. **Writes unicorn state**. No widget.
 
 <ParamField path="kind" type="string" required>
-  A short label in lowercase words joined by hyphens, up to 40 characters, such as `weekly-plan`.
+  Lowercase words joined by hyphens (kebab-case), up to `40` characters (for example `weekly-plan` or `forum-brief`).
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  What the brief is about, such as an ISO week or a unit code. Up to 200 characters.
+  What the brief is about, such as an ISO week or unit code, from `1` to `200` characters.
 </ParamField>
 
 <ParamField path="title" type="string" required>
-  Up to 200 characters.
+  Brief title, from `1` to `200` characters.
 </ParamField>
 
 <ParamField path="body" type="string" required>
-  Markdown, up to 20,000 characters.
+  Markdown content, from `1` to `20,000` characters.
 </ParamField>
 
 <ParamField path="idempotencyKey" type="string" required>
-  A value that stays the same across retries of one run, such as the ISO week. Up to 200 characters.
+  Stable key across retries of one run (such as the ISO week or cursor), from `1` to `200` characters.
 </ParamField>
 
-Returns the brief's id and creation time.
+Returns the stored brief (`id`, `kind`, `subject`, `title`, `body`, `createdAt`, `readAt`).
 
 ### changes_since
 
-Page through what changed after a position. Shows the changes widget.
+Page forward through change events after a saved position. Read-only. Widget: Changes.
 
 <ParamField path="cursor" type="string">
-  The `nextCursor` from a previous call, digits only. Leave it out to get the latest 20 changes.
+  Digits-only `nextCursor` from a previous call. Omit to get the latest `20` changes (when omitted, returns up to `20` changes with `hasMore: false`, regardless of `limit`).
 </ParamField>
 
 <ParamField path="limit" type="integer" default="100">
-  From 1 to 500.
+  Maximum number of events to return, from `1` to `500` (applies when `cursor` is provided).
 </ParamField>
 
 <ParamField path="course" type="string">
-  A unit code, to see only that course's changes.
+  Unit code, to include only that course's changes.
 </ParamField>
 
 <ParamField path="types" type="string[]">
-  Only these [change types](#change-types). The older type names also work.
+  Restrict to specific [change types](#change-types). Legacy change type names also work.
 </ParamField>
 
-Returns `events`, `nextCursor`, `hasMore` and `counts` per type. Read-only.
+Returns `events` (oldest to newest), `nextCursor`, `hasMore`, and `counts` per change type over the returned `events`.
 
 ### course
 
-Get one course from every source, grouped into assignment buckets with due dates, submission state and staff answers, plus general notices. Shows the course widget.
+Get one course joined across every source, grouped into assignment buckets (with due dates, submission state, and staff answers) plus a general bucket. Read-only. Widget: Course.
 
 <ParamField path="code" type="string" required>
-  A unit code, up to 20 characters.
+  Unit code, from `1` to `20` characters.
 </ParamField>
 
-Returns the buckets and any `unlabeled` items. When more than one offering matches, it returns `ambiguous` with every match instead of guessing. Read-only.
+Returns `query`, `code`, `title`, `term`, `ambiguous`, `matches`, `sources`, `buckets` (assignment buckets ordered by due date, then `general`), and `unlabeled` (up to `50` newest unlabeled course items). When multiple offerings match and none resolves uniquely, returns `ambiguous: true` with every match in `matches` instead of guessing.
 
 ### life
 
-Get items that are not tied to a course, grouped into `life/events`, `life/admin` and `life/other`, plus anything not yet labeled. Takes no inputs. Read-only.
+Get non-course items grouped into `life/events`, `life/admin`, and `life/other`, plus up to `50` newest `unlabeled` non-course items. Takes no inputs. Read-only. No widget.
 
 ### search_items
 
-Search item titles and text across every source. Shows the deadlines widget.
+Search active item titles and bodies across every source using full-text search with substring fallback. Read-only. Widget: Deadlines.
 
 <ParamField path="query" type="string" required>
-  Up to 200 characters.
+  Search text, from `1` to `200` characters.
 </ParamField>
 
 <ParamField path="kind" type="string">
-  One kind of item, such as `assessment` or `thread`.
+  Restrict to one kind, such as `assessment` or `thread`.
 </ParamField>
 
 <ParamField path="course" type="string">
-  A unit code.
+  Unit code.
 </ParamField>
 
 <ParamField path="since" type="string">
-  An ISO timestamp. Only items at or after it.
+  ISO timestamp; returns only items at or after this time.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  From 1 to 100.
+  Maximum number of items to return, from `1` to `100`.
 </ParamField>
 
-Returns matching items with their source, id, title, due date, state and bucket. Read-only.
+Returns `query` and `items` (each carrying `source`, `itemId`, `kind`, `title`, `url`, `timestamp`, `dueAt`, `state`, `course`, `bucket`, `topic`, `labeledBy`, `unlabeled`, `staff`, and `snippet`).
 
 ### upcoming
 
-List items with a deadline in the next days, across every course, ordered by due date. Shows the deadlines widget.
+List items with a deadline in the next N days across every course, ordered soonest first. Read-only. Widget: Deadlines.
 
 <ParamField path="days" type="integer" default="14">
-  From 1 to 180.
+  Lookahead window in days, from `1` to `180`.
 </ParamField>
 
 <ParamField path="course" type="string">
-  A unit code.
+  Unit code.
 </ParamField>
 
 <ParamField path="includeOverdue" type="boolean" default="false">
-  Also return missed deadlines from the last 90 days.
+  Include missed deadlines from the last `90` days.
 </ParamField>
 
-Read-only.
+Returns up to `200` matching `items` ordered by due date.
 
 ### get_plan
 
-Read a saved plan. A plan that does not exist yet comes back as empty, not as an error. Shows the plan widget.
+Read a saved weekly or assignment plan. Returns `plan: null` if none exists yet (not an error). Read-only. Widget: Plan.
 
 <ParamField path="kind" type="string" required>
   `weekly` or `assignment`.
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  For `weekly`, an ISO week such as `2026-W39`. For `assignment`, the item as `<source>:<itemId>`, exactly as `upcoming` or `search_items` returned it. Up to 200 characters.
+  For `weekly`, an ISO week such as `2026-W39`. For `assignment`, `<source>:<itemId>` matching `upcoming` or `search_items`. From `1` to `200` characters.
 </ParamField>
 
-Read-only.
+Returns `plan` (`kind`, `subject`, `content`, `updatedAt`) or `null`.
 
 ### save_plan
 
-Save a plan, replacing the whole content. Read the plan first to edit rather than replace. Shows the plan widget. Writes unicorn state.
+Save or overwrite a plan. Replaces the entire content, so read with `get_plan` first when editing. **Writes unicorn state**. Widget: Plan.
 
 <ParamField path="kind" type="string" required>
   `weekly` or `assignment`.
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  As in `get_plan`.
+  Same format as `get_plan`, from `1` to `200` characters.
 </ParamField>
 
 <ParamField path="content" type="string" required>
-  Markdown, up to 20,000 characters. Use `- [ ]` for open tasks.
+  Markdown plan body, from `1` to `20,000` characters. Use `- [ ]` and `- [x]` for checklist items.
 </ParamField>
+
+Returns the saved `plan`.
 
 ### remember
 
-Save a standing correction exactly as you wrote it. Only durable rules belong here. Playbooks read corrections back when they run. Writes unicorn state.
+Save a standing correction or preference verbatim with the date. Only durable rules belong here. Playbooks receive saved corrections when they run. **Writes unicorn state**. No widget.
 
 <ParamField path="text" type="string" required>
-  Up to 500 characters.
+  Correction or preference text, from `1` to `500` characters.
 </ParamField>
 
-Returns `saved`, `duplicate` or `empty`. When the notes are full, the oldest is dropped to make room.
+Returns `result` (`saved`, `duplicate`, or `empty`). When the 4,000-token inbox fills up, the oldest notes drop off to make room.
 
 ### label_items
 
-File items into buckets. Use it for items that `course` or `life` returned as unlabeled. Leave out anything ambiguous instead of guessing. Writes unicorn state.
+File items into one of the five [bucket shapes](#buckets). Use for items `course` or `life` returned as unlabeled; omit ambiguous items instead of guessing. **Writes unicorn state**. No widget.
 
 <ParamField path="items" type="object[]" required>
-  Between 1 and 200. Each has `source`, `itemId`, `bucket`, and an optional `topic` of up to 40 characters.
+  From `1` to `200` entries. Each requires `source`, `itemId`, and `bucket`, plus optional `topic` (`1` to `40` characters).
 </ParamField>
 
 <ParamField path="by" type="string" default="client">
-  `client` or `triage`. Records who filed the item.
+  `client` or `triage` (records who filed the items).
 </ParamField>
 
-Returns how many were updated, the items it could not find, and any bucket names that were invalid.
+Returns `updated` count, `unknownItems` (items not found), and `invalid` (entries whose bucket shape or course code was rejected, with reasons).
 
 ### status
 
-Report each source's last sync and error, whether the scheduler is running, the latest change position and your timezone. Use it to explain stale or missing data. Shows the connections widget. Takes no inputs. Read-only.
+Report each source's configured state, item count, last sync time, and last error, plus scheduler state (`running` or `stopped`), last cycle time, latest change cursor, and configured timezone. Takes no inputs. Read-only. Widget: Connections.
 
 ### run_playbook
 
-Fetch a playbook's steps and the data it needs, already gathered, plus your saved corrections. Your agent then follows the steps. unicorn takes no further action. See [Playbooks](/unicorn/playbooks).
+Fetch a playbook's procedure text, prefetched data, and saved `remember` corrections. Your agent follows the procedure and calls `write_brief`, `save_plan`, or `label_items` itself; unicorn runs no model and takes no further action. See [Playbooks](/unicorn/playbooks). Read-only. No widget.
 
 <ParamField path="name" type="string" required>
-  `weekly-plan`, `decompose-assignment`, `forum-brief` or `triage`.
+  `weekly-plan`, `decompose-assignment`, `forum-brief`, or `triage`.
 </ParamField>
 
-Read-only.
+Returns `name`, `instructions`, `data`, and `corrections`.
 
 ### Your own tools
 
-Tools you define appear on the door beside these, up to 20. See [Custom tools](/unicorn/custom-tools).
+Up to `20` user-defined read-only tools appear on `/mcp` alongside the 14 built-in tools. See [Custom tools](/unicorn/custom-tools).
 
 ## Prompts
 
-The door also offers four prompts with the playbook names. Clients that support prompts list them. Clients that do not, such as ChatGPT, use `run_playbook`.
+The door exposes four playbook prompts. Clients with prompt pickers list these four prompts; clients without prompt pickers (such as ChatGPT) invoke `run_playbook`. Prompts return each playbook's procedure text verbatim: declared arguments provide context for clients and are not interpolated into the prompt body.
+
+| Prompt | Declared optional arguments |
+| --- | --- |
+| `weekly-plan` | None |
+| `decompose-assignment` | `assignment` (`string`): `<source>:<itemId>` of one assessment; omit to scan assessments due within 21 days with no plan yet |
+| `forum-brief` | `course` (`string`): unit code to scope the brief to one course; omit for every course |
+| `triage` | None |
 
 ## Admin tools
 
-These are on the admin connection only.
+These 17 tools (10 core operator tools and 7 custom-tool and shared-library tools) are exposed only on `https://<your-worker>.workers.dev/mcp/admin` using `ADMIN_TOKEN` bearer authentication. See [Custom tools](/unicorn/custom-tools#mount-the-admin-connection).
 
-| Tool | What it does |
-| --- | --- |
-| `list_items` | Lists items from every source, newest first, without the raw payload. Filter by `source` or `kind`. |
-| `get_item` | Returns one item with its full detail. Takes `source` and `itemId`. |
-| `list_upcoming` | Lists items with due dates. Overdue items go back 30 days here, not 90 as on the door. |
-| `list_changes` | Lists change events, newest first. `since` must be an ISO 8601 UTC timestamp such as `2026-07-01T00:00:00Z`. |
-| `list_relations` | Lists links you confirmed between items. |
-| `link_items` | Confirms that two items belong together, such as the same course in two systems. Writes unicorn state. |
-| `list_plugin_manifests` | Lists the feeds you installed. |
-| `put_plugin_manifest` | Validates and installs or updates a feed. Takes `manifest` and `enabled`, which defaults to `true`. |
-| `get_sync_status` | Summarises the latest sync, per source. Use it first when data looks stale. |
-| `list_corrections` | Reads your saved corrections, newest last. |
-| `describe_schema` | Shows the five views a custom tool can read, with their columns. |
-| `define_tool` | Creates or updates a custom tool. Takes `name`, `description`, `inputSchema` and `sql`. |
-| `list_tools` | Lists your custom tools. |
-| `delete_tool` | Deletes one by name. |
-| `browse_tools` | Lists tools in the shared library, optionally filtered by a text query. |
-| `install_tool` | Installs a shared tool by name. |
-| `publish_tool` | Prepares the file and `gh` commands to share a tool. It never writes to GitHub. |
+Responses are JSON text without a `Next:` footer. None of these tools writes to Ed, Moodle, Canvas, Gmail, or GitHub. Tools marked **Writes unicorn state** modify only data stored inside your deployment.
+
+### list_items
+
+List active normalized items from every enabled source, newest first. Strips the raw source payload and clips `body` at `280` characters (setting `bodyTruncated: true` when clipped); use `get_item` for the full record. An unknown `source` or `kind` returns an empty list. Read-only.
+
+<ParamField path="source" type="string">
+  Filter by source ID, such as `campus-moodle`, `campus-ed`, `campus-canvas`, `gmail`, or a manifest ID.
+</ParamField>
+
+<ParamField path="kind" type="string">
+  Filter by item kind, such as `course`, `assessment`, or `thread`.
+</ParamField>
+
+<ParamField path="limit" type="integer" default="20">
+  Maximum number of items to return, from `1` to `100`.
+</ParamField>
+
+Returns an array of item summaries without `raw`.
+
+### get_item
+
+Return one normalized item with its full body, facets, and raw source payload, or `null` if not found. Read-only.
+
+<ParamField path="source" type="string" required>
+  Source ID.
+</ParamField>
+
+<ParamField path="itemId" type="string" required>
+  Item ID within that source.
+</ParamField>
+
+Returns the full item record or `null`.
+
+### list_upcoming
+
+List active items with due dates from now until `days` ahead, ordered by due date then title. Overdue lookback is `30` days (unlike `90` days on the door's `upcoming` tool). Read-only.
+
+<ParamField path="days" type="integer" default="14">
+  Lookahead window in days, from `1` to `365`.
+</ParamField>
+
+<ParamField path="includeOverdue" type="boolean" default="false">
+  Include missed deadlines from the last `30` days.
+</ParamField>
+
+<ParamField path="limit" type="integer" default="20">
+  Maximum number of items to return, from `1` to `100`.
+</ParamField>
+
+Returns an array of `{ source, itemId, title, dueAt, url?, facetType, capability }` objects.
+
+### list_changes
+
+List change events newest first. Clips `before` and `after` values at `160` characters. Read-only.
+
+<ParamField path="since" type="string">
+  ISO 8601 UTC timestamp such as `2026-07-01T00:00:00Z`. Non-UTC formats can silently match nothing because timestamps are compared as UTC strings.
+</ParamField>
+
+<ParamField path="limit" type="integer" default="20">
+  Maximum number of events to return, from `1` to `100`.
+</ParamField>
+
+Returns an array of change events (`type`, `source`, `itemId`, `kind`, `title`, `url`, `topic`, `field`, optional clipped `before` and `after`, `createdAt`).
+
+### list_relations
+
+List confirmed cross-source item relations, newest first. Read-only.
+
+<ParamField path="type" type="string">
+  Filter by relation type, such as `same-course`.
+</ParamField>
+
+Returns an array of `{ id, type, fromSource, fromItemId, toSource, toItemId, metadata, confirmedAt }` objects.
+
+### link_items
+
+Confirm a relation between two existing items, such as the same course in two systems. Both items must exist, or the call fails naming the missing item(s). For `same-course`, pair order is normalized so duplicates merge cleanly. **Writes unicorn state**.
+
+<ParamField path="type" type="string" default="same-course">
+  Relation type.
+</ParamField>
+
+<ParamField path="fromSource" type="string" required>
+  Source ID of the first item.
+</ParamField>
+
+<ParamField path="fromItemId" type="string" required>
+  Item ID of the first item.
+</ParamField>
+
+<ParamField path="toSource" type="string" required>
+  Source ID of the second item.
+</ParamField>
+
+<ParamField path="toItemId" type="string" required>
+  Item ID of the second item.
+</ParamField>
+
+<ParamField path="metadata" type="object" default="{}">
+  Optional metadata object attached to the link.
+</ParamField>
+
+Returns the saved relation record.
+
+### list_plugin_manifests
+
+List all installed declarative source manifests (`id`, `enabled`, `manifest`, `createdAt`, `updatedAt`). Takes no inputs. Read-only.
+
+### put_plugin_manifest
+
+Validate and install or update a declarative source manifest. See [Manifests](/unicorn/manifests). **Writes unicorn state**.
+
+<ParamField path="manifest" type="object" required>
+  Manifest JSON document.
+</ParamField>
+
+<ParamField path="enabled" type="boolean" default="true">
+  Whether the manifest runs on hourly sync cycles.
+</ParamField>
+
+Returns the stored manifest record, or a validation error.
+
+### get_sync_status
+
+Summarize the most recent sync cycle: when it ran (`at`), whether sync was skipped, per-source pull/create/update/unchanged/event counts and `lastError`, labeled count, digest outcome, and archived count. Returns a message explaining how to start the scheduler or run `/sync` if no cycle has run yet. Takes no inputs. Read-only.
+
+### list_corrections
+
+Read the saved verbatim `remember` corrections newest last. Cannot edit or delete notes. Takes no inputs. Read-only.
+
+Returns `updatedAt`, `tokens` (estimated token count), `tokenCap` (`4000`), and `content`.
+
+### describe_schema
+
+Return the five read-only views a custom tool may query (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), each with its `columns` array and one `example` row (or `null` if the view is empty). Takes no inputs. Read-only.
+
+### define_tool
+
+Create or update a custom read-only SQL tool (up to `20` tools; updating an existing tool by name is allowed at the cap). Runs all safety guards and validates the query against the database schema before saving. See [Custom tools](/unicorn/custom-tools). **Writes unicorn state**.
+
+<ParamField path="name" type="string" required>
+  Tool name, from `3` to `40` characters (`a-z`, `0-9`, `_`, starting with a letter). Cannot reuse a built-in door tool name.
+</ParamField>
+
+<ParamField path="description" type="string" required>
+  Tool description, up to `500` characters.
+</ParamField>
+
+<ParamField path="inputSchema" type="object" required>
+  Map of up to `10` input parameter definitions, each with `type` (`string`, `number`, `integer`, or `boolean`) and optional `description` (up to `500` characters), `enum` (allowed string or number values), and `default`.
+</ParamField>
+
+<ParamField path="sql" type="string" required>
+  One read-only `SELECT` or `WITH` statement over the five views, up to `4,000` characters, using named `:param` placeholders declared in `inputSchema`.
+</ParamField>
+
+Returns `{ tool }` on success, or an error quoting the offending SQL fragment with a fix hint.
+
+### list_tools
+
+List every saved custom tool ordered by name (up to `20`). Takes no inputs. Read-only.
+
+Returns `{ tools }`.
+
+### delete_tool
+
+Delete a custom tool by name. **Writes unicorn state**.
+
+<ParamField path="name" type="string" required>
+  Name of the custom tool to remove.
+</ParamField>
+
+Returns `{ deleted }` (`true` if removed, `false` if not found).
+
+### browse_tools
+
+List tools available in the shared library (`TuuHub/unicorn-tools` by default, cached for `10` minutes). Read-only.
+
+<ParamField path="query" type="string">
+  Case-insensitive substring filter matched against tool names and descriptions.
+</ParamField>
+
+Returns `{ repo, tools }`.
+
+### install_tool
+
+Fetch a tool from the shared library by name and install it through the exact same validation guards and schema check as `define_tool`. **Writes unicorn state**.
+
+<ParamField path="name" type="string" required>
+  Tool name listed in the shared library's `index.json`.
+</ParamField>
+
+Returns `{ tool }`.
+
+### publish_tool
+
+Prepare a pull request payload for one of your defined custom tools against the shared library. unicorn never writes to GitHub itself; your agent runs the returned commands locally with your GitHub login. Read-only.
+
+<ParamField path="name" type="string" required>
+  Name of an existing custom tool.
+</ParamField>
+
+Returns `path` (`tools/<name>.json`), formatted JSON `content`, `indexEntry`, and `ghCommands`.
 
 ## Change types
 
-Each change event has one of these types.
+Each change event carries one of eight current event types:
 
 | Type | Meaning |
 | --- | --- |
@@ -265,18 +464,19 @@ Each change event has one of these types.
 | `content.changed` | The text of an item changed. |
 | `notice.posted` | A staff notice or announcement was posted. |
 
-Older history may carry the earlier names `item.created`, `item.updated` and `capability.changed`. They are kept as they were and still work as filters.
+Earlier history migrated from pre-memory-layer releases may carry the legacy event types `item.created`, `item.updated`, or `capability.changed`. They remain intact and still work as filters in `changes_since`.
 
 ## Buckets
 
-Every item is filed in one of five kinds of bucket.
+Every filed item belongs to one of five bucket patterns:
 
 | Bucket | What goes in it |
 | --- | --- |
-| `course/<CODE>/<assignment-slug>` | An assessment and everything about it: its description, staff answers, related threads. One per assignment. |
-| `course/<CODE>/general` | Course items that are not about one assignment, such as lectures and exam logistics. |
-| `life/events` | Clubs, seminars and career events. |
-| `life/admin` | Enrolment, fees, timetables and official notices. |
-| `life/other` | Anything else. |
+| `course/<CODE>/<assignment-slug>` | One bucket per assessment (`assessment`, `assignment`, or `quiz`) holding its spec, staff answers, and matching discussion threads (slug capped at 48 characters). |
+| `course/<CODE>/general` | Course items not tied to a single assignment, such as lectures, exam logistics, general notices, and single-course emails. |
+| `life/events` | Clubs, seminars, and career events. |
+| `life/admin` | Enrolment, fees, timetables, and official notices. |
+| `life/other` | Anything else outside your courses. |
 
-An assessment owns its bucket, and a forum thread joins an assignment when its category matches the assessment's title. Both are decided as unicorn reads them, with no AI model. Free text is filed by the triage playbook, or by your agent on the spot. An item that cannot be placed is returned marked `unlabeled`. unicorn never guesses a course.
+Assessments own their buckets, and a forum thread joins an assignment bucket automatically when its category uniquely matches an assessment's title. Both placements happen deterministically during sync with no AI model. Items without clear structural signals stay `unlabeled` for the `triage` playbook (see [Playbooks](/unicorn/playbooks)) or your agent via `label_items` to file; unicorn never guesses a course.
+
