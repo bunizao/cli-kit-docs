@@ -4,7 +4,7 @@ description: "The design philosophy, data composition model, dual-loop workflow,
 icon: sparkles
 ---
 
-import { UnicornSystemFlow, UnicornDataComposer, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
+import { UnicornSystemFlow, UnicornDataComposer, UnicornMemoryLoop, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
 
 Campus life scatters across five unrelated tools. One course puts its syllabus and grades in Moodle, its task portfolio in OnTrack, its Q&A in Ed Discussion, its announcements in Canvas, and its deadline extensions in Gmail. An AI agent reading those pages live sees only a frozen snapshot of one platform at a time. It forgets by the next chat, misses what moved yesterday, and hallucinates links between platforms that share zero identifiers.
 
@@ -86,7 +86,7 @@ Two loops run side by side without stepping on each other:
 
 unicorn treats the student, the memory kernel, and external AI clients as a closed three-party loop. Agents bring reasoning; unicorn brings continuity and guardrails; the human keeps final authority.
 
-<UnicornCollaborationLoop />
+<UnicornMemoryLoop />
 
 ### Every AI agent arrives briefed
 
@@ -100,6 +100,8 @@ Connect Claude on your phone, ChatGPT on the web, Cursor in your editor, or Clau
 ### The human holds final authority (`/panel`)
 
 An agent that writes silent memory or acts inside a black box breaks trust fast. Opening your unicorn URL in a browser lands on the **Pearl & Ink web panel**, where color appears only for active signals and every automated action stays reversible:
+
+<UnicornCollaborationLoop />
 
 - **Full 30-day audit trail (`/panel/activity`):** Every MCP call from every AI app logs client identity, tool, arguments, duration, and errors (never credentials).
 - **Reviewable memory with Sticky Undo (`/panel/memory`):** Every agent memory edit displays a diff and the agent's stated reason beside your four stores. Click any entry to edit inline, or click **Undo** on a wrong agent edit. unicorn restores the line, marks it rejected, nudges open sessions for 24 hours to reload memory, and blocks every connected agent across every AI app from writing that rejected entry back for 30 days.
