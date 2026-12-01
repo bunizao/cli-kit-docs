@@ -4,9 +4,9 @@ description: "unicorn renders six interactive cards in supported chat clients, f
 icon: layout-dashboard
 ---
 
-A widget is an interactive card rendered inside your AI client's chat in place of a block of plain text. Each of unicorn's six widgets displays the same data your agent would otherwise write out in text, paired with buttons for common next actions. Ask your agent in plain words, such as `"Show my unread briefs"` or `"Show my weekly plan"`, and supported clients render the matching card automatically.
+A widget is an interactive card rendered inside your AI client's chat in place of a block of plain text. Each of unicorn's six widgets displays the same data your agent would otherwise write out in text, paired with buttons for common next actions. Ask your agent in plain words, such as `"Show my unread briefs"` or `"Show my weekly plan"`, and supported clients render the matching card.
 
-Other unicorn actions without a dedicated card (marking briefs read directly, writing a brief, viewing life items, saving a `remember` note, labeling items, or running a playbook) return normal text responses.
+Other unicorn actions without a dedicated card (marking briefs read via `ack_briefs`, writing a brief, viewing life items, updating memory, labeling items, or running a playbook) return normal text responses.
 
 ## The six widgets
 
@@ -15,14 +15,14 @@ Other unicorn actions without a dedicated card (marking briefs read directly, wr
 | [Briefs](#briefs) | `get_briefs` | **Mark read**, **Mark all read**, **Discuss this** |
 | [Course](#course) | `course` | **Open**, **Break this down**, **What do staff say about this?** |
 | [Changes](#changes) | `changes_since` | **What matters here?** |
-| [Plan](#plan) | `get_plan`, `save_plan` | Tick items to auto-save, **Replan the rest** |
+| [Plan](#plan) | `get_plan`, `save_plan` | Tick items to save, **Replan the rest** |
 | [Deadlines](#deadlines) | `upcoming`, `search_items` | **Plan around this** |
 | [Connections](#connections) | `status` | **Help me fix** `<Source>` |
 
 Widget buttons work in one of two ways:
 
-- **Prompt buttons** (**Discuss this**, **Break this down**, **What do staff say about this?**, **What matters here?**, **Plan around this**, **Replan the rest**, and **Help me fix** `<Source>`) do not modify unicorn by themselves. Clicking one sends a specific message naming that brief, item, bucket, plan, or source to your agent as if you typed it, and your agent replies. Clients that cannot send follow-up messages from a widget hide prompt buttons automatically rather than showing broken controls.
-- **Direct actions** (**Mark read**, **Mark all read**, and ticking checkboxes on a **Plan**) update unicorn's state immediately and, when your client supports it, quietly inform your agent of the change so your next turn stays in sync.
+- **Prompt buttons** (**Discuss this**, **Break this down**, **What do staff say about this?**, **What matters here?**, **Plan around this**, **Replan the rest**, and **Help me fix** `<Source>`) do not modify unicorn by themselves. Clicking one sends a specific message naming that brief, item, bucket, plan, or source to your agent as if you typed it, and your agent replies. Clients that cannot send follow-up messages from a widget hide prompt buttons so zero dead buttons appear.
+- **Direct actions** (**Mark read**, **Mark all read**, and ticking checkboxes on a **Plan**) update unicorn's state on the spot and, when your client supports it, send an advisory context update to your agent so your next turn stays in sync.
 
 ### Briefs
 
@@ -46,7 +46,7 @@ Appears when you ask what changed (`changes_since`). It displays summary count b
 
 Appears when you view a weekly or assignment plan (`get_plan`) or your agent saves one (`save_plan`). It displays the heading (**Weekly plan** or **Assignment plan**), the week label for weekly plans, the last-updated time, a progress bar (`done/total done`), and tickable checklist items, or `"No plan yet"` when no plan exists.
 
-Ticking or unticking an item updates only that line in the checklist and automatically saves the plan back to unicorn after a short pause (showing `Saving…` and `Saved`, or an error message if saving fails). **Replan the rest** appears when the plan has checklist items and sends the remaining unchecked tasks to your agent to replan.
+Ticking or unticking an item updates only that line in the checklist and saves the plan back to unicorn after a short pause (showing `Saving…` and `Saved`, or an error message if saving fails). **Replan the rest** appears when the plan has checklist items and sends the remaining unchecked tasks to your agent to replan.
 
 ### Deadlines
 
@@ -58,7 +58,7 @@ Appears when you ask for upcoming deadlines (`upcoming`) or search for items (`s
 
 Appears when you check unicorn's status (`status`). It displays each source with a status indicator (connected, stale when the last sync is more than 3 hours old, error, or not connected), item count, last sync time, and any error message, plus a footer showing whether the hourly scheduler is running (with last cycle time) and your configured timezone.
 
-**Help me fix** `<Source>` (for example, **Help me fix Canvas**) appears only on sources that currently have an error and sends a follow-up message with that source and error so your agent can help diagnose it.
+**Help me fix** `<Source>` (for example, **Help me fix Canvas**) appears only on sources in an error state and sends a follow-up message with that source and error so your agent can help diagnose it.
 
 ## Client support and plain-text fallback
 
@@ -74,11 +74,11 @@ Appears when you check unicorn's status (`status`). It displays each source with
 
 Every widget-backed tool also returns the complete plain-text output. Clients without widget support display that plain text, so no information is missing.
 
-If you see plain text instead of a card, ask your agent for the same view in plain words (for example, `"show my unread briefs"`) and confirm your client supports widgets in the table above. Seeing plain text in an unsupported client is the expected fallback. It does not indicate a fault in unicorn.
+If your client prints plain text with no card, ask your agent for the same view in plain words (for example, `"show my unread briefs"`) and confirm your client supports widgets in the table above. Seeing plain text in an unsupported client is the expected fallback. It does not indicate a fault in unicorn.
 
 ## What widgets can and cannot do
 
 - Widgets change unicorn's own state in only two ways: marking briefs as read (`ack_briefs`) and saving a plan when you tick or untick a checklist item (`save_plan`).
-- Widgets never write to Ed Discussion, Moodle, Canvas, or Gmail.
-- Widgets make no external network requests and load no external assets or scripts. Everything rendered inside a widget comes directly from your unicorn Worker.
+- Widgets never write to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail.
+- Widgets make no external network requests and load no external assets or scripts. Everything rendered inside a widget comes straight from your unicorn deployment.
 - **Open** buttons only open standard web and email links (`http`, `https`, and `mailto`), blocking unsafe link schemes.

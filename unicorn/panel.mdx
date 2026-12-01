@@ -1,0 +1,54 @@
+---
+title: "Web panel"
+description: "Inspect changes, review every AI client call in the 30-day activity log, edit memory with Sticky Undo, regroup unit items, and manage sources in your browser."
+icon: panel-left
+---
+
+Opening your unicorn deployment in a browser lands on `/panel`. The panel is an inspection and correction surface designed in **Pearl & Ink**: greyscale ink on warm paper where color appears only for active signals (red for overdue or broken, amber for due within 48 hours or stale, teal for changed, green for submitted or healthy).
+
+The panel never calls an AI model and never writes to your campus sources. Empty states that your agent should fill (such as a blank weekly plan or empty profile) offer an **Ask chip** that opens a prefilled prompt in Claude or ChatGPT or copies it to your clipboard.
+
+## Pages in the panel
+
+### Campus
+
+| Path | What you can inspect or do |
+| --- | --- |
+| `/panel` | Today's date, next deadline, linked counts, due this week, latest changes, unread briefs, connected AI client logos with a 7-day call chart, Units, profile, and activity preview. Rearrange or resize overview cards in **Customize**. |
+| `/panel/changes` | Every change event newest first, filtered by type and Unit, showing `before -> after` diffs for moved deadlines, grades, and status transitions. |
+| `/panel/due` | Overdue items first, grouped by week (14, 30, or 60 days) per Unit, with an `.ics` calendar download. |
+| `/panel/units` and `/panel/units/<code>` | One card per Unit. Each Unit page groups items by assignment bucket alongside deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket; your placement stays locked across future syncs and triage runs. |
+| `/panel/briefs` | Rendered Markdown briefs (unread and read, with read timestamps) and **Mark read / Mark unread** controls. |
+| `/panel/plans` | Weekly plans (with week navigation) and assignment plans. Tick or untick items in place; unicorn verifies the line still matches what you saw before saving so concurrent agent edits never collide. |
+| `/panel/search` | Full-text search across active item titles and bodies. |
+
+### Agents
+
+| Path | What you can inspect or do |
+| --- | --- |
+| `/panel/activity` | Filterable, paginated 30-day audit log recording every MCP tool call (client logo, tool name, arguments, duration, error) and every source sync. Credentials never enter the log, and long bodies record character counts only. |
+| `/panel/memory` | View and edit `user`, `notes`, `term`, and `corrections` entry by entry (click any line to edit inline, `Cmd+Enter` to save, `Esc` to cancel). The adjacent Changes feed shows every agent edit with its stated reason and a **Sticky Undo** button that prevents future sessions from re-adding rejected text. |
+| `/panel/playbooks` | Description of each built-in playbook, Ask chips to trigger it, suggested schedule, and last generated brief. |
+
+### Setup
+
+| Path | What you can inspect or do |
+| --- | --- |
+| `/settings` | Add sources from the catalog (Ed Discussion, Moodle with conditional Okta sign-in, OnTrack, Canvas, Gmail, custom manifests), test connections with per-card status dots, set timezone, grade scale, and retention window. |
+| `/panel/connect` | Step-by-step connect guides with client logos (Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini, Copilot, VS Code, Windsurf, Zed, Cline, Perplexity, Raycast), token copy controls, and connected-app revocation. Self-deployed Workers also show the admin MCP command. |
+| `/panel/deployment` or `/panel/account` | On a self-deployed Worker, **Deployment** shows database and scheduler health (with a **Start** button), secret status flags, Cloudflare Access email sign-in setup, and upgrade/export commands. On a hosted server, **Account** offers sign-out, personal access token rotation, operator custody notice, export, and account deletion. |
+| `/panel/export` | Download memory, plans, read and unread briefs, and recent activity as one JSON file. |
+
+## Signing in to the panel
+
+- **Self-deployed Cloudflare Worker:** Sign in with your admin token, or enable **Continue with email** under `/panel/deployment` to receive free one-time email codes via Cloudflare Access. Both paths issue the same browser session cookie, and email sign-in covers `/login/access` alone so `/mcp` stays unaffected.
+- **Hosted server:** Sign in with your account email and password.
+
+<Columns cols={2}>
+  <Card title="Memory and Sticky Undo" icon="brain" href="/unicorn/memory">
+    Learn how the four memory stores, 21-day staleness flags, and rejections work.
+  </Card>
+  <Card title="Hosted mode" icon="server" href="/unicorn/hosted">
+    Compare self-deployed Cloudflare Workers with a hosted multi-tenant server.
+  </Card>
+</Columns>

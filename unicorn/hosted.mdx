@@ -1,0 +1,91 @@
+---
+title: "Hosted mode"
+description: "Run one multi-tenant unicorn server for multiple students from the same codebase, with one isolated SQLite file per account."
+icon: server
+---
+
+unicorn runs in two cloud deployment modes from the exact same codebase. Self-deploy puts one single-user deployment on a student's free Cloudflare account. Hosted mode runs one Node.js server that serves multiple students with email sign-up and pop-up OAuth, so students can try unicorn without creating a Cloudflare account first.
+
+| | Self-deploy (Cloudflare) | Hosted (your server) |
+| --- | --- | --- |
+| Who it serves | One student, their own Cloudflare account | Many students, one operator instance |
+| Student setup | `unicorn setup` (or `npm run setup`) | Sign up, add sources, click Connect |
+| Data isolation | Separate Cloudflare database per user | One SQLite file per student (`tenants/<id>.sqlite`) |
+| Client sign-in | OAuth (DCR and CIMD) or static `MCP_TOKEN` | Pop-up OAuth (DCR) or rotatable Personal Access Token (`uni_<tenant>_<mac>`) |
+| Admin MCP (`/mcp/admin`) | Available behind `ADMIN_TOKEN` | Disabled |
+
+## Requirements
+
+- Node.js `22.19` or newer (for built-in SQLite with full-text search), or Docker.
+- A domain with HTTPS. OAuth connectors (Claude, ChatGPT) require HTTPS, and session cookies enforce `__Host-` and `Secure`.
+
+## Run with Docker and Caddy
+
+<Steps>
+  <Step title="Clone and create environment config">
+    ```bash
+    git clone https://github.com/TuuHub/unicorn.git
+    cd unicorn/deploy
+    cat > .env <<EOT
+    UNICORN_DOMAIN=unicorn.example.com
+    UNICORN_SECRET=$(openssl rand -base64 48)
+    UNICORN_OPERATOR="Your Name"
+    UNICORN_SIGNUP=invite
+    UNICORN_SIGNUP_CODE=$(openssl rand -hex 12)
+    EOT
+    ```
+
+    Set `UNICORN_SIGNUP` to `open`, `invite` (requiring `UNICORN_SIGNUP_CODE`), or `closed`.
+  </Step>
+  <Step title="Start the stack">
+    ```bash
+    docker compose up -d
+    ```
+
+    Caddy provisions TLS for `UNICORN_DOMAIN` and proxies requests to the Node server. Data persists in the `unicorn-data` volume (`control.sqlite` plus `tenants/<id>.sqlite`).
+  </Step>
+</Steps>
+
+## Run on bare Node.js 22.19+
+
+```bash
+npm ci
+npm run server:build
+UNICORN_PUBLIC_URL=https://unicorn.example.com \
+UNICORN_SECRET="$(openssl rand -base64 48)" \
+UNICORN_DATA_DIR=/var/lib/unicorn \
+UNICORN_TRUST_PROXY=1 \
+node dist/server.mjs
+```
+
+Place any TLS-terminating reverse proxy in front of port `8787`. For local development, run `npm run server:dev` and open `http://localhost:8787`.
+
+## Configuration variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `UNICORN_PUBLIC_URL` | Required | Public HTTPS address students and MCP clients use; derives OAuth issuer and links |
+| `UNICORN_SECRET` | Required | At least 32 characters; derives each student's encryption key and personal access token |
+| `UNICORN_DATA_DIR` | `./data` | Directory holding `control.sqlite` and `tenants/<id>.sqlite` |
+| `UNICORN_MIGRATIONS` | `./migrations` | Path to SQL migrations applied per tenant |
+| `PORT` | `8787` | Internal listen port |
+| `UNICORN_OPERATOR` | `"the operator of this instance"` | Operator name shown on sign-in and account custody notices |
+| `UNICORN_SIGNUP` | `open` | Account creation mode: `open`, `invite`, or `closed` |
+
+## Pushing a local session to a hosted server
+
+Students using a hosted instance can push a Moodle session captured on their machine with their personal access token (copied from `/panel/account`):
+
+```bash
+unicorn auth push --hosted https://unicorn.example.com --token <your-pat>
+```
+
+## Isolation, backups, and secret rotation
+
+- **Structural tenant isolation:** Every student's items, events, memory, plans, and credentials live in a dedicated SQLite file (`tenants/<id>.sqlite`) keyed by a per-student secret derived from `UNICORN_SECRET`. Queries and custom SQL views cannot cross file boundaries.
+- **Backups:** Back up the `unicorn-data` volume (or `UNICORN_DATA_DIR`) together with `.env` (`UNICORN_SECRET`). Database files without the matching `UNICORN_SECRET` cannot decrypt stored source credentials.
+- **Secret rotation warning:** Rotating `UNICORN_SECRET` makes every tenant's stored source credentials unreadable until re-entered and invalidates every personal access token.
+
+<Warning>
+  Hosted operators hold encrypted source credentials on behalf of their students. Students who want zero third-party custody should follow [Deploy unicorn](/unicorn/deploy) on their own free Cloudflare account.
+</Warning>

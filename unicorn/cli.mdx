@@ -1,0 +1,84 @@
+---
+title: "Unified CLI"
+description: "Run one local CLI across Moodle, Ed Discussion, and OnTrack with Unit-first verbs, per-source namespaces, and a generated agent skill."
+icon: terminal
+---
+
+The `unicorn` CLI gives you one install and one sign-in across Moodle, Ed Discussion, and OnTrack. Live actions execute on your machine against each campus platform with zero cloud hop. Adding a Cloudflare deployment or hosted account extends the same binary with change history, briefs, shared plans, and bounded agent memory.
+
+<Note>
+  Unified CLI packaging and upstream `/core` catalog exports are active milestones following the architectural plan. Until `unicorn` ships to npm, you can use the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index) alongside your deployed unicorn memory layer.
+</Note>
+
+## Install and sign in
+
+Install Node.js `22.19` or newer, then install `unicorn` and sign in on your machine:
+
+```bash
+npm install -g unicorn
+unicorn auth
+```
+
+`unicorn auth` runs each source's sign-in flow (browser cookie import, Okta SSO, or API token) and saves credentials on your machine. Nothing leaves your device unless you choose to push credentials to a cloud deployment with `unicorn auth push`.
+
+## Two CLI layers
+
+### Layer 1: Unit-first verbs
+
+You think in Units (`UNIT`), and Layer 1 routes each verb to the source that owns that Unit's target. unicorn derives Units from your enrolment across every signed-in source with zero manual mapping.
+
+| Command | Where it runs | What it does |
+| --- | --- | --- |
+| `unicorn` | Local (+ Cloud if linked) | Overview of active Units, upcoming deadlines, and unread briefs |
+| `unicorn units` | Local / Cloud | List current-term Units and which sources each Unit spans |
+| `unicorn UNIT` | Local | Unified view of one Unit across its enrolled sources |
+| `unicorn due [UNIT] --days 14` | Local / Cloud | Upcoming and overdue deadlines across your sources |
+| `unicorn find "QUERY" [UNIT]` | Local / Cloud | Search slides, tasks, threads, and indexed items |
+| `unicorn grades [UNIT]` | Local | Gradebooks and marks across enrolled sources |
+| `unicorn news [UNIT]` | Local | Announcements and recent staff posts |
+| `unicorn submit "UNIT TASK" FILE... [--final]` | Local | Preview (`--dry-run` default), then upload files to the owning source; `--final` submits for grading and cannot be undone |
+| `unicorn download "UNIT TASK" --to DIR` | Local | Download slides, attachments, or task sheets to your machine |
+| `unicorn changes --since Tue` | Cloud | Chronological change feed (`deadline.changed`, `grade.changed`, `notice.posted`) |
+| `unicorn briefs` / `unicorn plan` / `unicorn memory` | Cloud | Read briefs, view shared plans, or inspect bounded memory |
+| `unicorn setup` | Local to Cloud | Deploy your personal Cloudflare Worker from the installed package |
+
+If `"UNIT TASK"` matches targets in two sources (such as Moodle and OnTrack), unicorn refuses to guess and returns `candidates` naming each source so you can pick or narrow.
+
+### Layer 2: Per-source namespaces
+
+Every upstream action from Moodle, Ed Discussion, and OnTrack mounts under its own namespace so zero long-tail capability drops behind cross-source verbs:
+
+```bash
+unicorn moodle attempt <id>
+unicorn ed threads read UNIT#42
+unicorn ed threads export UNIT --dest ./archive
+unicorn ontrack courses
+```
+
+Because Layer 2 renders straight from the upstream source catalogs, a new upstream action reaches `unicorn` on a package update.
+
+## Where each action runs
+
+![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+
+- **Live source actions** run on your machine with your local credentials and filesystem. File uploads (`submit`) and downloads (`download`) never stream through a cloud server.
+- **Cloud memory actions** (`changes`, `briefs`, `plan`, `memory`) call your deployed unicorn `/mcp` endpoint.
+
+## Terminal contract and agent skill
+
+Every `unicorn` command shares one shell contract with the standalone CLIs:
+
+- **Format by context:** Terminals get aligned tables; piped output emits compact JSON. Override with `--json`, `--yaml`, `--table`, `--pretty`, `--fields a,b`, or `--output FILE`.
+- **Safe writes:** Every mutating action accepts `--dry-run` to print the exact plan first and requires confirmation or `--yes` to apply. Final assignment submission requires `--final`.
+- **Machine discovery:** `unicorn commands --json` prints the complete command tree, argument schemas, locality tags, and mutation flags.
+- **Generated agent skill:** Run `unicorn skills generate` to write `SKILL.md` from the same command catalog so terminal agents such as Claude Code, Codex, and Cursor drive `unicorn` through the shell.
+- **Exit codes:** `0` success, `1` network or unexpected failure, `2` usage error, `3` sign-in failure, `4` not found, `5` upstream failure, `130` cancelled.
+
+<Columns cols={2}>
+  <Card title="Deploy cloud memory" icon="rocket" href="/unicorn/deploy">
+    Add hourly sync, change history, shared plans, and bounded memory on Cloudflare.
+  </Card>
+  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+    Inspect the Operation catalog, execution locality, and security boundaries.
+  </Card>
+</Columns>

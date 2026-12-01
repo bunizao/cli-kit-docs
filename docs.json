@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "unicorn",
-  "description": "The unicorn family: moodle-cli, edstem-cli and ontrack for live access to Moodle, Ed Discussion and OnTrack from your terminal and AI agent, and unicorn, a memory layer for your own AI agent.",
+  "description": "unicorn: one campus CLI for Moodle, Ed Discussion, and OnTrack with an optional zero-LLM memory layer, plus the standalone moodle-cli, edstem-cli, and ontrack tools.",
   "colors": {
     "primary": "#121212",
     "light": "#F5F4EF",
@@ -83,8 +83,10 @@
             "group": "Get started",
             "pages": [
               "unicorn/index",
+              "unicorn/cli",
               "unicorn/agent-setup",
               "unicorn/deploy",
+              "unicorn/hosted",
               "unicorn/sources",
               "unicorn/connect"
             ]
@@ -93,6 +95,8 @@
             "group": "Use it",
             "pages": [
               "unicorn/daily-use",
+              "unicorn/memory",
+              "unicorn/panel",
               "unicorn/playbooks",
               "unicorn/widgets",
               "unicorn/custom-tools"
@@ -101,6 +105,7 @@
           {
             "group": "Operate",
             "pages": [
+              "unicorn/architecture",
               "unicorn/upgrade",
               "unicorn/security",
               "unicorn/troubleshooting"

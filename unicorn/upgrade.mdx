@@ -4,7 +4,7 @@ description: "Back up your database, pull a newer unicorn release, run migration
 icon: refresh-cw
 ---
 
-`npm run upgrade` applies pending remote database migrations first and then deploys the updated Worker code. Your course history, configured sources, saved plans, corrections, and connected apps carry over, and if you are upgrading from a release that predates connected apps, deploying automatically creates and binds the key-value store for connected apps.
+`unicorn upgrade` (or `npm run upgrade` inside a source checkout) applies pending remote database migrations first and then deploys the updated Worker code. Your course history, configured sources, saved plans, bounded memory stores, 30-day activity log, and connected apps carry over. On a [hosted server](/unicorn/hosted), pull the updated image or build `dist/server.mjs` and restart; per-tenant migrations apply on startup.
 
 ## Upgrade
 
@@ -17,7 +17,7 @@ icon: refresh-cw
     Cloudflare's free plan does not include point-in-time database restore, so this export is your recovery path. Keep `backup.sql` until your post-upgrade checks succeed.
   </Step>
   <Step title="Pull the new release">
-    Because `npm run setup` writes your personal `database_id` directly into the git-tracked `wrangler.jsonc` file, `git pull` can stop or report a merge conflict if the new release also modifies `wrangler.jsonc`. Before pulling, note your `database_id` value or run `git stash`:
+    Because `npm run setup` writes your personal `database_id` into the git-tracked `wrangler.jsonc` file, `git pull` can stop or report a merge conflict if the new release also modifies `wrangler.jsonc`. Before pulling, note your `database_id` value or run `git stash`:
 
     ```bash
     git pull
@@ -42,7 +42,7 @@ icon: refresh-cw
 
 ## Check the sync after an upgrade
 
-Trigger an immediate sync instead of waiting for the next hourly run:
+Trigger an immediate sync ahead of the next hourly run:
 
 - From `/settings`, open the **Maintenance** card and click **Sync now**.
 - From a terminal using your admin token:

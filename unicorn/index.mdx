@@ -1,87 +1,168 @@
 ---
 title: "unicorn"
-description: "A single-user memory layer for your AI agent: one Worker on your free Cloudflare account that syncs Ed, Moodle, Canvas, Gmail, and feeds every hour."
+description: "The design philosophy, data composition model, dual-loop workflow, and human-agent collaboration protocol behind unicorn."
 icon: sparkles
 ---
 
-unicorn remembers your courses so your AI agent does not start from scratch each session. You deploy it once to your own free Cloudflare account, where it syncs your sources every hour, records changes, groups items by course, and writes a daily digest. Connect once over remote MCP from Claude Code, claude.ai, Claude desktop, Claude on your phone, Cowork, or ChatGPT.
+Campus life scatters across five unrelated tools. One course puts its syllabus and grades in Moodle, its task portfolio in OnTrack, its Q&A in Ed Discussion, its announcements in Canvas, and its deadline extensions in Gmail. An AI agent reading those pages live sees only a frozen snapshot of one platform at a time. It forgets by the next chat, misses what moved yesterday, and hallucinates links between platforms that share zero identifiers.
 
-See the [unicorn site](https://unicorn.tuuhub.com) for a two-minute overview, or start with one of two setup paths:
+unicorn solves that split with one unified architecture: a single Operation catalog across your campus sources, split across two execution localities, backed by a zero-LLM memory layer that every AI client and human can inspect, steer, and override.
 
-- [Set up with your agent](/unicorn/agent-setup): Have a coding agent run setup for you, or tell an agent with terminal access to read `https://unicorn.tuuhub.com/docs/unicorn/agent-setup.md` from a clone of the repository.
-- [Deploy](/unicorn/deploy): Clone the repository and run `npm run setup` by hand.
+![Unicorn system architecture](/images/unicorn/system-architecture.svg)
 
-## Trust and scope
+## The design philosophy
 
-unicorn is single-user: one deployment holds one person's courses on your own Cloudflare account, nobody else can read it, and you control the credentials it stores. It runs no AI model and makes no model calls. Your connected agent does all the reasoning using the model you already use.
+Five structural choices shape every piece of unicorn:
 
-Toward your external sources, unicorn is strictly read-only. It never writes back to them and cannot post to Ed, submit to Moodle or Canvas, or send email. When your agent saves plans, acknowledges briefs, records standing corrections, or labels items, those writes go only to unicorn's own store on your Cloudflare account.
+1. **One Operation catalog, zero reimplemented clients.** Runtime-neutral `/core` packages from Moodle, Ed Discussion, and OnTrack publish their upstream clients, typed action catalogs, and sign-in flows. unicorn composes those actions with its own memory kernel into one registry. The local CLI, the generated `SKILL.md`, and the cloud MCP surface all render from that single catalog, so upstream fixes and long-tail commands reach every face together.
+2. **Execution follows locality.** Live source actions execute on your machine where your credentials and local files sit. Memory actions execute in the cloud host holding your SQLite history. Running `unicorn submit` uploads straight from your laptop to Moodle with zero cloud hop; running `unicorn changes` queries your cloud change ledger over `/mcp`. Neither host proxies the other's work.
+3. **Zero AI inside unicorn.** Your own AI client (Claude, Claude Code, ChatGPT, Codex, Cursor, or Cowork) brings the frontier model you already pay for. unicorn stays deterministic: hourly ingestion, diffing, Unit matching, bucket filing, daily digests, and retention run with zero model calls and zero model bills.
+4. **Dual storage split by reader, zero vectors.** Machines diff SQL rows and compute exact deadlines; language models read short prose. unicorn keeps structured facts in SQLite and agent preferences in four capped markdown stores totaling under 4,000 tokens. Reading all four stores in full at every session start eliminates search misses and lets you open, edit, or undo every belief your agents hold.
+5. **Explicit ambiguity and mechanical trust.** If two sources or two course offerings match a phrase, unicorn returns `candidates` and asks. Free text without a clear bucket stays `unlabeled`. Every boundary holds in code: cloud surfaces stay read-only on campus platforms, custom SQL queries pass a tokenizer check over five read-only views, outbound fetches block private network addresses, and hosted deployments put each student in a separate SQLite file.
 
-## Live and memory
+## How heterogeneous data composes into one model
 
-unicorn does not replace the live [Moodle](/moodle/index), [Ed Discussion](/edstem/index), and [OnTrack](/ontrack/index) tools on this site. Those tools give your agent live, real-time access to full page detail one source at a time. unicorn adds memory: it syncs every hour, remembers a baseline, detects changes, and joins Ed, Moodle, Canvas, and Gmail into one cross-course view.
+Combining Moodle timelines, Moodle gradebooks, OnTrack task sheets, Ed Discussion threads, Canvas modules, Gmail emails, and custom RSS or JSON feeds requires accepting arbitrary payloads without flattening them into an empty blob. unicorn composes them through four layered steps:
 
-| | Live | Memory |
+![Dual-substrate world state and sovereign memory](/images/unicorn/data-and-memory-model.svg)
+
+### 1. Generic Items with open facets over five finite primitives
+
+Every source emits a normalized `Item` (`id`, `source`, `kind`, `title`, `timestamp`, `url`, `body`, `raw`) carrying optional typed facets. Each facet binds chosen fields onto **five finite behavior primitives**:
+
+| Primitive | Field meaning | What unicorn unlocks from that binding | Campus examples |
+| --- | --- | --- | --- |
+| `temporal` | Point in time | Deadline timelines, 07:00 digest lookahead, `deadline.changed` diffs | Assignment `due_at`, quiz close time |
+| `state` | Discrete status | Transition tracking, `state.changed` diffs | `draft` to `submitted`, OnTrack task state, answered thread |
+| `relation` | Link to another item or Unit | Cross-source joins, reply threads, email-to-course matching | Forum reply parent, `course-mention` code in Gmail |
+| `actor` | Person and role | Staff vs peer separation, `notice.posted` events | Teaching staff post vs student question on Ed |
+| `scalar` | Numeric value | Score diffs, `grade.changed` events, grade-scale bands | Moodle gradebook mark, assignment score |
+
+Adding a new domain concept takes a facet binding declaration, zero kernel edits. Unbound fields remain stored so your agent can inspect them at read time, while volatile noise (such as Ed view counters or routine `updated_at` churn) strips before diffing so unchanged items never spam history.
+
+### 2. Enrolment-derived Units
+
+You never configure which platforms a course uses. unicorn derives every **Unit** from your active enrolment across all connected sources using a strict three-step match:
+
+1. A confirmed cross-source link (`link_items`) overrides institutional exceptions such as a shared Ed forum or irregular code.
+2. Normalised course codes plus term (`course-identity` facet) join Moodle, OnTrack, Ed Discussion, Canvas, and email mentions under one Unit.
+3. Ties and unknown codes stay explicit (`ambiguous: true` with `matches`, or `unlabeled: true`) with zero guesswork.
+
+### 3. Five semantic buckets with explicit provenance
+
+Students think in assignments and life categories, and unicorn files every item into five bucket shapes while recording who placed it (`labeled_by`):
+
+- `course/<CODE>/<assignment>`: An assessment creates its own bucket (`structure`); matching Ed thread categories join it on ingest (`structure`), bringing spec, due date, grade, submission state, and staff clarifications into one block.
+- `course/<CODE>/general`: Lectures, exam logistics, and general notices for that Unit.
+- `life/events`, `life/admin`, `life/other`: Clubs, enrolment, timetables, and non-course mail.
+
+Free text without structural signals stays `unlabeled` until your agent's scheduled `triage` playbook files it (`triage`) or you move it in `/panel/units` (`client`). Once you move an item in the panel, future syncs and triage runs preserve your placement.
+
+### 4. The derivative over time
+
+Live campus tools give you current state: what a page says at this second. Hourly ingestion produces the derivative over time: an append-only ledger of eight typed change events (`item.added`, `item.archived`, `item.restored`, `deadline.changed`, `state.changed`, `grade.changed`, `content.changed`, `notice.posted`). Every row receives a monotonic cursor so `changes_since(cursor)` delivers exact diffs with zero repeats and zero gaps. Retention archives past-term items (`item.archived`) while keeping the event ledger intact forever.
+
+## The dual-loop workflow
+
+Two loops run side by side without stepping on each other:
+
+![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+
+### Loop 1: The fast live loop (on your machine)
+
+1. You (or your terminal coding agent via generated `SKILL.md`) run a Unit-first verb (`unicorn due`, `unicorn grades UNIT`, `unicorn submit "UNIT TASK" report.pdf`) or a full per-source command (`unicorn moodle ...`, `unicorn ed ...`, `unicorn ontrack ...`).
+2. unicorn resolves the owning source from your enrolled Units; if two sources match, it prints `candidates` and stops.
+3. For read commands, the upstream `/core` client fetches live data and prints an aligned table on a terminal or compact JSON on a pipe.
+4. For mutating commands (`submit`, posting a reply), `--dry-run` prints limits and the exact plan first; only your confirmation (`--yes` or `--final`) sends the write straight from your machine to the upstream platform.
+
+### Loop 2: The continuous memory loop (hourly in the cloud)
+
+1. Every hour, the cloud scheduler wakes (if you opt into Okta + TOTP sign-in and a session nears expiry, an isolated auth step refreshes Moodle and OnTrack together using one Okta session, halting on a rejected credential hash so your account avoids lockouts).
+2. Read-only plugins pull Moodle, Ed Discussion, OnTrack, Canvas, scoped Gmail, and custom manifests through the same `/core` clients and manifest engine.
+3. The kernel normalizes items, binds primitives, appends typed change events, updates derived Units and buckets, refreshes the `term` memory store on enrolment shifts (filing a cold-start `term` brief), and archives expired non-course items.
+4. Once per day at `07:00` in your configured local timezone, unicorn writes one deterministic daily digest brief covering seven-day deadlines, new staff notices, and changes since the last digest (skipping quiet mornings).
+
+## How unicorn collaborates with agents and humans
+
+unicorn treats the student, the memory kernel, and external AI clients as a closed three-party loop. Agents bring reasoning; unicorn brings continuity and guardrails; the human keeps final authority.
+
+### Every AI agent arrives briefed
+
+Connect Claude on your phone, ChatGPT on the web, Cursor in your editor, or Claude Code in your terminal. At session start, unicorn delivers:
+
+- **Operating rules plus frozen memory (`SOUL.md`):** Tells the agent how to use live tools alongside memory, warns against trusting untrusted forum text, and injects a timestamped snapshot of your four bounded stores (`user`, `notes`, `term`, `corrections`) plus recent rejections.
+- **Steering footers on every tool call:** Every door tool response closes with a one-line `Memory:` nudge (onboarding when empty, consolidation above 80%, flagging `notes` older than 21 days, or reloading after a recent panel edit) above a `Next:` line naming concrete follow-up calls.
+- **Seven shared playbooks:** Structured procedures (`onboard`, `catch-up`, `weekly-plan`, `decompose-assignment`, `exam-prep`, `forum-brief`, `triage`) available as MCP prompts and `run_playbook`, executable on demand or on a schedule as client routines.
+- **Six interactive cards (`ui://unicorn/*`):** Briefs, Course, Changes, Plan, Deadlines, and Connections render as native cards in Claude and ChatGPT with complete plain-text fallback elsewhere. Card actions update unicorn state (`ack_briefs`, `save_plan`) and hand follow-up intent back to the model (`Discuss this`, `Break this down`, `Replan the rest`) when the client supports it.
+
+### The human holds final authority (`/panel`)
+
+An agent that writes silent memory or acts inside a black box breaks trust fast. Opening your unicorn URL in a browser lands on the **Pearl & Ink web panel**, where color appears only for active signals and every automated action stays reversible:
+
+- **Full 30-day audit trail (`/panel/activity`):** Every MCP call from every AI app logs client identity, tool, arguments, duration, and errors (never credentials).
+- **Reviewable memory with Sticky Undo (`/panel/memory`):** Every agent memory edit displays a diff and the agent's stated reason beside your four stores. Click any entry to edit inline, or click **Undo** on a wrong agent edit. unicorn restores the line, marks it rejected, nudges open sessions for 24 hours to reload memory, and blocks every connected agent across every AI app from writing that rejected entry back for 30 days.
+- **Conflict-safe shared plans and regrouping:** Ticking a plan checkbox in `/panel/plans` verifies the line still matches what you read so concurrent agent updates never collide. Moving a misfiled thread in `/panel/units` locks its bucket as `client` so future syncs and triage runs leave it where you put it.
+- **Ask chips for empty states:** Because the panel runs zero AI models, blank plans or empty profiles offer one-click Ask chips that open the right prompt in Claude or ChatGPT.
+
+## Start local, add cloud memory when ready
+
+You adopt unicorn in two stages without upfront cloud setup:
+
+| Stage | Command | What unlocks |
 | --- | --- | --- |
-| How it is connected | Your client mounts the source directly, such as the Ed or Moodle MCP server | unicorn ingests the source every hour |
-| What it answers | What is on the page right now | What changed since you last looked, and how a course looks across every system |
-| Strength | Fresh, real-time, and reads full page detail | Remembers a baseline, detects changes, and joins Ed, Moodle, Canvas, and Gmail into one course view |
-| Weakness | Forgets between sessions and sees each source on its own | Up to an hour behind, and holds a summary rather than every page |
+| **1. Local CLI** | `npm install -g unicorn && unicorn auth` | Unified Moodle, Ed Discussion, and OnTrack CLI, local `submit` and `download`, and generated `SKILL.md` (zero cloud account). |
+| **2A. Personal Cloudflare memory** | `unicorn setup` | Single-user Cloudflare Worker on your free account: hourly sync, lossless changes, derived Units, 07:00 digest, bounded memory with Sticky Undo, `/mcp` with widgets, and `/panel`. |
+| **2B. Hosted multi-tenant server** | Sign up on a hosted instance | Identical handlers running on Node.js with one isolated SQLite file per student, pop-up OAuth, and rotatable personal access tokens. |
 
-The two layers work best together. Ask your agent "what changed in UNIT since Monday" and it uses memory; ask it to read a specific thread or page in full right now and it uses live access. Use memory for changes and cross-course questions, and live access when you need full real-time detail.
-
-## What you get
-
-- Four built-in sources (Ed Discussion, Moodle, Canvas, and Gmail), plus custom RSS/Atom feeds, HTTP APIs, or remote MCP tools defined through declarative JSON [manifests](/unicorn/manifests).
-- Hourly sync that groups items for the same course across Ed, Moodle, Canvas, and email into 5 bucket shapes: per-assignment course buckets, a general course bucket, and three life buckets for events, admin, and other.
-- A daily digest written once per day at or after 07:00 in your configured timezone, covering deadlines in the next seven days, new staff notices, and changes since the previous digest (moved deadlines, released grades, and updated content), and skipped completely when nothing happened.
-- A change feed with 8 typed change events, including added, archived, and restored items, moved deadlines, status changes, released grades, content updates, and staff notices.
-- Upcoming deadlines across every source, alongside weekly and per-assignment plans stored in your Cloudflare deployment so you can save a plan on one device and read or update it from another.
-- 14 built-in memory tools covering briefs, changes, course and life views, search, upcoming deadlines, plans, standing corrections, item labelling, sync status, and running playbooks.
-- Four built-in playbooks that your agent can run on demand or on a schedule: weekly plan, assignment breakdown, forum brief, and triage.
-- Six interactive widgets (Briefs, Course, Changes, Plan, Deadlines, and Connections) rendered as cards in clients that support them, with full text output in clients that do not.
-- Up to 20 custom read-only tools over unicorn's data views that you define yourself or install from shared definitions without overwriting any built-in tool.
-
-## Guides
+## Explore the guides
 
 <Columns cols={2}>
-  <Card title="Set up with your agent" icon="bot" href="/unicorn/agent-setup">
-    Have a coding agent deploy unicorn and connect your sources.
+  <Card title="Unified CLI" icon="terminal" href="/unicorn/cli">
+    Layer 1 Unit-first verbs, Layer 2 per-source namespaces, and SKILL.md.
   </Card>
-  <Card title="Deploy" icon="rocket" href="/unicorn/deploy">
-    Set up unicorn on your Cloudflare account with `npm run setup`.
+  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+    All four architecture diagrams covering topology, locality, data, and trust.
+  </Card>
+  <Card title="Memory and Sticky Undo" icon="brain" href="/unicorn/memory">
+    Four bounded stores shared across every AI app, injection screening, and rejections.
+  </Card>
+  <Card title="Web panel" icon="panel-left" href="/unicorn/panel">
+    30-day activity log, inline memory editing, unit regrouping, and .ics export.
+  </Card>
+  <Card title="Set up with your agent" icon="bot" href="/unicorn/agent-setup">
+    Hand a coding agent one prompt to deploy unicorn and walk you through setup.
+  </Card>
+  <Card title="Deploy unicorn" icon="rocket" href="/unicorn/deploy">
+    Self-deploy on a free Cloudflare account with optional email sign-in.
+  </Card>
+  <Card title="Hosted mode" icon="server" href="/unicorn/hosted">
+    Run one multi-tenant server with per-student SQLite file isolation.
   </Card>
   <Card title="Sources" icon="database" href="/unicorn/sources">
-    Connect Ed, Moodle, Canvas, Gmail, and custom feeds, now or later.
+    Connect Ed Discussion, Moodle, OnTrack, Canvas, Gmail, and custom feeds.
   </Card>
   <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
-    Claude Code, claude.ai, Claude desktop, mobile, Cowork, and ChatGPT.
+    Wire up Claude, Claude Code, ChatGPT, Codex, Cursor, or Cowork.
   </Card>
   <Card title="Daily use" icon="calendar-check" href="/unicorn/daily-use">
-    Briefs, changes, deadlines, plans, and corrections, with example prompts.
+    Briefs, changes, deadlines, courses, search, and shared plans in plain words.
   </Card>
   <Card title="Playbooks" icon="list-checks" href="/unicorn/playbooks">
-    Run the four built-in procedures on demand or on a schedule.
+    All seven built-in procedures on demand or on a schedule.
   </Card>
   <Card title="Widgets" icon="layout-dashboard" href="/unicorn/widgets">
-    The six interactive views and where they appear.
+    Six interactive cards in Claude and ChatGPT with complete plain-text fallback.
   </Card>
   <Card title="Custom tools" icon="wrench" href="/unicorn/custom-tools">
-    Add up to 20 read-only tools, or install shared ones.
-  </Card>
-  <Card title="Upgrade" icon="refresh-cw" href="/unicorn/upgrade">
-    Move to a newer release without losing history.
+    Define tokenizer-guarded SQL queries over five read-only views.
   </Card>
   <Card title="Security" icon="shield-check" href="/unicorn/security">
-    What is stored, how it is protected, and how to revoke access.
+    Custody by mode, encryption, SSRF guards, Okta lockout protection, and revocation.
   </Card>
   <Card title="Troubleshooting" icon="life-buoy" href="/unicorn/troubleshooting">
-    Exact fixes for sync errors, sign-in problems, and a stopped scheduler.
+    Exact fixes for sync errors, Okta locks, memory rejections, and OAuth caps.
   </Card>
   <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
-    All 14 built-in tools, the 8 change events, and the 5 buckets.
-  </Card>
-  <Card title="Manifest format" icon="file-json" href="/unicorn/manifests">
-    Declarative JSON manifests for custom feeds, HTTP APIs, and remote MCP tools.
+    All 16 door tools, 7 prompts, admin tools, 8 change types, and 5 buckets.
   </Card>
 </Columns>

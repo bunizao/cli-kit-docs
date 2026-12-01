@@ -15,7 +15,7 @@ You ask your AI agent in plain language, and it chooses the matching unicorn too
 | View non-course events and notices | `Show non-course events and admin notices.` | `life` |
 | Search active items across sources | `Search all items for late-submission penalties in UNIT.` | `search_items` |
 | Save or open a checklist plan | `Build a weekly plan for this week and save it in unicorn.` | `get_plan`, `save_plan` |
-| Save a standing rule for playbooks | `Remember that weekly lab quizzes in UNIT are ungraded.` | `remember` |
+| Read or update your shared memory | `Remember that weekly lab quizzes in UNIT are ungraded.` | `get_memory`, `memory`, `remember` |
 | Check sync status and errors | `Check unicorn status and tell me if any source failed to sync.` | `status` |
 
 ## Morning check-in and the daily digest
@@ -34,9 +34,9 @@ Show all briefs from this week, including ones I already read.
 
 `get_briefs` returns unread briefs newest first by default (up to 20 at a time, max 100) along with the total unread count. Ask for already-read briefs to see older entries too.
 
-After showing unread briefs, your agent calls `ack_briefs` to mark them read. Marking a brief read never deletes it. Briefs are pruned automatically only after your retention window (180 days by default).
+After showing unread briefs, your agent calls `ack_briefs` to mark them read. Marking a brief read never deletes it, and `/panel/briefs` lists read briefs with a **Mark unread** control. Retention prunes briefs after your configured window (180 days by default).
 
-With the Claude Code plugin installed, up to 5 unread brief titles print automatically at the start of a session before you type anything. This startup check times out silently after 3 seconds if unicorn does not respond.
+With the Claude Code plugin installed, up to 5 unread brief titles print at the start of a session before you type anything. This startup check times out after 3 seconds without blocking your session if unicorn does not respond.
 
 ### The daily digest
 
@@ -94,8 +94,8 @@ Give me the full breakdown for UNIT across Moodle, Ed, and Gmail.
 
 `course` joins what Ed, Moodle, Canvas, and Gmail know about one course and sorts items into per-assignment buckets (ordered by due date) plus a general bucket. Bucket shapes are listed in [buckets](/unicorn/reference/tools#buckets).
 
-- Multiple matches: If the same course code exists in more than one offering and unicorn cannot determine a single active one, it returns all matches and asks which one you mean rather than guessing.
-- Unlabeled items: Course-related items that could not be placed automatically appear as unlabeled (up to 50 newest). Your agent can file them with `label_items`, or the `triage` playbook files them on demand or on a schedule. See [Playbooks](/unicorn/playbooks).
+- Multiple matches: If the same course code exists in more than one offering and unicorn cannot determine a single active one, it returns all matches and asks which one you mean with zero guesswork.
+- Unlabeled items: Course-related items that lack clear structural placement appear as unlabeled (up to 50 newest). Your agent can file them with `label_items`, the `triage` playbook files them on demand or on a schedule, or you can move them on `/panel/units`. See [Playbooks](/unicorn/playbooks).
 
 ### Non-course items
 
@@ -117,7 +117,7 @@ Search all items for late-submission penalties in UNIT.
 
 ### Shared checklists
 
-A plan is a Markdown checklist saved in unicorn (up to 20,000 characters). Because it lives in unicorn rather than inside one chat, you can start it in Claude Code and check off items from your phone or another client.
+A plan is a Markdown checklist saved in unicorn (up to 20,000 characters). Because it lives in unicorn outside any single chat, you can start it in Claude Code and check off items from your phone, `/panel/plans`, or another client.
 
 ```text
 Build a weekly plan for this week and save it in unicorn.
@@ -140,32 +140,30 @@ Break down Assignment 2 in UNIT and save it as an assignment plan.
 
 Plans use GitHub task syntax (`- [ ]` for open items and `- [x]` for completed items). Saving a plan replaces its full content, so your agent reads the current plan first before making edits. In clients that display [widgets](/unicorn/widgets), ticking an item in the plan card saves the change back to unicorn for every device.
 
-### Standing rules with remember
+### Shared memory across every AI app
 
-When unicorn gets a rule or preference wrong for your courses, tell your agent once to save a standing correction with `remember`.
+Your agents share four bounded memory stores (`user`, `notes`, `term`, `corrections`) via `get_memory`, `memory`, and `remember`. Every new chat session opens briefed with all four stores so telling ChatGPT once teaches Claude and Cursor too.
 
 ```text
 Remember that weekly lab quizzes in UNIT are ungraded.
 ```
 
 ```text
-Remember: skip tutorial allocation threads in forum briefs.
+Update my unicorn profile: I work Tuesday and Thursday evenings, no study after 21:00.
 ```
 
-`remember` stores each note verbatim with no AI rewriting, up to 500 characters, stamped with the date. Your agent receives all saved corrections whenever it runs a playbook (`run_playbook`), so routines like the weekly plan, assignment breakdown, and forum brief follow your rules.
+```text
+Review my unicorn notes and drop follow-ups that are already resolved.
+```
 
-- Save only durable rules, and keep one-off facts in the current chat.
-- Repeated text is ignored and reported as already remembered.
-- Saved notes share a 4,000-token inbox cap, and the oldest notes drop off automatically to make room when the inbox fills up.
+- **Edit or undo in your browser:** Open `/panel/memory` to edit any line inline (`Cmd+Enter` to save) or review every agent edit with its stated reason in the Changes feed.
+- **Sticky Undo:** Click **Undo** on any wrong entry an agent added. unicorn restores the store and blocks future sessions from writing that line back.
+- **Staleness and hygiene:** Entries in `notes` older than 21 days flag for review, and the write screen refuses prompt-injection strings from untrusted forum posts. See [Memory](/unicorn/memory) for store caps and rules.
 
-<Note>
-Neither your connected agent, `/settings`, nor the admin connection can delete or edit an individual saved note (the admin connection can only read the list). Notes remain until newer ones push the oldest out when the inbox fills up. Because notes are shown oldest to newest, save a newer note stating the updated rule if a standing rule changes later.
-</Note>
-
-## Check sync health
+## Check sync health and review activity
 
 ```text
 Check unicorn status and tell me if any source failed to sync.
 ```
 
-`status` reports each source, its active item count, when it last synced, its last error (if any), whether the hourly scheduler is running, the latest change position, and your configured timezone. If a source reports an error or the scheduler is stopped, see [Troubleshooting](/unicorn/troubleshooting).
+`status` reports each source, its active item count, when it last synced, its last error (if any), whether the hourly scheduler is running, the latest change position, and your configured timezone. Open `/panel/activity` in your browser to inspect every AI client call and sync cycle from the last 30 days, or see [Troubleshooting](/unicorn/troubleshooting) if a source reports an error.

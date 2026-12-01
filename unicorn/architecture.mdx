@@ -1,0 +1,54 @@
+---
+title: "How unicorn works"
+description: "Architecture overview: one Operation catalog, two execution localities, five behavior primitives, dual-substrate memory, and mechanical security boundaries."
+icon: layers
+---
+
+unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own. Every reasoning turn stays in the AI client you already use.
+
+## One catalog, two localities, four faces
+
+![Unicorn system architecture](/images/unicorn/system-architecture.svg)
+
+Most aggregators either flatten every source into a lowest-common-denominator schema (losing quizzes, grades, and file submissions) or force an AI client to mount dozens of disconnected tools across separate servers. unicorn avoids both traps with three rules:
+
+1. **One Operation catalog.** Runtime-neutral `/core` packages from Moodle, Ed Discussion, and OnTrack export their clients, typed action catalogs, and sign-in flows. unicorn composes them with its memory kernel into one registry and renders the local CLI, `SKILL.md`, and remote MCP surface from that single source.
+2. **Locality-aware execution.** Live source actions execute on your machine where your credentials and files live. Memory actions execute in the cloud host holding SQLite history. Neither side proxies the other's work.
+3. **Zero AI inside unicorn.** Hourly ingestion, change diffing, Unit matching, bucket filing, daily digests, and retention run with deterministic code. Your own AI client handles planning, synthesis, and Q&A.
+
+## Execution locality in practice
+
+![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+
+- **Live source actions stay local.** Running `unicorn submit "UNIT TASK" report.pdf` previews limits and uploads straight from your computer to the owning campus platform. Files never pass through Cloudflare.
+- **Kernel queries go to cloud memory.** Running `unicorn changes --since Tue` reads the lossless event ledger from your cloud `/mcp` endpoint.
+- **Remote AI sessions open briefed.** Connecting Claude or ChatGPT initializes with `SOUL.md` plus a frozen memory snapshot, renders interactive `ui://unicorn/*` cards with text fallback, and writes back only to unicorn's own state.
+
+## Dual-substrate storage and five primitives
+
+![Dual-substrate world state and sovereign memory](/images/unicorn/data-and-memory-model.svg)
+
+unicorn splits persistent data by who reads it:
+
+- **Machine-read world state (SQLite).** Every source produces generic Items with open typed facets bound onto **five finite primitives**: `temporal` (deadlines and timelines), `state` (submission and workflow transitions), `relation` (threads and course links), `actor` (staff vs peer), and `scalar` (grades and scores). Primitive diffs produce eight lossless change event types (`item.added`, `item.archived`, `item.restored`, `deadline.changed`, `state.changed`, `grade.changed`, `content.changed`, `notice.posted`) with a monotonic cursor. Events never prune.
+- **Derived Units and five buckets.** Enrolment unit codes join Moodle, OnTrack, Ed Discussion, Canvas, and Gmail into one Unit, with confirmed relations covering exceptions. Structured sources land in per-assignment or general course buckets; free text stays unlabelled until the `triage` playbook or you file it in `/panel/units`.
+- **Agent-read sovereign memory (zero vectors).** Four capped markdown stores (`user`, `notes`, `term`, `corrections`, totaling under 4,000 tokens) load in full at session start. Full reads eliminate search misses, injection screening blocks untrusted forum text, and **Sticky Undo** in `/panel/memory` locks rejected entries so future agent sessions cannot add them back.
+
+## Progressive deployment and trust boundaries
+
+![Deployment stages and security boundaries](/images/unicorn/deployment-and-trust.svg)
+
+You adopt unicorn in stages, each with mechanical trust boundaries:
+
+1. **Stage 1 (Local host):** Install `unicorn` and sign in on your machine. Credentials and file uploads stay on your device.
+2. **Stage 2A (Self-deployed Cloudflare Worker):** Deploy to your free Cloudflare account with `unicorn setup`. Outbound network fetches block private and loopback addresses across OAuth metadata and custom manifests. Secrets take precedence over encrypted database credentials, optional email sign-in covers `/login/access` alone, and opt-in Okta sign-in halts on a rejected credential fingerprint so your university account avoids lockouts.
+3. **Stage 2B (Hosted multi-tenant server):** Run one Node.js server from the identical handlers with one isolated SQLite file per student, ensuring custom SQL queries cannot cross account boundaries.
+
+<Columns cols={2}>
+  <Card title="Unified CLI" icon="terminal" href="/unicorn/cli">
+    Explore Layer 1 Unit-first verbs, Layer 2 namespaces, and SKILL.md generation.
+  </Card>
+  <Card title="Security" icon="shield-check" href="/unicorn/security">
+    Inspect credential custody, access controls, SQL query guards, and revocation.
+  </Card>
+</Columns>

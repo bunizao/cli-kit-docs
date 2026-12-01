@@ -1,39 +1,41 @@
 ---
 title: Choose a surface
-description: When to use the CLI yourself, or connect it to an AI app instead.
+description: Match the local CLI, generated agent skill, remote MCP Door, and Pearl & Ink web panel to where you work.
 icon: split
 ---
 
-The same data is reachable a couple of ways: running the binary yourself at a terminal, or connecting an AI app you already use to a local or remote MCP (Model Context Protocol) server. Which one fits depends on where you're sitting, not on the product.
+The same campus actions and memory stores project onto four surfaces. Pick the one that matches where you or your agent sits.
 
 ## By situation
 
-| You are... | Use | Why |
+| Situation | Use | Why |
 | --- | --- | --- |
-| A person at a terminal | The CLI directly | Tables, pickers and confirmation prompts are built for a human at a keyboard. |
-| Using an AI app (Claude, ChatGPT, Cursor, an IDE assistant) | A local or remote MCP server | Connect it once and ask in plain language instead of typing commands; see [MCP servers](/mcp/index) for exactly which one to pick and how. |
+| Working in a terminal or shell script | `unicorn` CLI (or standalone `moodle`, `edstem`, `ontrack`) | Aligned tables on TTY, compact JSON on pipes, zero cloud hop, local `submit` and `download`. |
+| Using a terminal coding agent (Claude Code, Codex, Cursor) | `unicorn` CLI + generated `SKILL.md` (plus `/mcp` for cloud memory) | Shell execution works with local files and avoids fragile bearer-token setups for live actions. |
+| Using a web, desktop, or mobile AI app (Claude, ChatGPT, Cowork) | Remote MCP Door (`/mcp`) | OAuth sign-in once; every session opens briefed with `SOUL.md`, bounded memory, seven playbooks, and six interactive cards. |
+| Auditing agents, editing memory, or regrouping items yourself | Pearl & Ink web panel (`/panel`) | 30-day activity log, inline memory edits with Sticky Undo, `.ics` deadline export, and bucket regrouping. |
 
-Writing a script, or building an agent or integration that calls these CLIs itself? See [Developers](/developers/index).
+![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
 
-## Honest limits
+## Explicit limits
 
 <Warning>
-  The remote Moodle MCP server is read-only. `submit` is only available from `moodle mcp serve`, the local stdio server, because uploading files needs them to already be on the machine the server runs on.
+  Cloud surfaces (unicorn's `/mcp`, widgets, `/panel`, and remote Moodle MCP) stay read-only toward campus platforms. Uploading assignment files (`submit`) and downloading files (`download`) run on your local machine through `unicorn` or `moodle mcp serve` so files never cross a cloud server.
 </Warning>
 
 <Warning>
-  Ed Discussion's `create_thread` and `reply_thread` MCP tools are disabled by default on every Ed MCP surface. Enable them with `EDSTEM_ALLOW_POSTING=1` (stdio) or the Worker variable `MCP_ALLOW_POSTING=1` (a self-deployed Worker); the hosted server grants posting scope at OAuth consent instead. Posting request and response formats have been checked only against mocked Ed responses, not the live API.
+  Standalone Ed Discussion posting tools (`create_thread` and `reply_thread`) stay disabled by default on Ed MCP surfaces unless opted in with `EDSTEM_ALLOW_POSTING=1` (stdio), `MCP_ALLOW_POSTING=1` (Worker), or OAuth posting scope (hosted).
 </Warning>
 
 <Warning>
-  OnTrack has no MCP server in this release. Every OnTrack integration goes through the `ontrack` binary directly — a hosted or local MCP client cannot reach OnTrack. If your AI app needs OnTrack data, it has to run the CLI itself, the same way a coding agent does.
+  In the current standalone release, `ontrack` ships as a local CLI without a standalone MCP server. Run `ontrack` (or `unicorn ontrack ...`) on your machine from your terminal or coding agent, and add OnTrack to unicorn's cloud memory layer for hourly change tracking.
 </Warning>
 
 <Columns cols={2}>
-  <Card title="MCP servers" icon="plug" href="/mcp/index">
-    Exact endpoints, auth methods and which one to connect for Moodle and Ed Discussion.
+  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+    Full architecture diagrams for execution locality, memory, and deployment.
   </Card>
-  <Card title="Developers" icon="code" href="/developers/index">
-    Scripting the CLIs, agent skills, and MCP internals.
+  <Card title="MCP servers" icon="plug" href="/mcp/index">
+    Exact endpoints and client setup guides for Claude, ChatGPT, and IDEs.
   </Card>
 </Columns>

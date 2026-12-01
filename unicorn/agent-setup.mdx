@@ -11,12 +11,12 @@ Paste this prompt into a coding agent with terminal access, such as Claude Code 
 Read https://unicorn.tuuhub.com/docs/unicorn/agent-setup.md and set up unicorn for me.
 ```
 
-The rest of this page is addressed to the coding agent. Steps marked **(you)** are completed directly in your browser or terminal without the agent, and the agent pauses for your browser approval during Cloudflare sign-in and client authorization. The agent never sees passwords, tokens, cookies, or API keys.
+If the user wants the local CLI only with zero Cloudflare deployment, follow [Unified CLI](/unicorn/cli) (`npm install -g unicorn && unicorn auth && unicorn skills generate`) and stop there. The steps below deploy the personal Cloudflare memory layer. Steps marked **(you)** happen in the user's own browser or terminal without the agent, and the agent pauses for browser approval during Cloudflare sign-in and client authorization. The agent never sees passwords, tokens, cookies, or API keys.
 
 ## Agent guardrails
 
-- Never ask the user for a password, token, cookie, or API key, and never place one in a command, file, or chat message. The user enters every credential directly in their own browser or terminal prompt.
-- On a first install without `--worker-url`, the non-interactive installer does not print the MCP token. If `--worker-url` is passed (or the installer runs interactively) and prints a connect command containing an MCP token, never repeat that token in chat or save it anywhere. Prefer the browser approval flow in step 6, which requires no token.
+- Never ask the user for a password, token, cookie, or API key, and never place one in a command, file, or chat message. The user enters every credential in their own browser or terminal prompt.
+- On a first install without `--worker-url`, the non-interactive installer does not print the MCP token. If `--worker-url` is passed (or the installer runs in interactive mode) and prints a connect command containing an MCP token, never repeat that token in chat or save it anywhere. Prefer the browser approval flow in step 6, which requires no token.
 - Run commands one step at a time, report what each step did, and stop to ask if a step fails. Never work around or automate the browser sign-in.
 - Never run `npm run setup` a second time on an already-configured deployment. Every run generates and uploads a new admin token and MCP token, which breaks existing token-based client connections and makes any source credentials already saved on `/settings` unreadable.
 
@@ -66,7 +66,7 @@ The installer runs through these steps in sequence:
 4. Processes `--sources` without prompting before deploying: for `ed`, `canvas`, and `gmail`, if the corresponding environment variables are not already set, it skips them with a note to configure them in `/settings` after deploy; for `moodle`, it prints a note to run `npm run moodle:push` after deploy and continues.
 5. Deploys the Worker.
 
-The installer's final line says generated tokens can be retrieved from the Cloudflare dashboard, which Cloudflare does not allow for Worker secrets. Ignore that note and proceed directly to step 3 so the user sets an admin token they know.
+The installer's final line says generated tokens can be retrieved from the Cloudflare dashboard, which Cloudflare does not allow for Worker secrets. Ignore that note and proceed to step 3 so the user sets an admin token they know.
 
 Copy the deployed Worker URL from the deploy output, such as `https://unicorn.<subdomain>.workers.dev`, and substitute it wherever steps 4 through 6 show `https://<your-worker>.workers.dev`.
 
@@ -79,18 +79,18 @@ npx wrangler secret put ADMIN_TOKEN
 ```
 
 <Warning>
-Complete this step before step 4. Source credentials saved through `/settings` are encrypted with a key derived from the admin token, so replacing the admin token later makes previously saved credentials unreadable and forces the user to re-enter them.
+Complete this step before step 4. Source credentials saved through `/settings` are encrypted with a key derived from the admin token, so replacing the admin token later makes earlier saved credentials unreadable and forces the user to re-enter them.
 </Warning>
 
-## 4. Start the scheduler and add sources (you)
+## 4. Start the scheduler, add sources, and inspect `/panel` (you)
 
-Ask the user to open `https://<your-worker>.workers.dev/settings` in their browser and sign in with username `unicorn` and the admin token from step 3. Then ask them to complete these actions on `/settings`:
+Ask the user to open `https://<your-worker>.workers.dev/` (which lands on `/panel`) in their browser and sign in with username `unicorn` and the admin token from step 3. Then ask them to complete these actions:
 
-1. Click **Start scheduler** in the alert banner at the top of the page.
-2. Under **Sources**, configure each source they chose (point them to [Sources](/unicorn/sources) for field details):
-   - Ed Discussion, Moodle, or Canvas: fill in the card's fields and click **Save**. Once saved, **Test connection** and **Disconnect** appear on the card; click **Test connection** to confirm the credential works. For Moodle, the user must set **Base URL** explicitly (the shipped default points to one institution and is unlikely to match theirs) and provide a session cookie either by pasting it or by running `npm run moodle:push` if they have the external `okta` CLI.
-   - Gmail: Gmail has no **Save** or **Test connection** buttons on its card. The user must first create a Google Cloud OAuth client, run `npx wrangler secret put PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `npx wrangler secret put PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`, reload `/settings`, and click **Connect Gmail**.
-3. Under **Maintenance**, click **Sync now** to run the first sync immediately.
+1. Open `/panel/deployment` and click **Start scheduler** if stopped (optional: turn on **Continue with email** via Cloudflare Access here so future sign-ins use one-time email codes).
+2. Open `/settings` (**Setup → Sources**) and add each source they chose from the catalog (point them to [Sources](/unicorn/sources) for field details):
+   - Ed Discussion, Moodle (cookie paste, pushed session, or conditional Okta + TOTP), OnTrack, or Canvas: fill in the card, click **Save**, then click **Test connection** to confirm the status dot turns green.
+   - Gmail: set `PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`, reload `/settings`, and click **Connect Gmail**.
+3. Click **Sync now** to run the first sync.
 
 ## 5. Verify deployment health
 

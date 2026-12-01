@@ -1,18 +1,44 @@
 ---
 title: Quickstart
-description: Install one or all three CLIs, sign in, and run your first command.
+description: Start with the unified unicorn CLI or install individual Moodle, Ed Discussion, and OnTrack CLIs, sign in, and run your first read command.
 icon: rocket
 ---
 
-Install only the tool for the platform you use, or all three — they don't depend on each other.
+Start with the unified `unicorn` CLI for one install across Moodle, Ed Discussion, and OnTrack, or install any standalone platform CLI on its own.
 
-## Prerequisites
+## Option A: Unified unicorn CLI (local-first)
 
-Each CLI states its own minimum Node.js version in `package.json`'s `engines` field:
+Requires Node.js `22.19` or newer. Zero cloud account required on day one.
+
+<Steps>
+  <Step title="Install and sign in">
+    ```bash
+    npm install -g unicorn
+    unicorn auth
+    ```
+  </Step>
+  <Step title="Check Units and deadlines">
+    ```bash
+    unicorn units
+    unicorn due --days 14
+    ```
+  </Step>
+  <Step title="Add cloud memory when you want it (optional)">
+    ```bash
+    unicorn setup
+    ```
+
+    Deploys your single-user Cloudflare memory layer for hourly change tracking, shared plans, bounded memory with Sticky Undo, interactive widgets, and `/panel`. See [Unified CLI](/unicorn/cli) and [Deploy unicorn](/unicorn/deploy).
+  </Step>
+</Steps>
+
+## Option B: Standalone platform CLIs
+
+Each standalone CLI states its minimum Node.js version in `package.json`:
 
 | Tool | Node.js | Bun |
 | --- | --- | --- |
-| `moodle-cli` | 22.13 or newer | Supported (its README ships a Bun badge and Bun install/build instructions) |
+| `moodle-cli` | 22.13 or newer | Supported (`bun add --global moodle-cli`) |
 | `edstem-cli` | 20 or newer | Not documented as supported |
 | `ontrack` | 22.5 or newer | Supported (`bun add -g ontrack`, `bunx --bun ontrack`) |
 
@@ -20,7 +46,6 @@ Each CLI states its own minimum Node.js version in `package.json`'s `engines` fi
   <Step title="Install the CLI you need">
     ```bash Moodle
     npm install -g moodle-cli
-    # or: bun add --global moodle-cli
     ```
 
     ```bash Ed Discussion
@@ -29,12 +54,9 @@ Each CLI states its own minimum Node.js version in `package.json`'s `engines` fi
 
     ```bash OnTrack
     npm install -g ontrack
-    # or: bun add -g ontrack
     ```
   </Step>
   <Step title="Sign in">
-    Each tool has one sign-in command. Moodle and OnTrack borrow a browser session; Ed Discussion uses a personal API token.
-
     ```bash Moodle
     moodle auth login
     ```
@@ -49,7 +71,7 @@ Each CLI states its own minimum Node.js version in `package.json`'s `engines` fi
     ontrack auth login
     ```
 
-    `ontrack` needs `ONTRACK_BASE_URL` before it can sign in at all — it has no default site to reach. `moodle` and `edstem` ask for what they need (a site origin, a token) the first time a command needs it.
+    `ontrack` requires `ONTRACK_BASE_URL` before signing in because it has no default site. `moodle` and `edstem` prompt for any missing site origin or token on first use.
   </Step>
   <Step title="Run one read command">
     ```bash Moodle
@@ -64,21 +86,15 @@ Each CLI states its own minimum Node.js version in `package.json`'s `engines` fi
     ontrack courses
     ```
 
-    At a terminal, each of these prints a table.
+    At a terminal, each prints an aligned table; piped output emits compact JSON.
   </Step>
 </Steps>
 
-<Columns cols={3}>
-  <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
-    Full install, sign-in and daily-use guide.
+<Columns cols={2}>
+  <Card title="unicorn" icon="sparkles" href="/unicorn/index">
+    Unified local CLI plus optional cloud memory, bounded stores, and web panel.
   </Card>
-  <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
-    Full install, sign-in and daily-use guide.
-  </Card>
-  <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
-    Full install, sign-in and daily-use guide.
-  </Card>
-  <Card title="Developers" icon="code" href="/developers/index">
-    Scripting these CLIs? JSON output, exit codes and env vars.
+  <Card title="Choose a surface" icon="split" href="/choose-a-surface">
+    Match CLI, SKILL.md, remote MCP, and the web panel to your workflow.
   </Card>
 </Columns>

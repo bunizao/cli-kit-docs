@@ -4,7 +4,7 @@ description: "Declarative JSON manifest format for adding an HTTPS JSON API, RSS
 icon: file-json
 ---
 
-A manifest is a single JSON document that defines an additional read-only source for unicorn. Your agent normally generates it from a sample response, saves it with `put_plugin_manifest` on the admin connection, and lists installed manifests with `list_plugin_manifests`. See [Sources](/unicorn/sources#feeds-and-manifests) for when to add a manifest.
+A manifest is a single JSON document that defines an additional read-only source for unicorn. Your agent generates it from a sample response, saves it with `put_plugin_manifest` on the admin connection, and lists installed manifests with `list_plugin_manifests`. See [Sources](/unicorn/sources#feeds-and-manifests) for when to add a manifest.
 
 `put_plugin_manifest` accepts an optional `enabled` tool parameter that defaults to `true`. `enabled` is not a field inside the manifest JSON. A manifest never runs code or evaluates expressions. Every mapped value comes from a fixed literal or a dot path into a record (or parent record when using `fanOut`), so you can inspect any manifest and know what it does.
 
@@ -39,7 +39,7 @@ Every manifest requires these four top-level fields:
 | `name` | Display name, `1` to `100` characters. |
 | `mapping` | Maps each record to a unicorn item. See [Mapping](#mapping). |
 
-In addition to those four fields, every manifest reads from exactly one of two mutually exclusive source forms.
+In addition to those four fields, every manifest uses one of two exclusive source forms.
 
 ### HTTPS JSON API or RSS/Atom feed
 
@@ -65,7 +65,7 @@ Set `transport` to call a remote MCP tool once per sync:
 
 ### Selecting records with `itemsPath`
 
-`itemsPath` is an optional dot-separated path to the array of records inside a JSON or remote MCP response, such as `"data.issues"` or `"threads"`. Numeric segments index into arrays, such as `"messages.0"`. Omit `itemsPath` when the response body is already an array, or when `format` is `"rss"` (which produces a list of normalized feed entries automatically). If `itemsPath` does not resolve to an array, the sync fails with an error.
+`itemsPath` is an optional dot-separated path to the array of records inside a JSON or remote MCP response, such as `"data.issues"` or `"threads"`. Numeric segments index into arrays, such as `"messages.0"`. Omit `itemsPath` when the response body is already an array, or when `format` is `"rss"` (which produces a list of normalized feed entries on its own). If `itemsPath` does not resolve to an array, the sync fails with an error.
 
 ## Secrets and authentication
 
@@ -158,7 +158,7 @@ Static facets attach structured fields and capabilities so unicorn can index dea
 
 Each capability specifies `name`, `field` (matching a key in `fields`), and `primitive` (one of `"temporal"`, `"state"`, `"relation"`, `"actor"`, or `"scalar"`).
 
-The derived `course-mention` facet scans mapped item text for uppercase course codes mentioned in the chosen fields and attaches them automatically, omitting the facet when no codes appear:
+The derived `course-mention` facet scans mapped item text for uppercase course codes mentioned in the chosen fields and attaches them on ingest, omitting the facet when no codes appear:
 
 ```json
 {
@@ -221,14 +221,14 @@ For `link-header`, if a next-page link points to a different origin (host, schem
 - `from` defines the parent-list fetch with a required `https://` `url`, optional `itemsPath`, and optional `pagination`. Both the parent fetch and each per-parent request reuse the manifest's `auth`.
 - `as` sets the variable name (`1` to `32` letters, digits, or underscores, starting with a letter). Reference it in the main `url` as `{{<as>.<path>}}`, such as `{{course.<path>}}`. Substituted values are URL-encoded. Any placeholder whose name does not match `as`, or that appears in a manifest without `fanOut`, fails validation.
 - `max` is an integer from `1` to `20` that caps how many parent entries are visited.
-- `$parent.` at the start of any mapping path (including inside static facet fields) reads from the current parent record instead of the child record. Using `$parent.` without `fanOut` fails validation.
+- `$parent.` at the start of any mapping path (including inside static facet fields) reads from the current parent record while leaving child paths scoped to the child record. Using `$parent.` without `fanOut` fails validation.
 
 ## Validation and limits
 
 | Constraint | Enforced rule |
 | --- | --- |
 | JSON-only features | `pagination` and `fanOut` work only with `format: "json"`, never with `format: "rss"` or a remote MCP `transport`. |
-| Request budget | One manifest pull can make at most `25` outbound HTTP requests total, counting all parent pages and all per-parent pages. Exceeding `25` fails the sync with an error instead of saving partial data. |
+| Request budget | One manifest pull can make at most `25` outbound HTTP requests total, counting all parent pages and all per-parent pages. Exceeding `25` fails the sync with an error and discards partial data. |
 | Response size | Any HTTP JSON or RSS/Atom response larger than `5` MB is rejected. |
 | Timeout and redirects | Each HTTP request times out after `15` seconds and does not follow HTTP redirects. |
 | HTTPS only | Every URL (`url`, `transport.url`, and `fanOut.from.url`) must start with `https://`. |

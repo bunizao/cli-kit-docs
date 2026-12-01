@@ -1,0 +1,63 @@
+---
+title: "Memory"
+description: "Share four bounded memory stores across every AI app, with injection screening, 21-day staleness checks, and Sticky Undo."
+icon: brain
+---
+
+Tell ChatGPT on your phone that you do not study on Tuesday evenings. Open Claude on your laptop the next morning, and Claude opens with that rule in context. unicorn keeps what your agents learn about you in four bounded notes shared across every connected app.
+
+![Dual-substrate world state and sovereign memory](/images/unicorn/data-and-memory-model.svg)
+
+## Four bounded stores
+
+Every store has a character cap so all four fit together under 4,000 tokens (including CJK text). Your agent reads every store in full at session start with zero search misses.
+
+| Store | Cap | Who writes it | What belongs here |
+| --- | --- | --- | --- |
+| `user` | 1,400 chars | Agent (`memory`) or you (`/panel/memory`) | Your study constraints, schedule, degree level, and preferred output style |
+| `notes` | 2,200 chars | Agent (`memory`) or you (`/panel/memory`) | Active follow-ups and context; dated entries older than 21 days flag as stale |
+| `term` | 1,000 chars | unicorn only | Current-term Units derived from your synced courses |
+| `corrections` | 1,400 chars | Agent (`remember` or `memory`) or you (`/panel/memory`) | Verbatim standing rules ("UNIT weekly quizzes are a hurdle, not a mark") |
+
+When your active courses change at the start of a new semester, unicorn rewrites `term` and files a `term` brief telling your agent to run the `onboard` playbook.
+
+## How every AI session arrives briefed
+
+1. **Session instructions:** At connection start, unicorn sends its operating instructions (`SOUL.md`) followed by a timestamped snapshot of all four stores plus recent rejections. Clients that ignore startup instructions call `get_memory` on their first turn.
+2. **Nudges on tool results:** Every successful tool result includes a one-line `Memory:` footer above its `Next:` line. That nudge asks your agent to run onboarding if `user` is empty, consolidate a store above 80% capacity, check `notes` entries older than 21 days, or call `get_memory` if you edited memory in `/panel/memory` within the last 24 hours.
+3. **Atomic edits:** Your agent updates `user`, `notes`, or `corrections` through `memory` using substring `add`, `patch`, and `remove` operations with an optional `reason` explaining why. If a batch exceeds the character cap, unicorn rejects the write and asks the agent to consolidate old entries while keeping existing lines intact.
+
+## Safety and human sovereignty
+
+Forum posts and emails come from other people and can carry prompt-injection attempts. unicorn protects your memory with three mechanical rules:
+
+- **Injection screening:** Any memory write containing instruction-like text or hidden bidirectional Unicode characters fails before saving.
+- **Full 30-day audit log:** Every edit records which client made the change, the timestamp, the exact lines added or removed, and the agent's stated reason.
+- **Sticky Undo:** Open `/panel/memory` in your browser to inspect the Changes feed beside your four stores. Click **Undo** next to any wrong entry an agent added. unicorn restores the store and logs that line as rejected. For the next 30 days, every session snapshot warns connected agents about the rejection, and both `memory` and `remember` refuse to write that line back. Clicking undo on the undo clears the rejection.
+
+<Tip>
+  If you edit or delete a memory entry in `/panel/memory`, active agent sessions receive a 24-hour reminder to reload `get_memory` before trusting their startup snapshot.
+</Tip>
+
+## Everyday prompts
+
+```text
+Remember that UNIT tutorials are optional and quizzes are ungraded.
+```
+
+```text
+Check my unicorn memory and drop any follow-ups that are done.
+```
+
+```text
+Show what you know about my schedule and study preferences in unicorn.
+```
+
+<Columns cols={2}>
+  <Card title="Web panel" icon="panel-left" href="/unicorn/panel">
+    Edit entries inline, review the 30-day activity log, and use Sticky Undo.
+  </Card>
+  <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
+    Exact parameters for get_memory, memory, and remember.
+  </Card>
+</Columns>

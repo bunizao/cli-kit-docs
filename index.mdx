@@ -1,46 +1,46 @@
 ---
-title: cli-kit
-description: Terminal and MCP access to Moodle, Ed Discussion and OnTrack for students, teaching staff, and the AI apps you connect.
+title: unicorn docs
+description: One campus CLI and optional zero-LLM memory layer across Moodle, Ed Discussion, and OnTrack, plus the standalone moodle, edstem, and ontrack CLIs.
 icon: terminal
 ---
 
-cli-kit is three command-line tools — `moodle`, `edstem`, and `ontrack` — that give students, teaching staff, and the AI apps you connect terminal and MCP (Model Context Protocol) access to the learning platforms a university runs: Moodle, Ed Discussion and OnTrack. All three tools work the same way: the same commands, the same way of showing an error, the same confirmation before anything changes. What you learn running one applies to the others.
+The unicorn family gives students, teaching staff, and AI agents terminal and MCP (Model Context Protocol) access to Moodle, Ed Discussion, and OnTrack.
 
-| Tool | npm package | Binary | Reaches | Auth model | MCP |
+- **[unicorn](/unicorn/index)** unifies all three platforms under one local-first CLI (`unicorn`), one generated `SKILL.md`, and an optional zero-LLM cloud memory layer (hourly change tracking, derived Units, bounded memory with Sticky Undo, interactive widgets, and the Pearl & Ink `/panel`).
+- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** remain usable standalone and supply unicorn's upstream `/core` packages. All of them share one command model, one error format, and one `--dry-run` / `--yes` mutation contract.
+
+| Tool | npm package | Binary | Reaches | Auth model | Surface |
 | --- | --- | --- | --- | --- | --- |
-| [Moodle CLI](/moodle/index) | `moodle-cli` | `moodle` | Moodle | Browser session | Yes: local + remote |
-| [Ed Discussion CLI](/edstem/index) | `edstem-cli` | `edstem`, `edstem-mcp` | Ed Discussion | API token | Yes: local + hosted |
-| [OnTrack CLI](/ontrack/index) | `ontrack` | `ontrack` | OnTrack | Private browser sign-in, renewed automatically | No |
+| [unicorn](/unicorn/index) | `unicorn` | `unicorn` | Moodle, Ed, OnTrack (+ Canvas, Gmail, feeds in cloud) | Local sign-in + optional cloud OAuth / token | Unified CLI, `SKILL.md`, remote MCP + widgets, `/panel` |
+| [Moodle CLI](/moodle/index) | `moodle-cli` | `moodle` | Moodle | Browser session | CLI, `SKILL.md`, local + remote MCP |
+| [Ed Discussion CLI](/edstem/index) | `edstem-cli` | `edstem`, `edstem-mcp` | Ed Discussion | API token | CLI, `SKILL.md`, local + hosted MCP |
+| [OnTrack CLI](/ontrack/index) | `ontrack` | `ontrack` | OnTrack | Private browser sign-in | CLI, `SKILL.md` |
 
-All three are written and maintained by [bunizao](https://github.com/bunizao) and released under MIT. For a side-by-side look, with demos of each, see [the live CLIs](https://unicorn.tuuhub.com/cli).
-
-A fourth project, [unicorn](/unicorn/index), is not a CLI. It is a Worker you deploy to your own free Cloudflare account that remembers your Ed, Moodle, Canvas and Gmail content between sessions and gives your AI agent one place to read it.
-
-Each tool only reaches what your own account can already see: `moodle` borrows the browser session you signed in with, `edstem` uses a personal API token you create yourself, and `ontrack` signs you in through a private browser window or a browser session you already have. None of them create a service account or a new set of upstream permissions.
+Every tool reaches only what your own account can see: `moodle` borrows your signed-in browser session, `edstem` uses your personal API token, and `ontrack` signs in through a private browser session or Okta. None creates a service account or elevates upstream permissions.
 
 <Columns cols={2}>
+  <Card title="unicorn" icon="sparkles" href="/unicorn/index">
+    Unified campus CLI plus optional zero-LLM memory, bounded agent stores, and web panel.
+  </Card>
+  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+    Architecture diagrams: one Operation catalog, two execution localities, and trust boundaries.
+  </Card>
   <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
-    Deadlines, grades, announcements, forum threads and files, borrowed from your browser session.
+    Deadlines, grades, announcements, forum threads, and files from your browser session.
   </Card>
   <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
-    Threads, lesson content and quiz slides, read and posted with a personal Ed API token.
+    Threads, lesson content, grades, and quiz slides with a personal Ed API token.
   </Card>
   <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
-    Tasks, task chats and teaching roles, CLI-only in this release.
-  </Card>
-  <Card title="unicorn" icon="sparkles" href="/unicorn/index">
-    A memory layer for your own AI agent: changes, deadlines and a daily digest across your courses.
+    Tasks, task chats, and teaching roles from your terminal.
   </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install, sign in, and run your first command in each tool.
+    Install, sign in, and run your first command in under a minute.
   </Card>
   <Card title="MCP servers" icon="plug" href="/mcp/index">
-    Connect an AI client to Moodle or Ed Discussion without running the CLI yourself.
-  </Card>
-  <Card title="Compare the CLIs" icon="scale" href="/compare/features">
-    A feature matrix across all three, and what each one's web UI still covers that the CLI doesn't.
+    Connect Claude, ChatGPT, Cursor, or Cowork over remote or local MCP.
   </Card>
   <Card title="Developers" icon="code" href="/developers/index">
-    Building on this? JSON output, exit codes, MCP internals and agent skills.
+    JSON output, exit codes, MCP internals, and agent skills.
   </Card>
 </Columns>
