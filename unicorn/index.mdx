@@ -4,11 +4,13 @@ description: "The design philosophy, data composition model, dual-loop workflow,
 icon: sparkles
 ---
 
+import { UnicornSystemFlow, UnicornDataComposer, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
+
 Campus life scatters across five unrelated tools. One course puts its syllabus and grades in Moodle, its task portfolio in OnTrack, its Q&A in Ed Discussion, its announcements in Canvas, and its deadline extensions in Gmail. An AI agent reading those pages live sees only a frozen snapshot of one platform at a time. It forgets by the next chat, misses what moved yesterday, and hallucinates links between platforms that share zero identifiers.
 
 unicorn solves that split with one unified architecture: a single Operation catalog across your campus sources, split across two execution localities, backed by a zero-LLM memory layer that every AI client and human can inspect, steer, and override.
 
-![Unicorn system architecture](/images/unicorn/system-architecture.svg)
+<UnicornSystemFlow />
 
 ## The design philosophy
 
@@ -24,7 +26,7 @@ Five structural choices shape every piece of unicorn:
 
 Combining Moodle timelines, Moodle gradebooks, OnTrack task sheets, Ed Discussion threads, Canvas modules, Gmail emails, and custom RSS or JSON feeds requires accepting arbitrary payloads without flattening them into an empty blob. unicorn composes them through four layered steps:
 
-![Dual-substrate world state and sovereign memory](/images/unicorn/data-and-memory-model.svg)
+<UnicornDataComposer />
 
 ### 1. Generic Items with open facets over five finite primitives
 
@@ -66,8 +68,6 @@ Live campus tools give you current state: what a page says at this second. Hourl
 
 Two loops run side by side without stepping on each other:
 
-![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
-
 ### Loop 1: The fast live loop (on your machine)
 
 1. You (or your terminal coding agent via generated `SKILL.md`) run a Unit-first verb (`unicorn due`, `unicorn grades UNIT`, `unicorn submit "UNIT TASK" report.pdf`) or a full per-source command (`unicorn moodle ...`, `unicorn ed ...`, `unicorn ontrack ...`).
@@ -85,6 +85,8 @@ Two loops run side by side without stepping on each other:
 ## How unicorn collaborates with agents and humans
 
 unicorn treats the student, the memory kernel, and external AI clients as a closed three-party loop. Agents bring reasoning; unicorn brings continuity and guardrails; the human keeps final authority.
+
+<UnicornCollaborationLoop />
 
 ### Every AI agent arrives briefed
 

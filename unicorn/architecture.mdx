@@ -4,11 +4,13 @@ description: "Architecture overview: one Operation catalog, two execution locali
 icon: layers
 ---
 
+import { UnicornSystemFlow, UnicornDataComposer, UnicornCollaborationLoop, UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
+
 unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own. Every reasoning turn stays in the AI client you already use.
 
 ## One catalog, two localities, four faces
 
-![Unicorn system architecture](/images/unicorn/system-architecture.svg)
+<UnicornSystemFlow />
 
 Most aggregators either flatten every source into a lowest-common-denominator schema (losing quizzes, grades, and file submissions) or force an AI client to mount dozens of disconnected tools across separate servers. unicorn avoids both traps with three rules:
 
@@ -18,7 +20,7 @@ Most aggregators either flatten every source into a lowest-common-denominator sc
 
 ## Execution locality in practice
 
-![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+<UnicornSystemFlow initialMode="local" />
 
 - **Live source actions stay local.** Running `unicorn submit "UNIT TASK" report.pdf` previews limits and uploads straight from your computer to the owning campus platform. Files never pass through Cloudflare.
 - **Kernel queries go to cloud memory.** Running `unicorn changes --since Tue` reads the lossless event ledger from your cloud `/mcp` endpoint.
@@ -26,7 +28,9 @@ Most aggregators either flatten every source into a lowest-common-denominator sc
 
 ## Dual-substrate storage and five primitives
 
-![Dual-substrate world state and sovereign memory](/images/unicorn/data-and-memory-model.svg)
+<UnicornDataComposer />
+
+<UnicornCollaborationLoop />
 
 unicorn splits persistent data by who reads it:
 
@@ -36,7 +40,7 @@ unicorn splits persistent data by who reads it:
 
 ## Progressive deployment and trust boundaries
 
-![Deployment stages and security boundaries](/images/unicorn/deployment-and-trust.svg)
+<UnicornTrustStages />
 
 You adopt unicorn in stages, each with mechanical trust boundaries:
 

@@ -4,9 +4,11 @@ description: "How unicorn isolates data across self-deployed and hosted modes, e
 icon: shield-check
 ---
 
+import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
+
 unicorn runs zero AI models and sends zero data to model providers on its own. Your connected AI client's provider receives only what your agent reads during a turn, under that provider's terms.
 
-![Deployment stages and security boundaries](/images/unicorn/deployment-and-trust.svg)
+<UnicornTrustStages />
 
 ## Custody by mode
 

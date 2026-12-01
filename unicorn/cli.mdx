@@ -4,6 +4,8 @@ description: "Run one local CLI across Moodle, Ed Discussion, and OnTrack with U
 icon: terminal
 ---
 
+import { UnicornSystemFlow } from "/snippets/unicorn-diagrams.jsx";
+
 The `unicorn` CLI gives you one install and one sign-in across Moodle, Ed Discussion, and OnTrack. Live actions execute on your machine against each campus platform with zero cloud hop. Adding a Cloudflare deployment or hosted account extends the same binary with change history, briefs, shared plans, and bounded agent memory.
 
 <Note>
@@ -59,7 +61,7 @@ Because Layer 2 renders straight from the upstream source catalogs, a new upstre
 
 ## Where each action runs
 
-![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+<UnicornSystemFlow initialMode="local" />
 
 - **Live source actions** run on your machine with your local credentials and filesystem. File uploads (`submit`) and downloads (`download`) never stream through a cloud server.
 - **Cloud memory actions** (`changes`, `briefs`, `plan`, `memory`) call your deployed unicorn `/mcp` endpoint.

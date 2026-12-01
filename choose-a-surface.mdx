@@ -4,6 +4,8 @@ description: Match the local CLI, generated agent skill, remote MCP Door, and Pe
 icon: split
 ---
 
+import { UnicornSystemFlow } from "/snippets/unicorn-diagrams.jsx";
+
 The same campus actions and memory stores project onto four surfaces. Pick the one that matches where you or your agent sits.
 
 ## By situation
@@ -15,7 +17,7 @@ The same campus actions and memory stores project onto four surfaces. Pick the o
 | Using a web, desktop, or mobile AI app (Claude, ChatGPT, Cowork) | Remote MCP Door (`/mcp`) | OAuth sign-in once; every session opens briefed with `SOUL.md`, bounded memory, seven playbooks, and six interactive cards. |
 | Auditing agents, editing memory, or regrouping items yourself | Pearl & Ink web panel (`/panel`) | 30-day activity log, inline memory edits with Sticky Undo, `.ics` deadline export, and bucket regrouping. |
 
-![Execution locality and cross-face flows](/images/unicorn/execution-locality.svg)
+<UnicornSystemFlow initialMode="widget" />
 
 ## Explicit limits
 
