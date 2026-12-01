@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Diagram workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<style>
+  :root {
+    --wb-bg: #ececea;
+    --wb-text: #1b1b1d;
+    --wb-muted: #6d6c67;
+    --wb-line: #d6d5d0;
+    --wb-panel: #f7f7f5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--wb-bg);
+    color: var(--wb-text);
+    font: 14px/1.5 Geist, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, textarea { font-family: "Geist Mono", ui-monospace, monospace; }
+  .bar {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+    padding: 10px 20px;
+    background: color-mix(in oklab, var(--wb-bg) 88%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--wb-line);
+  }
+  .bar h1 { font-size: 14px; font-weight: 600; margin: 0 8px 0 0; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--wb-line); }
+  .seg button {
+    border: 0; background: transparent; color: var(--wb-muted);
+    font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--wb-panel); color: var(--wb-text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .seg-label { font-size: 12px; color: var(--wb-muted); margin-right: 6px; }
+  .status { margin-left: auto; font-size: 12px; color: var(--wb-muted); font-variant-numeric: tabular-nums; }
+  .status.err { color: #b42318; }
+
+  .layout { display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 24px 20px 80px; }
+  nav { position: sticky; top: 64px; align-self: start; display: grid; gap: 2px; }
+  nav a { color: var(--wb-muted); text-decoration: none; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+  nav a:hover { color: var(--wb-text); background: var(--wb-line); }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav { display: none; } }
+
+  .specimen { margin-bottom: 48px; scroll-margin-top: 72px; }
+  .specimen > header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .specimen > header h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .specimen > header span { font-size: 12px; color: var(--wb-muted); }
+  .frames { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 4px; }
+
+  /* Mock Mintlify page column */
+  .page { flex: none; border-radius: 12px; padding: 28px 24px; background: #ffffff; color: #1b1b1d; font-family: Geist, sans-serif; }
+  .page.dark { background: #0f0f0f; color: #ececea; }
+  .page h3 { font-size: 20px; font-weight: 600; margin: 0 0 12px; letter-spacing: -0.01em; }
+  .page p { margin: 0 0 12px; color: #4a4945; }
+  .page.dark p { color: #a9a8a2; }
+  .page .after { margin-top: 12px; margin-bottom: 0; }
+
+  .notes { margin-top: 10px; display: grid; gap: 6px; max-width: 760px; }
+  .notes textarea {
+    width: 100%; min-height: 64px; resize: vertical; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-text); font-size: 13px; line-height: 1.5;
+  }
+  .notes textarea:focus-visible { outline: 2px solid #2d4fd7; outline-offset: 1px; }
+  .notes .row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--wb-muted); }
+  .notes .quote { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .notes button {
+    border: 0; border-radius: 8px; padding: 6px 12px; background: var(--wb-text); color: var(--wb-panel);
+    font: inherit; font-size: 12.5px; cursor: pointer;
+  }
+  .notes button:active { scale: 0.96; }
+  .notes .sent { font-size: 12px; color: var(--wb-muted); }
+  .notes .sent li { margin: 2px 0; }
+  .pick { outline: 2px solid #2d4fd7 !important; outline-offset: 2px; }
+
+  .error { margin: 24px 20px; padding: 16px; border-radius: 10px; background: #fff1f0; color: #7a1a12; white-space: pre-wrap; font: 12.5px/1.5 "Geist Mono", monospace; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { createElement: h, useState, useEffect, useRef, useMemo, useCallback, Component } = React;
+
+const SPECIMENS = [
+  { id: "system-overview", name: "UnicornSystemFlow", props: {}, where: "architecture · One catalog, two localities, four faces",
+    before: "unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own.",
+    after: "Most aggregators either flatten every source into a lowest-common-denominator schema or force an AI client to mount dozens of disconnected tools." },
+  { id: "system-local", name: "UnicornSystemFlow", props: { initialMode: "local" }, where: "architecture, cli · Execution locality",
+    before: "Live source actions run on your machine with your local credentials and filesystem.",
+    after: "File uploads and downloads never stream through a cloud server." },
+  { id: "system-widget", name: "UnicornSystemFlow", props: { initialMode: "widget" }, where: "choose-a-surface",
+    before: "The same campus actions and memory stores project onto four surfaces. Pick the one that matches where you or your agent sits.",
+    after: "" },
+  { id: "data", name: "UnicornDataComposer", props: {}, where: "architecture · Dual-substrate storage",
+    before: "", after: "unicorn splits persistent data by who reads it." },
+  { id: "memory-loop", name: "UnicornMemoryLoop", props: {}, where: "memory (top), architecture · Dual-substrate storage",
+    before: "unicorn keeps what your agents learn about you in four bounded notes shared across every connected app.", after: "Every store has a character cap so all four fit together under 4,000 tokens." },
+  { id: "loop", name: "UnicornCollaborationLoop", props: {}, where: "memory · Safety and human sovereignty",
+    before: "unicorn protects your memory with three mechanical rules:", after: "" },
+  { id: "trust", name: "UnicornTrustStages", props: {}, where: "architecture, deploy · Progressive deployment",
+    before: "You adopt unicorn in stages, each with mechanical trust boundaries.", after: "" },
+];
+
+// Docs = Mintlify's 625px content column plus the mock page padding.
+const WIDTHS = [["Phone", 375], ["Docs", 673], ["Wide", 900]];
+
+function compile(src) {
+  const names = [...src.matchAll(/^export\s+const\s+(\w+)/gm)].map((m) => m[1]);
+  const body = src.replace(/^export\s+const\s+/gm, "const ") + `\nreturn { ${names.join(", ")} };`;
+  const out = Babel.transform(body, { presets: ["react"], parserOpts: { allowReturnOutsideFunction: true } }).code;
+  return new Function("React", "useState", "useEffect", "useRef", "useMemo", "useCallback", out)(
+    React, useState, useEffect, useRef, useMemo, useCallback
+  );
+}
+
+class Boundary extends Component {
+  constructor(p) { super(p); this.state = { error: null }; }
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidUpdate(prev) { if (prev.version !== this.props.version && this.state.error) this.setState({ error: null }); }
+  render() {
+    if (this.state.error) return h("div", { className: "error", style: { margin: 0 } }, String(this.state.error.stack || this.state.error));
+    return this.props.children;
+  }
+}
+
+function load(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} }
+
+function Notes({ specimen, theme, width, quote, setQuote }) {
+  const [text, setText] = useState("");
+  const [sent, setSent] = useState([]);
+  const send = async () => {
+    if (!text.trim()) return;
+    await fetch("/feedback", { method: "POST", body: JSON.stringify({ specimen, text, quote, theme, width }) });
+    setSent((s) => [...s, text.trim()]);
+    setText("");
+    setQuote("");
+  };
+  return h("div", { className: "notes" },
+    h("textarea", {
+      value: text, placeholder: "What should change here? ⌘↵ to send. Alt-click anything in the diagram to point at it.",
+      onChange: (e) => setText(e.target.value),
+      onKeyDown: (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); },
+    }),
+    h("div", { className: "row" },
+      h("span", { className: "quote" }, quote ? `Pointing at: “${quote}”` : ""),
+      h("button", { onClick: send }, "Send note")),
+    sent.length ? h("ul", { className: "sent" }, sent.map((s, i) => h("li", { key: i }, s))) : null
+  );
+}
+
+function Specimen({ spec, mods, version, theme, width }) {
+  const [quote, setQuote] = useState("");
+  const Comp = mods && mods[spec.name];
+  const onClickCapture = (e) => {
+    if (!e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = e.target.closest("text, button, li, div, span, code, g") || e.target;
+    const t = (el.textContent || el.getAttribute("aria-label") || el.tagName).trim().replace(/\s+/g, " ").slice(0, 140);
+    setQuote(t);
+    el.classList.add("pick");
+    setTimeout(() => el.classList.remove("pick"), 900);
+  };
+  const frame = (dark) => h("div", { className: "page" + (dark ? " dark" : ""), style: { width }, onClickCapture, key: dark ? "d" : "l" },
+    h("h3", null, spec.where.split(" · ")[1] || spec.name),
+    spec.before ? h("p", null, spec.before) : null,
+    h(Boundary, { version }, Comp ? h(Comp, { ...spec.props, key: version }) : h("p", null, `Missing export ${spec.name}`)),
+    spec.after ? h("p", { className: "after" }, spec.after) : null
+  );
+  const frames = theme === "both" ? [frame(false), frame(true)] : [frame(theme === "dark")];
+  return h("section", { className: "specimen", id: spec.id },
+    h("header", null, h("h2", null, spec.name + (spec.props.initialMode ? ` · ${spec.props.initialMode}` : "")), h("span", null, spec.where)),
+    h("div", { className: "frames" + (theme === "dark" || theme === "both" ? "" : "") }, frames.map((f) => f)),
+    h(Notes, { specimen: spec.id, theme, width, quote, setQuote })
+  );
+}
+
+function App() {
+  const [mods, setMods] = useState(null);
+  const [error, setError] = useState(null);
+  const [version, setVersion] = useState(0);
+  const [stamp, setStamp] = useState("");
+  const [theme, setTheme] = useState(load("wb-theme", "both"));
+  const [width, setWidth] = useState(load("wb-width", 720));
+  useEffect(() => save("wb-theme", theme), [theme]);
+  useEffect(() => save("wb-width", width), [width]);
+
+  const refresh = useCallback(async () => {
+    try {
+      const src = await (await fetch("/snippet")).text();
+      setMods(compile(src));
+      setError(null);
+      setVersion((v) => v + 1);
+      setStamp(new Date().toLocaleTimeString());
+    } catch (e) {
+      setError(String(e.stack || e));
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    const es = new EventSource("/events");
+    es.onmessage = (e) => { if (e.data === "change") refresh(); };
+    return () => es.close();
+  }, [refresh]);
+
+  // Workbench theme toggle mirrors Mintlify: a `dark` class on an ancestor.
+  const segment = (label, value, set, options) => h("div", null,
+    h("span", { className: "seg-label" }, label),
+    h("div", { className: "seg" }, options.map(([text, v]) =>
+      h("button", { key: text, "aria-pressed": value === v, onClick: () => set(v) }, text))));
+
+  return h(React.Fragment, null,
+    h("div", { className: "bar" },
+      h("h1", null, "unicorn diagrams"),
+      segment("Theme", theme, setTheme, [["Light", "light"], ["Dark", "dark"], ["Both", "both"]]),
+      segment("Width", width, setWidth, WIDTHS),
+      h("span", { className: "status" + (error ? " err" : "") }, error ? "Compile error" : stamp ? `Reloaded ${stamp}` : "Loading…")),
+    error ? h("div", { className: "error" }, error) : null,
+    h("div", { className: "layout" },
+      h("nav", null, SPECIMENS.map((s) => h("a", { key: s.id, href: "#" + s.id }, s.name.replace("Unicorn", "") + (s.props.initialMode ? ` · ${s.props.initialMode}` : "")))),
+      h("main", null, SPECIMENS.map((s) => h(Specimen, { key: s.id, spec: s, mods, version, theme, width }))))
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+</script>
+</body>
+</html>
