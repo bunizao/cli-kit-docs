@@ -4,11 +4,11 @@ description: "Share four bounded memory stores across every AI app, with injecti
 icon: brain
 ---
 
-import { UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
+import { UnicornMemoryLoop, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
 
 Tell ChatGPT on your phone that you do not study on Tuesday evenings. Open Claude on your laptop the next morning, and Claude opens with that rule in context. unicorn keeps what your agents learn about you in four bounded notes shared across every connected app.
 
-<UnicornCollaborationLoop />
+<UnicornMemoryLoop />
 
 ## Four bounded stores
 
@@ -32,6 +32,8 @@ When your active courses change at the start of a new semester, unicorn rewrites
 ## Safety and human sovereignty
 
 Forum posts and emails come from other people and can carry prompt-injection attempts. unicorn protects your memory with three mechanical rules:
+
+<UnicornCollaborationLoop />
 
 - **Injection screening:** Any memory write containing instruction-like text or hidden bidirectional Unicode characters fails before saving.
 - **Full 30-day audit log:** Every edit records which client made the change, the timestamp, the exact lines added or removed, and the agent's stated reason.
