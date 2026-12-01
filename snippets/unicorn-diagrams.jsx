@@ -229,16 +229,8 @@ export const UD_CSS = `
 .ud-fork span, .ud-fork-start { font-size: 12px; color: var(--ud-muted); }
 .ud-fork-start { grid-column: 2; padding: 11px 12px 6px; align-self: end; }
 .ud-rowhead { font-size: 12.5px; color: var(--ud-muted); border-top: 1px solid var(--ud-rule); }
-.ud-cell { border-top: 1px solid var(--ud-rule); transition-property: background-color; transition-duration: 150ms; }
-.ud-cell.is-on { background: var(--ud-node); }
-.ud-cell.is-last.is-on { border-radius: 0 0 12px 12px; }
-.ud-colhead {
-  appearance: none; border: 0; background: none; cursor: pointer; text-align: start;
-  border-radius: 12px 12px 0 0;
-  transition-property: background-color; transition-duration: 150ms;
-}
-.ud-colhead.is-on { background: var(--ud-node); }
-.ud-colhead:not(.is-on):hover { background: var(--ud-wash); }
+.ud-cell { border-top: 1px solid var(--ud-rule); }
+.ud-colhead { padding-top: 14px; }
 .ud-colhead b { display: block; font-size: 14px; font-weight: 600; }
 .ud-colhead span { display: block; font-size: 12px; color: var(--ud-muted); }
 .ud-colhead.is-cloud b { color: var(--ud-cloud); }
@@ -1002,7 +994,8 @@ export const UnicornCollaborationLoop = () => {
 };
 
 export const UnicornTrustStages = () => {
-  const [stage, setStage] = useState("worker");
+  // Only the phone layout needs a choice: three columns don't fit, so tabs pick one.
+  const [stage, setStage] = useState("local");
 
   const stages = [
     {
@@ -1076,7 +1069,7 @@ export const UnicornTrustStages = () => {
       <style>{UD_CSS}</style>
 
       <div className="ud-wide">
-        <div className="ud-table" role="group" aria-label="Deployment stages compared">
+        <div className="ud-table">
           <span />
           <span className="ud-fork-start">Start here</span>
           <span className="ud-fork">
@@ -1086,25 +1079,16 @@ export const UnicornTrustStages = () => {
 
           <span />
           {stages.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`ud-colhead${stage === s.id ? " is-on" : ""}${s.side === "cloud" ? " is-cloud" : ""}`}
-              aria-pressed={stage === s.id}
-              onClick={() => setStage(s.id)}
-            >
+            <div key={s.id} className={`ud-colhead${s.side === "cloud" ? " is-cloud" : ""}`}>
               <b>{s.title}</b>
               <span>{s.sub}</span>
-            </button>
+            </div>
           ))}
 
-          {rows.flatMap(([label, render], r) => [
+          {rows.flatMap(([label, render]) => [
             <span key={label} className="ud-rowhead">{label}</span>,
             ...stages.map((s) => (
-              <div
-                key={`${label}-${s.id}`}
-                className={`ud-cell${stage === s.id ? " is-on" : ""}${r === rows.length - 1 ? " is-last" : ""}`}
-              >
+              <div key={`${label}-${s.id}`} className="ud-cell">
                 {render(s)}
               </div>
             )),
