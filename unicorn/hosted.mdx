@@ -77,7 +77,9 @@ Place any TLS-terminating reverse proxy in front of port `8787`. For local devel
 Students using a hosted instance can push a Moodle session captured on their machine with their personal access token (copied from `/panel/account`):
 
 ```bash
-unicorn auth push --hosted https://unicorn.example.com --token <your-pat>
+npm install -g @tuuhub/unicorn
+cd "$(npm root -g)/@tuuhub/unicorn"
+npm run moodle:push -- --hosted https://unicorn.example.com --token <your-pat>
 ```
 
 ## Isolation, backups, and secret rotation

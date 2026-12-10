@@ -63,8 +63,7 @@ Three paths connect Moodle, and `/settings` leads with Okta only where your Mood
 1. **Manual cookie paste (works anywhere):** Sign in to your Moodle site in a browser, copy the value of the `MoodleSession` cookie (without `MoodleSession=`), paste it into **Session cookie** on the **Moodle** card, and click **Save**.
 2. **Push from your laptop:** Sign in on your machine and push the session cookie to your deployment:
    ```bash
-   unicorn auth push
-   # or from a source checkout with okta installed:
+   # from the Worker project (~/.local/share/unicorn/worker) or a source checkout, with okta installed:
    okta login https://moodle.example.edu
    npm run moodle:push https://moodle.example.edu
    ```

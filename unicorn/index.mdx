@@ -114,7 +114,7 @@ You adopt unicorn in two stages without upfront cloud setup:
 
 | Stage | Command | What unlocks |
 | --- | --- | --- |
-| **1. Local CLI** | `npm install -g unicorn && unicorn auth` | Unified Moodle, Ed Discussion, and OnTrack CLI, local `submit` and `download`, and generated `SKILL.md` (zero cloud account). |
+| **1. Local CLI** | `npm install -g @tuuhub/unicorn` | Unified Moodle, Ed Discussion, and OnTrack CLI, signed in on your machine, with a generated `SKILL.md` (no cloud account). |
 | **2A. Personal Cloudflare memory** | `unicorn setup` | Single-user Cloudflare Worker on your free account: hourly sync, lossless changes, derived Units, 07:00 digest, bounded memory with Sticky Undo, `/mcp` with widgets, and `/panel`. |
 | **2B. Hosted multi-tenant server** | Sign up on a hosted instance | Identical handlers running on Node.js with one isolated SQLite file per student, pop-up OAuth, and rotatable personal access tokens. |
 

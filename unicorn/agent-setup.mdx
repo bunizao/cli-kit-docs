@@ -11,7 +11,7 @@ Paste this prompt into a coding agent with terminal access, such as Claude Code 
 Read https://unicorn.tuuhub.com/docs/unicorn/agent-setup.md and set up unicorn for me.
 ```
 
-If the user wants the local CLI only with zero Cloudflare deployment, follow [Unified CLI](/unicorn/cli) (`npm install -g unicorn && unicorn auth && unicorn skills generate`) and stop there. The steps below deploy the personal Cloudflare memory layer. Steps marked **(you)** happen in the user's own browser or terminal without the agent, and the agent pauses for browser approval during Cloudflare sign-in and client authorization. The agent never sees passwords, tokens, cookies, or API keys.
+If the user wants the local CLI only with zero Cloudflare deployment, follow [Unified CLI](/unicorn/cli) (`npm install -g @tuuhub/unicorn`, then `unicorn auth moodle`, `unicorn auth ed` or `unicorn auth ontrack`, then `unicorn skills generate`) and stop there. The steps below deploy the personal Cloudflare memory layer. Steps marked **(you)** happen in the user's own browser or terminal without the agent, and the agent pauses for browser approval during Cloudflare sign-in and client authorization. The agent never sees passwords, tokens, cookies, or API keys.
 
 ## Agent guardrails
 

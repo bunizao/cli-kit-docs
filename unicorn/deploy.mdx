@@ -19,11 +19,14 @@ Deploy unicorn once to your free Cloudflare account to add continuous hourly mem
 
 ## Install
 
-From the installed `unicorn` npm package (no repository clone needed):
+From the `@tuuhub/unicorn` npm package (no repository clone needed):
 
 ```bash
+npm install -g @tuuhub/unicorn
 unicorn setup
 ```
+
+`unicorn setup` keeps the Worker project in `~/.local/share/unicorn/worker` (or `--dir`), so running it again after `npm update -g @tuuhub/unicorn` upgrades the same Worker and database.
 
 From a cloned source checkout:
 
@@ -114,7 +117,7 @@ Source credential environment variables read during setup:
 | Ed Discussion | `ED_API_TOKEN` | Stored as a Worker secret when non-empty. |
 | Canvas | `CANVAS_BASE_URL`, `PLUGIN_SECRET_CANVAS_TOKEN` | Both required; Canvas skips if either is absent. |
 | Gmail | `PLUGIN_SECRET_GOOGLE_CLIENT_ID`, `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` | Both required; finish Google consent in `/settings` after deploy. |
-| Moodle | None | Run `unicorn auth push` or `npm run moodle:push` after deploy, or configure Okta sign-in in `/settings`. |
+| Moodle | None | Run `npm run moodle:push` in the Worker project after deploy, or configure Okta sign-in in `/settings`. |
 
 ## What gets created
 

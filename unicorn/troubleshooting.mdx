@@ -63,11 +63,10 @@ pull:sesskey_missing
 
 To update the session by hand from any browser, open your signed-in Moodle site, copy the value of the `MoodleSession` cookie from browser developer tools (the value only, without `MoodleSession=`), paste it into **Session cookie** on the **Moodle** card, and click **Save**. See [Sources](/unicorn/sources#moodle).
 
-If you use the `unicorn` CLI or the external `okta` CLI, push a fresh session from a terminal:
+If you use the external `okta` CLI, push a fresh session from the Worker project `unicorn setup` created:
 
 ```bash
-unicorn auth push
-# or from a checkout with okta:
+cd ~/.local/share/unicorn/worker
 okta login https://moodle.example.edu
 npm run moodle:push https://moodle.example.edu
 ```
@@ -193,7 +192,7 @@ If nothing is due in the next 7 days and there are no new staff notices or deadl
 If opt-in Worker-side Okta sign-in reports `credentials_rejected`, `passcode_rejected`, or `mfa_unsupported` on `/settings` or in a sign-in brief, unicorn halted retries under a hash of your saved credentials so your university account avoids lockouts.
 
 - **Wrong password or TOTP secret:** Update `OKTA_USERNAME`, `OKTA_PASSWORD`, or `OKTA_TOTP_SECRET` (in Worker secrets or `/settings`). Changing any of the three alters the hash and lifts the block on the next sync.
-- **Push-only MFA (`mfa_unsupported`):** Okta Verify push cannot run unattended. Switch to a standard TOTP authenticator or push sessions from your machine with `unicorn auth push` / `npm run moodle:push`.
+- **Push-only MFA (`mfa_unsupported`):** Okta Verify push cannot run unattended. Switch to a standard TOTP authenticator or push sessions from your machine with `npm run moodle:push`.
 - **Daily cap hit:** Sign-in caps at 6 attempts per day. Inspect why fresh sessions are expiring before re-enabling.
 
 ### Agent memory write was rejected
