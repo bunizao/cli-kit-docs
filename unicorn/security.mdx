@@ -44,7 +44,7 @@ unicorn runs zero AI models and sends zero data to model providers on its own. Y
 | `/mcp/admin` | `ADMIN_TOKEN` bearer only (OAuth rejected) | Disabled |
 | `/panel`, `/settings`, browser OAuth approval | `ADMIN_TOKEN` (user `unicorn`) or Cloudflare Access email sign-in | Account email and password session |
 | `/schedule`, `/sync`, `/probe` | `ADMIN_TOKEN` bearer only | Managed by server loop |
-| `/health` | Public (readiness flags only; zero personal data) | Public (readiness flags only) |
+| `/health` | Public (readiness flags and version only; zero personal data) | Public (readiness flags and version only) |
 
 ## Rotating tokens and revoking access
 
