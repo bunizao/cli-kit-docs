@@ -14,13 +14,13 @@ Two internal versions sit under it. They are never published on their own; they 
 
 | Field | Example | Meaning |
 | --- | --- | --- |
-| `memory` | `5.0` | The memory design. The major number changes when the data model or what agents can do with memory changes, the minor number for behaviour within it. |
-| `schema` | `21` | The newest database migration the Worker expects. A Worker whose database is behind needs its migrations applied, which `unicorn setup` and `npm run upgrade` do first. |
+| `memory` | `5.1` | The memory design. The major number changes when the data model or what agents can do with memory changes, the minor number for behaviour within it. |
+| `schema` | `22` | The newest database migration the Worker expects. A Worker whose database is behind needs its migrations applied, which `unicorn setup` and `npm run upgrade` do first. |
 
 `/health` reports all three, plus `build`, the Cloudflare deployment id, so two deploys of one version can still be told apart:
 
 ```json
-{ "status": "ready", "version": "0.1.0", "memory": "5.0", "schema": 21, "build": "4f1c…", "database": true, "scheduler": "running" }
+{ "status": "ready", "version": "0.1.0", "memory": "5.1", "schema": 22, "build": "4f1c…", "database": true, "scheduler": "running" }
 ```
 
 `unicorn status` reads the same fields and tells you to run `unicorn setup` when your Worker, or its schema, is older than the one your installed CLI would deploy. The sign-in page shows the version in its footer.
