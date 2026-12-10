@@ -14,7 +14,7 @@ Install Node.js `22.19` or newer, then install `unicorn` and sign in to each sou
 
 ```bash
 npm install -g @tuuhub/unicorn
-unicorn auth moodle --url https://learning.example.edu
+unicorn auth moodle --url https://moodle.example.edu
 unicorn auth ed
 unicorn auth ontrack --url https://ontrack.example.edu
 unicorn auth status
@@ -36,7 +36,7 @@ unicorn auth cloud --url https://unicorn.you.workers.dev
 
 ### Layer 1: Unit-first verbs
 
-You think in Units, and Layer 1 asks every signed-in source at once. A Unit is the set of your courses that share a unit code (such as `FIT2094`), so there is nothing to map by hand. When one source fails, the others still answer and the failure is listed under `errors`.
+You think in Units, and Layer 1 asks every signed-in source at once. A Unit is the set of your courses that share a unit code (such as `ABC1234`), so there is nothing to map by hand. When one source fails, the others still answer and the failure is listed under `errors`.
 
 | Command | Where it runs | What it does |
 | --- | --- | --- |
@@ -61,10 +61,10 @@ Every action the Moodle, Ed Discussion and OnTrack tools offer is mounted under 
 ```bash
 unicorn moodle attempt <id>
 unicorn moodle submit <ref> report.pdf --dry-run
-unicorn ed search-threads FIT2094 "assignment 2"
+unicorn ed search-threads UNIT "assignment 2"
 unicorn ed reply-thread <thread-id> --body "Thanks!"
-unicorn ontrack tasks FIT2094
-unicorn ontrack task-sheet FIT2094 3.1P --to ./sheets
+unicorn ontrack tasks UNIT
+unicorn ontrack task-sheet UNIT 3.1P --to ./sheets
 ```
 
 `unicorn moodle --help`, `unicorn ed --help` and `unicorn ontrack --help` list every command. A new action in one of the source tools reaches `unicorn` with a package update.
