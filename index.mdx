@@ -1,17 +1,17 @@
 ---
-title: unicorn docs
+title: Unicorn docs
 description: One campus CLI and optional zero-LLM memory layer across Moodle, Ed Discussion, and OnTrack, plus the standalone moodle, edstem, and ontrack CLIs.
 icon: terminal
 ---
 
-The unicorn family gives students, teaching staff, and AI agents terminal and MCP (Model Context Protocol) access to Moodle, Ed Discussion, and OnTrack.
+The Unicorn family gives students, teaching staff, and AI agents terminal and MCP (Model Context Protocol) access to Moodle, Ed Discussion, and OnTrack.
 
-- **[unicorn](/unicorn/index)** unifies all three platforms under one local-first CLI (`unicorn`), one generated `SKILL.md`, and an optional zero-LLM cloud memory layer (hourly change tracking, derived Units, memory with history and undo, interactive widgets, and the web `/panel`).
-- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** remain usable standalone and supply unicorn's upstream `/core` packages. All of them share one command model, one error format, and one `--dry-run` / `--yes` mutation contract.
+- **[Unicorn](/unicorn/index)** unifies all three platforms under one local-first CLI (`unicorn`), one generated `SKILL.md`, and an optional zero-LLM cloud memory layer (hourly change tracking, derived Units, memory with history and undo, interactive widgets, and the web `/panel`).
+- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** remain usable standalone and supply Unicorn's upstream `/core` packages. All of them share one command model, one error format, and one `--dry-run` / `--yes` mutation contract.
 
 | Tool | npm package | Binary | Reaches | Auth model | Surface |
 | --- | --- | --- | --- | --- | --- |
-| [unicorn](/unicorn/index) | `unicorn` | `unicorn` | Moodle, Ed, OnTrack (+ Canvas, Gmail, feeds in cloud) | Local sign-in + optional cloud OAuth / token | Unified CLI, `SKILL.md`, remote MCP + widgets, `/panel` |
+| [Unicorn](/unicorn/index) | `unicorn` | `unicorn` | Moodle, Ed, OnTrack (+ Canvas, Gmail, feeds in cloud) | Local sign-in + optional cloud OAuth / token | Unified CLI, `SKILL.md`, remote MCP + widgets, `/panel` |
 | [Moodle CLI](/moodle/index) | `moodle-cli` | `moodle` | Moodle | Browser session | CLI, `SKILL.md`, local + remote MCP |
 | [Ed Discussion CLI](/edstem/index) | `edstem-cli` | `edstem`, `edstem-mcp` | Ed Discussion | API token | CLI, `SKILL.md`, local + hosted MCP |
 | [OnTrack CLI](/ontrack/index) | `ontrack` | `ontrack` | OnTrack | Private browser sign-in | CLI, `SKILL.md` |
@@ -19,10 +19,10 @@ The unicorn family gives students, teaching staff, and AI agents terminal and MC
 Every tool reaches only what your own account can see: `moodle` borrows your signed-in browser session, `edstem` uses your personal API token, and `ontrack` signs in through a private browser session or Okta. None creates a service account or elevates upstream permissions.
 
 <Columns cols={2}>
-  <Card title="unicorn" icon="sparkles" href="/unicorn/index">
+  <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
     Unified campus CLI plus optional zero-LLM memory, bounded agent stores, and web panel.
   </Card>
-  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+  <Card title="How Unicorn works" icon="layers" href="/unicorn/architecture">
     Architecture diagrams: one Operation catalog, two execution localities, and trust boundaries.
   </Card>
   <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">

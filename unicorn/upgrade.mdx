@@ -1,6 +1,6 @@
 ---
 title: "Upgrade"
-description: "Back up your database, pull a newer unicorn release, run migrations and deploy, verify the sync, or roll back safely."
+description: "Back up your database, pull a newer Unicorn release, run migrations and deploy, verify the sync, or roll back safely."
 icon: refresh-cw
 ---
 
@@ -8,7 +8,7 @@ icon: refresh-cw
 
 ## Versions
 
-unicorn has one version (for example `0.1.0`). The Worker and the panel inside it carry it, and GitHub releases are tagged with it (`v0.1.0`).
+Unicorn has one version (for example `0.1.0`). The Worker and the panel inside it carry it, and GitHub releases are tagged with it (`v0.1.0`).
 
 Two internal versions sit under it. They are never published on their own; they tell you which design a running Worker has:
 
@@ -55,7 +55,7 @@ The sign-in page shows the version at the end of its status line; hover it for t
   <Step title="Verify the deployment">
     Open `https://<your-worker>.workers.dev/health` or query it with `curl`. Expect HTTP `200` with `"status": "ready"`, `"database": true`, `"scheduler": "running"`, and the new `"version"`.
 
-    Ask any connected client to check unicorn's status as described in [Verify the connection](/unicorn/connect#verify-the-connection).
+    Ask any connected client to check Unicorn's status as described in [Verify the connection](/unicorn/connect#verify-the-connection).
   </Step>
 </Steps>
 
@@ -96,7 +96,7 @@ Earlier releases ran their own AI agent inside the Worker and used a different d
 - Adds support for custom read-only tools and encrypted `/settings` source credentials (existing Worker secrets continue taking precedence unchanged).
 - Removes the old agent class from the Worker.
 
-Telegram, email, Discord notifier, and BYOK model secrets are no longer read by anything in unicorn. Check which secrets are set first with `npx wrangler secret list`, and delete only the obsolete ones that appear:
+Telegram, email, Discord notifier, and BYOK model secrets are no longer read by anything in Unicorn. Check which secrets are set first with `npx wrangler secret list`, and delete only the obsolete ones that appear:
 
 ```bash
 npx wrangler secret list

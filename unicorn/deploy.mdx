@@ -1,12 +1,12 @@
 ---
-title: "Deploy unicorn"
-description: "Deploy your single-user unicorn memory layer to your free Cloudflare account, enable email sign-in if desired, and verify that hourly sync is running."
+title: "Deploy Unicorn"
+description: "Deploy your single-user Unicorn memory layer to your free Cloudflare account, enable email sign-in if desired, and verify that hourly sync is running."
 icon: rocket
 ---
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Deploy unicorn once to your free Cloudflare account to add continuous hourly memory, lossless change tracking, shared plans, agent memory, and the web `/panel`. If you prefer to hand setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup). To run one server for multiple students, see [Hosted mode](/unicorn/hosted).
+Deploy Unicorn once to your free Cloudflare account to add continuous hourly memory, lossless change tracking, shared plans, agent memory, and the web `/panel`. If you prefer to hand setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup). To run one server for multiple students, see [Hosted mode](/unicorn/hosted).
 
 <UnicornTrustStages />
 
@@ -72,7 +72,7 @@ After signing in to your panel once with `ADMIN_TOKEN`, you can turn on free one
 
 1. Open `https://<your-worker>.workers.dev/panel/deployment` and locate the **Continue with email** card.
 2. Enter your Cloudflare account email and paste a one-time Cloudflare API token generated from the card's prefilled link (permissions: Access Apps edit, Access Account Settings edit, Account Settings read).
-3. unicorn creates or updates a Cloudflare Access application scoped to `/login/access` alone for that email and discards the API token without saving it.
+3. Unicorn creates or updates a Cloudflare Access application scoped to `/login/access` alone for that email and discards the API token without saving it.
 
 Your `/mcp` and OAuth endpoints stay untouched by Access, and `ADMIN_TOKEN` remains available as fallback (and still derives your credential encryption key, so keep it backed up).
 
@@ -127,13 +127,13 @@ Three resources exist in your Cloudflare account:
 2. One D1 database named `unicorn`.
 3. One KV namespace for connected OAuth apps.
 
-Deleting those three resources in your Cloudflare dashboard removes unicorn from Cloudflare.
+Deleting those three resources in your Cloudflare dashboard removes Unicorn from Cloudflare.
 
 <Columns cols={2}>
   <Card title="Sources" icon="database" href="/unicorn/sources">
     Connect Ed Discussion, Moodle, OnTrack, Canvas, Gmail, and feeds.
   </Card>
   <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
-    Add unicorn to Claude Code, claude.ai, ChatGPT, Cursor, or Cowork.
+    Add Unicorn to Claude Code, claude.ai, ChatGPT, Cursor, or Cowork.
   </Card>
 </Columns>

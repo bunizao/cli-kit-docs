@@ -1,13 +1,13 @@
 ---
 title: "Troubleshooting"
-description: "Diagnose and fix unicorn sync errors, expired credentials, Worker secret overrides, Gmail sign-in failures, stopped schedulers, and client connection issues."
+description: "Diagnose and fix Unicorn sync errors, expired credentials, Worker secret overrides, Gmail sign-in failures, stopped schedulers, and client connection issues."
 icon: life-buoy
 ---
 
 Run two diagnostic checks first. They identify the source of most failures.
 
 1. Open `https://<your-worker>.workers.dev/health`. A healthy deployment returns HTTP 200 with `"status":"ready"`, `"database":true`, and `"scheduler":"running"`.
-2. Open `/panel/activity` and `/settings` in your browser, or ask your connected agent to check unicorn's status. Each source displays a traffic-light status dot, last sync timestamp, item count, and last error, and `/panel/activity` logs every sync and agent tool call for 30 days.
+2. Open `/panel/activity` and `/settings` in your browser, or ask your connected agent to check Unicorn's status. Each source displays a traffic-light status dot, last sync timestamp, item count, and last error, and `/panel/activity` logs every sync and agent tool call for 30 days.
 
 Source errors follow this pattern:
 
@@ -19,7 +19,7 @@ pull:timeout
 ingest:<code>
 ```
 
-`pull:` means unicorn could not fetch or parse data from the source. `ingest:` means unicorn fetched the data and rejected the items during storage validation. A single sync failure never deletes collected items, and unicorn retries on the next hourly cycle.
+`pull:` means Unicorn could not fetch or parse data from the source. `ingest:` means Unicorn fetched the data and rejected the items during storage validation. A single sync failure never deletes collected items, and Unicorn retries on the next hourly cycle.
 
 ## Scheduler and sync errors
 
@@ -35,7 +35,7 @@ To start the scheduler from a terminal instead:
 curl -X POST https://<your-worker>.workers.dev/schedule -H "Authorization: Bearer <your-admin-token>"
 ```
 
-If `/health` reports `"scheduler":"running"` but nothing has synced for hours, check **Source synchronization** under **Maintenance** on `/settings`. When it is switched off, unicorn skips pulling sources during the hourly cycle. Switch it on, click **Save changes**, and click **Sync now**.
+If `/health` reports `"scheduler":"running"` but nothing has synced for hours, check **Source synchronization** under **Maintenance** on `/settings`. When it is switched off, Unicorn skips pulling sources during the hourly cycle. Switch it on, click **Save changes**, and click **Sync now**.
 
 ### A source shows `pull:unauthorized`
 
@@ -47,13 +47,13 @@ The source rejected your credential with HTTP `401` or `403`, which indicates a 
 | Canvas | Create a new personal access token under **Account → Settings → New access token**, paste it on the **Canvas** card, verify **Base URL**, click **Save**, then click **Test connection**. |
 | Moodle | Follow the steps in [Moodle says the session is invalid](#moodle-says-the-session-is-invalid). |
 
-If a single Canvas course disables its Assignments, Announcements, or Discussions tab, unicorn skips that tab and keeps syncing the rest of the course.
+If a single Canvas course disables its Assignments, Announcements, or Discussions tab, Unicorn skips that tab and keeps syncing the rest of the course.
 
-After saving a credential on Ed, Moodle, or Canvas, click **Test connection** to see how many items unicorn pulled or the exact error message. If the error remains after saving a new value on `/settings`, a Worker secret set with `npx wrangler secret put` may be overriding the card value. See [A saved value is ignored](#a-saved-value-is-ignored).
+After saving a credential on Ed, Moodle, or Canvas, click **Test connection** to see how many items Unicorn pulled or the exact error message. If the error remains after saving a new value on `/settings`, a Worker secret set with `npx wrangler secret put` may be overriding the card value. See [A saved value is ignored](#a-saved-value-is-ignored).
 
 ### Moodle says the session is invalid
 
-Moodle sessions expire on a schedule controlled by your institution. When yours expires, Moodle either redirects to a sign-in page (unicorn does not follow redirects) or returns a sign-in page without an authenticated session, and the **Moodle** card shows an error such as:
+Moodle sessions expire on a schedule controlled by your institution. When yours expires, Moodle either redirects to a sign-in page (Unicorn does not follow redirects) or returns a sign-in page without an authenticated session, and the **Moodle** card shows an error such as:
 
 ```text
 pull:http_302
@@ -73,22 +73,22 @@ npm run moodle:push https://moodle.example.edu
 
 If you ran `npm run moodle:push` (or `npx wrangler secret put MOODLE_SESSION`), that Worker secret continues to override any cookie later pasted into the card. Push a new session, update `MOODLE_SESSION` with `npx wrangler secret put MOODLE_SESSION`, or delete the secret first as described in [A saved value is ignored](#a-saved-value-is-ignored).
 
-If Moodle shows no items at all, check **Base URL** on the **Moodle** card. The default institution address shipped with unicorn is likely not yours. Saving your own **Base URL** on the card overrides that default without redeploying.
+If Moodle shows no items at all, check **Base URL** on the **Moodle** card. The default institution address shipped with Unicorn is likely not yours. Saving your own **Base URL** on the card overrides that default without redeploying.
 
 ### Network, timeout, and HTTP errors
 
 | Error | Cause | Fix |
 | --- | --- | --- |
-| `pull:network` | unicorn could not reach the host. | Check **Base URL** for typos, including `https://`. |
+| `pull:network` | Unicorn could not reach the host. | Check **Base URL** for typos, including `https://`. |
 | `pull:timeout` or `pull:aborted` | The source did not answer within the 15-second request timeout. | Wait for the next hourly cycle. If the timeout repeats, the source may be down. |
 | `pull:http_404` | The host answered, but the path was not found. | Verify **Base URL** on the source card. |
-| `pull:http_429` | The source rate-limited unicorn. | Wait for the next hourly retry. |
+| `pull:http_429` | The source rate-limited Unicorn. | Wait for the next hourly retry. |
 | `pull:http_500` and above (such as `pull:http_503`) | Server error on the source side. | Wait for the source to recover. |
 | `pull:sync_failed` | An unexpected error occurred during sync. | Click **Test connection** on the card for the full error message. |
 
 ### Ingestion validation errors (`ingest:<code>`)
 
-unicorn fetched the source, then rejected the returned items during validation. For built-in sources, this is rare and points to an upstream format change.
+Unicorn fetched the source, then rejected the returned items during validation. For built-in sources, this is rare and points to an upstream format change.
 
 For a custom feed or manifest you added, the manifest mapping likely points to a missing or malformed field such as an empty ID, title, or timestamp. Ask your agent to inspect the manifest against a sample of the feed using the admin connection described in [Custom tools](/unicorn/custom-tools#mount-the-admin-connection).
 
@@ -106,7 +106,7 @@ Credentials saved through `/settings` encrypt using a key derived from `ADMIN_TO
 
 ### A saved value is ignored
 
-A Worker secret set with `npx wrangler secret put` always overrides a value saved on `/settings` for these four names: `ED_API_TOKEN`, `MOODLE_SESSION`, `CANVAS_BASE_URL`, and `PLUGIN_SECRET_CANVAS_TOKEN`. As an exception, **Base URL** on the **Moodle** card overrides unicorn's shipped default Moodle address from `/settings` without needing a redeploy or secret change.
+A Worker secret set with `npx wrangler secret put` always overrides a value saved on `/settings` for these four names: `ED_API_TOKEN`, `MOODLE_SESSION`, `CANVAS_BASE_URL`, and `PLUGIN_SECRET_CANVAS_TOKEN`. As an exception, **Base URL** on the **Moodle** card overrides Unicorn's shipped default Moodle address from `/settings` without needing a redeploy or secret change.
 
 To update a secret-backed value, replace the Worker secret:
 
@@ -135,21 +135,21 @@ Re-enter any source credentials pasted into `/settings` afterwards. See [A saved
 | Error or symptom | Cause and fix |
 | --- | --- |
 | **Gmail** card asks you to set Google client secrets | `PLUGIN_SECRET_GOOGLE_CLIENT_ID` or `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` is missing. Set both with `npx wrangler secret put` and reload `/settings`. See [Sources](/unicorn/sources#gmail). |
-| `pull:mcp_unauthorized` | Google rejected unicorn's sign-in or could not refresh the token. For an External Google Cloud app in **Testing** status, refresh tokens expire after seven days. Because `/settings` keeps the **Gmail** card in the connected state and hides **Connect Gmail**, open `https://<your-worker>.workers.dev/settings/oauth/gmail/start` in your browser, sign in with username `unicorn` and your admin token, and approve Google's consent screen again. |
+| `pull:mcp_unauthorized` | Google rejected Unicorn's sign-in or could not refresh the token. For an External Google Cloud app in **Testing** status, refresh tokens expire after seven days. Because `/settings` keeps the **Gmail** card in the connected state and hides **Connect Gmail**, open `https://<your-worker>.workers.dev/settings/oauth/gmail/start` in your browser, sign in with username `unicorn` and your admin token, and approve Google's consent screen again. |
 | `pull:mcp_tool_failed` or `pull:mcp_bad_payload` | Google's Gmail MCP endpoint returned an error or an unexpected payload structure. |
 
 Browser callback errors (`oauth_*`) appear as a plain JSON response in your browser after returning from Google, not on `/settings`:
 
 | Callback error | Cause and fix |
 | --- | --- |
-| `oauth_missing_refresh_token` | Google did not return a refresh token and none was stored. Remove unicorn at `https://myaccount.google.com/permissions`, then open `https://<your-worker>.workers.dev/settings/oauth/gmail/start` to reconnect. |
-| `oauth_state_invalid` | unicorn could not verify the sign-in request, or more than 10 minutes passed before completing Google consent. Start again from `/settings` or `/settings/oauth/gmail/start` and finish in the same browser within 10 minutes. |
+| `oauth_missing_refresh_token` | Google did not return a refresh token and none was stored. Remove Unicorn at `https://myaccount.google.com/permissions`, then open `https://<your-worker>.workers.dev/settings/oauth/gmail/start` to reconnect. |
+| `oauth_state_invalid` | Unicorn could not verify the sign-in request, or more than 10 minutes passed before completing Google consent. Start again from `/settings` or `/settings/oauth/gmail/start` and finish in the same browser within 10 minutes. |
 | `oauth_denied` | Google reported that access was denied. Approve access using a Google account added as a **test user** on your OAuth consent screen. |
 | `oauth_exchange_failed` | Google rejected the authorization code exchange. Verify the authorized redirect URI in Google Cloud matches `https://<your-worker>.workers.dev/settings/oauth/callback` character for character and confirm `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` is accurate. |
 | `oauth_not_configured` | `PLUGIN_SECRET_GOOGLE_CLIENT_ID` or `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` is missing on the Worker. |
 | `oauth_invalid_request` | The callback request was missing required OAuth parameters. Restart the flow from `/settings/oauth/gmail/start`. |
 
-If Gmail connects with zero mail synced, check the **Gmail scope** card on `/settings`. unicorn reads only mail from the last 14 days matching your **University domains**, **Allowlisted senders**, or known course codes.
+If Gmail connects with zero mail synced, check the **Gmail scope** card on `/settings`. Unicorn reads only mail from the last 14 days matching your **University domains**, **Allowlisted senders**, or known course codes.
 
 Fill in your university domains to avoid the fallback. When left blank, the fallback guesses a two-label domain from your Worker's Moodle or Canvas environment address, which may point at the shipped default or shorten suffixes such as `.edu.au` or `.ac.uk`.
 
@@ -167,7 +167,7 @@ Gmail support has been verified against automated tests only and not yet against
 | The browser approval page rejects your password | Enter `unicorn` as the username and your `ADMIN_TOKEN` as the password. |
 | `unicorn allows at most 20 registered OAuth clients` | The 20-client registration cap is full. Revoke unused apps on `/panel/connect` and retry. If unapproved registrations filled the cap without creating entries under **Connected apps**, delete unused client entries from the connected-apps store in your Cloudflare dashboard. |
 | ChatGPT will not accept a token | ChatGPT uses browser approval only. See [Connect your agent](/unicorn/connect#chatgpt). |
-| A scheduled routine fails every time | Routines run in the cloud and require unicorn added as a connector on your `claude.ai` account, never a local machine connection. See [Playbooks](/unicorn/playbooks#schedule-them). |
+| A scheduled routine fails every time | Routines run in the cloud and require Unicorn added as a connector on your `claude.ai` account, never a local machine connection. See [Playbooks](/unicorn/playbooks#schedule-them). |
 
 ## Setup, upgrades, and missing output
 
@@ -185,11 +185,11 @@ You may have deployed updated Worker code before applying new database migration
 
 The daily digest runs once per day at or after `07:00` in your configured timezone. Check **Timezone** on `/settings`, and confirm the hourly scheduler is running (`"scheduler":"running"` on `/health`).
 
-If nothing is due in the next 7 days and there are no new staff notices or deadline, grade, or content changes since the last digest, unicorn skips writing a digest for that day.
+If nothing is due in the next 7 days and there are no new staff notices or deadline, grade, or content changes since the last digest, Unicorn skips writing a digest for that day.
 
 ### Unattended Okta sign-in is blocked
 
-If opt-in Worker-side Okta sign-in reports `credentials_rejected`, `passcode_rejected`, or `mfa_unsupported` on `/settings` or in a sign-in brief, unicorn halted retries under a hash of your saved credentials so your university account avoids lockouts.
+If opt-in Worker-side Okta sign-in reports `credentials_rejected`, `passcode_rejected`, or `mfa_unsupported` on `/settings` or in a sign-in brief, Unicorn halted retries under a hash of your saved credentials so your university account avoids lockouts.
 
 - **Wrong password or TOTP secret:** Update `OKTA_USERNAME`, `OKTA_PASSWORD`, or `OKTA_TOTP_SECRET` (in Worker secrets or `/settings`). Changing any of the three alters the hash and lifts the block on the next sync.
 - **Push-only MFA (`mfa_unsupported`):** Okta Verify push cannot run unattended. Switch to a standard TOTP authenticator or push sessions from your machine with `npm run moodle:push`.

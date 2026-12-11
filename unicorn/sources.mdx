@@ -4,11 +4,11 @@ description: "Configure credentials and manifests to sync courses, mail, and cus
 icon: database
 ---
 
-unicorn syncs every configured source once per hour using read-only access. It uses your credentials to pull data alone and cannot post, submit, reply, or send messages on any platform.
+Unicorn syncs every configured source once per hour using read-only access. It uses your credentials to pull data alone and cannot post, submit, reply, or send messages on any platform.
 
 Configure only the sources you use, as a deployment with a single source such as Ed Discussion works on its own. You can set up sources during [deploy](/unicorn/deploy) or add and update them later from `https://<your-worker>.workers.dev/settings` without redeploying.
 
-| Source | What you provide | What unicorn reads |
+| Source | What you provide | What Unicorn reads |
 | --- | --- | --- |
 | [Ed Discussion](#ed-discussion) | An Ed API token and optional region (default `us`) | Active courses and the 30 most recent threads in each, via the shared Ed client |
 | [Moodle](#moodle) | Your site address plus a signed-in session (cookie paste, pushed session, or optional Okta + TOTP) | Up to 100 enrolled courses, next 50 timeline assessment events, submission status, and full gradebooks |
@@ -21,7 +21,7 @@ Configure only the sources you use, as a deployment with a single source such as
 
 Open `/settings` in your panel (under **Setup → Sources**) to add sources from the catalog. `/settings` shows only sources you added, each with its enable switch and a traffic-light status dot (green when healthy, amber when stale or degraded, red when failing, hollow ring when off). Everything else waits under **Add source**.
 
-- **Save a card:** Fill in the source card and click **Save**. unicorn stores pasted credentials encrypted and never displays them back on the page. Leaving a password field blank during a later save keeps the existing stored secret.
+- **Save a card:** Fill in the source card and click **Save**. Unicorn stores pasted credentials encrypted and never displays them back on the page. Leaving a password field blank during a later save keeps the existing stored secret.
 - **Test or disconnect a card:** Click **Test connection** to pull live data without saving items; the result renders inside that card with a status dot. Click **Disconnect** and confirm to delete the credential saved through `/settings` (Worker secrets set with `npx wrangler secret put` stay separate).
 - **Sync now:** Trigger ingestion, labelling, daily digest, and retention on demand from `/settings` or `/panel/deployment`.
 
@@ -30,7 +30,7 @@ Open `/settings` in your panel (under **Setup → Sources**) to add sources from
 A Worker secret set with `npx wrangler secret put` (`ED_API_TOKEN`, `MOODLE_SESSION`, `CANVAS_BASE_URL`, or `PLUGIN_SECRET_CANVAS_TOKEN`) always overrides a value saved on `/settings`. Because the installer stores credentials as Worker secrets, updating an installer-configured credential requires running `npx wrangler secret put <NAME>` or deleting the secret with `npx wrangler secret delete <NAME>` so the `/settings` value takes effect.
 
 <Note>
-  A **Base URL** saved on the **Moodle** card in `/settings` is the one exception: it overrides the default institution address that ships with unicorn without redeploying. Canvas has no shipped default, and a `CANVAS_BASE_URL` Worker secret always overrides the Canvas card's **Base URL** field.
+  A **Base URL** saved on the **Moodle** card in `/settings` is the one exception: it overrides the default institution address that ships with Unicorn without redeploying. Canvas has no shipped default, and a `CANVAS_BASE_URL` Worker secret always overrides the Canvas card's **Base URL** field.
 </Note>
 
 ## Ed Discussion
@@ -40,9 +40,9 @@ Create an Ed API token on Ed's [API tokens page](https://edstem.org/us/settings/
 - **Installer or Worker secret:** Set `ED_API_TOKEN`.
 - **Settings page:** Fill in **API token** on the **Ed Discussion** card and choose a **Region** (`us`, `au`, or `eu`, defaulting to `us`).
 
-The `region` setting controls only the web links unicorn stores for courses and threads (`https://edstem.org/<region>/...`). Choosing the wrong region produces links that do not open your courses, while leaving what unicorn reads from the API unchanged.
+The `region` setting controls only the web links Unicorn stores for courses and threads (`https://edstem.org/<region>/...`). Choosing the wrong region produces links that do not open your courses, while leaving what Unicorn reads from the API unchanged.
 
-unicorn reads each active course (skipping archived courses) with its code and term, plus the 30 most recent threads in each active course:
+Unicorn reads each active course (skipping archived courses) with its code and term, plus the 30 most recent threads in each active course:
 
 - Title, body text, author, and course role (used to identify staff posts)
 - Answer status (answered or unanswered), lock status, and pin status
@@ -52,9 +52,9 @@ View counts and other volatile read counters are ignored so routine views do not
 
 ## Moodle
 
-Moodle does not offer personal API tokens, so unicorn requires your Moodle site address and a signed-in browser session.
+Moodle does not offer personal API tokens, so Unicorn requires your Moodle site address and a signed-in browser session.
 
-Set your host in the **Base URL** field on the **Moodle** card (for example `https://moodle.example.edu`). unicorn ships with a default institution address that is unlikely to match yours, and saving your own **Base URL** on the card overrides that default without redeploying.
+Set your host in the **Base URL** field on the **Moodle** card (for example `https://moodle.example.edu`). Unicorn ships with a default institution address that is unlikely to match yours, and saving your own **Base URL** on the card overrides that default without redeploying.
 
 ### Connect a Moodle session
 
@@ -70,11 +70,11 @@ Three paths connect Moodle, and `/settings` leads with Okta only where your Mood
    For a hosted server, add `--hosted https://unicorn.example.com --token <your-pat>`.
 3. **Unattended Okta + TOTP sign-in (opt-in):** Where your school supports standard TOTP (such as Google Authenticator base32 secrets; push-only Okta Verify cannot run unattended), store `OKTA_USERNAME`, `OKTA_PASSWORD`, and `OKTA_TOTP_SECRET` in Worker secrets or `/settings`. Put a passkey or hardware key on your Cloudflare account first. Sign-in runs in its own isolated step ahead of sync, reuses one Okta session for both Moodle and OnTrack, caps at 6 sign-ins per day, and halts on a rejected credential hash until you update the secret so your university account avoids lockouts.
 
-### Session expiry and what unicorn reads
+### Session expiry and what Unicorn reads
 
 Moodle session lifetimes depend on your institution. When a session expires without unattended Okta sign-in configured, the **Moodle** card shows a sync error until you push or paste a fresh cookie.
 
-During each sync, unicorn reads three sets of data from Moodle through the shared Moodle client:
+During each sync, Unicorn reads three sets of data from Moodle through the shared Moodle client:
 
 - Up to 100 enrolled courses, recording course code, name, visibility, and term parsed from course codes.
 - Assessment events (assignments, quizzes, choices, lessons, workshops) from your next 50 upcoming timeline events, archiving items Moodle stops listing.
@@ -84,7 +84,7 @@ During each sync, unicorn reads three sets of data from Moodle through the share
 
 OnTrack connects through your institution's OnTrack site address (`https://ontrack.example.edu`) paired with either local sign-in (`unicorn auth login ontrack` for live CLI use) or unattended Okta + TOTP sign-in for cloud ingestion. When both Moodle and OnTrack use the same Okta identity on a Worker, one Okta session signs in to both apps inside the same step so TOTP codes never collide.
 
-unicorn ingests active units, task states, due dates, and tutor feedback, joining OnTrack tasks with Moodle assessments and Ed threads under the same Unit code.
+Unicorn ingests active units, task states, due dates, and tutor feedback, joining OnTrack tasks with Moodle assessments and Ed threads under the same Unit code.
 
 ## Canvas
 
@@ -93,18 +93,18 @@ Create a personal access token in Canvas under **Account → Settings → New ac
 - **Installer or Worker secrets:** Set both `CANVAS_BASE_URL` and `PLUGIN_SECRET_CANVAS_TOKEN` (both are required).
 - **Settings page:** Fill in **Base URL** (for example `https://canvas.example.edu`) and **Personal access token** on the **Canvas** card.
 
-unicorn reads four types of data from each active student course:
+Unicorn reads four types of data from each active student course:
 
 - Active student courses together with their term.
 - Assignments for each course with your own submission, including due date, submission status (`submitted`, `late`, `missing`, `graded`, or `unsubmitted`), and score when graded.
 - Active announcements from the last 60 days, converted to plain text.
 - Up to 30 newest active discussion topics per course, excluding announcements and converted to plain text.
 
-If a course disables its Assignments, Announcements, or Discussions tab for students, unicorn skips that tab for that course and continues syncing the rest. An invalid or expired token fails the Canvas sync.
+If a course disables its Assignments, Announcements, or Discussions tab for students, Unicorn skips that tab for that course and continues syncing the rest. An invalid or expired token fails the Canvas sync.
 
 ## Gmail
 
-Gmail connects through your own Google Cloud project so your mail connection belongs to you alone, with no shared third-party app in between. unicorn requests read-only Gmail access (`https://www.googleapis.com/auth/gmail.readonly`) and cannot send, modify, or delete mail.
+Gmail connects through your own Google Cloud project so your mail connection belongs to you alone, with no shared third-party app in between. Unicorn requests read-only Gmail access (`https://www.googleapis.com/auth/gmail.readonly`) and cannot send, modify, or delete mail.
 
 <Warning>
   Gmail support has been verified against automated tests only and has not yet been tested against a real Google account. Treat your first sync as the test and check the **Gmail** card on `/settings` afterwards.
@@ -138,7 +138,7 @@ Gmail connects through your own Google Cloud project so your mail connection bel
     ```
   </Step>
   <Step title="Connect">
-    Reload `/settings`, click **Connect Gmail** on the **Gmail** card, and approve access with your test-user account. unicorn installs the Gmail preset and displays `Connected — Gmail threads sync on the hourly cycle.` on the card. If Google does not return a refresh token (error `oauth_missing_refresh_token`), revoke unicorn's access in [Google account permissions](https://myaccount.google.com/permissions) and connect again.
+    Reload `/settings`, click **Connect Gmail** on the **Gmail** card, and approve access with your test-user account. Unicorn installs the Gmail preset and displays `Connected — Gmail threads sync on the hourly cycle.` on the card. If Google does not return a refresh token (error `oauth_missing_refresh_token`), revoke Unicorn's access in [Google account permissions](https://myaccount.google.com/permissions) and connect again.
   </Step>
 </Steps>
 
@@ -146,9 +146,9 @@ Gmail connects through your own Google Cloud project so your mail connection bel
   Under Google's published OAuth policy, refresh tokens for External apps in **Testing** status expire after seven days. Because the **Gmail** card on `/settings` stays in the connected state after expiry and does not re-display **Connect Gmail**, reconnect by opening `https://<your-worker>.workers.dev/settings/oauth/gmail/start` in your browser, signing in with `unicorn` and your admin token, and approving Google's consent screen again.
 </Note>
 
-### Limit what unicorn reads
+### Limit what Unicorn reads
 
-unicorn reads up to 50 threads per sync from the last 14 days, capturing the first message's subject, date, snippet, sender, and detected course codes. Within that 14-day window, it includes only messages matching at least one of these filters:
+Unicorn reads up to 50 threads per sync from the last 14 days, capturing the first message's subject, date, snippet, sender, and detected course codes. Within that 14-day window, it includes only messages matching at least one of these filters:
 
 - a sender at one of your **University domains**,
 - a sender in **Allowlisted senders**,
@@ -158,16 +158,16 @@ Configure the first two filters on the **Gmail scope** card in `/settings`, one 
 
 | Field | Example | Behavior |
 | --- | --- | --- |
-| **University domains** | `example.edu` | Enter your university domains. If left blank, unicorn guesses a domain from your Worker's `MOODLE_BASE_URL` or `CANVAS_BASE_URL` environment variables (ignoring shared `instructure.com` hosts) using only the last two domain labels, ignoring Base URLs saved on `/settings` cards. |
+| **University domains** | `example.edu` | Enter your university domains. If left blank, Unicorn guesses a domain from your Worker's `MOODLE_BASE_URL` or `CANVAS_BASE_URL` environment variables (ignoring shared `instructure.com` hosts) using only the last two domain labels, ignoring Base URLs saved on `/settings` cards. |
 | **Allowlisted senders** | `convenor@example.edu` | Includes every email from listed addresses. Messages mentioning a known course code are still included even if the sender is not listed. |
 
-Keep **University domains** populated so unicorn avoids the two-label fallback. Because the fallback reads only the Worker's `MOODLE_BASE_URL` and `CANVAS_BASE_URL` environment variables (not Base URLs saved on `/settings` cards), it may point at the shipped default Moodle host or shorten multi-part suffixes such as `.edu.au` or `.ac.uk`. If no university domains, allowlisted senders, or known course codes exist at all, the query falls back to the 14-day window alone.
+Keep **University domains** populated so Unicorn avoids the two-label fallback. Because the fallback reads only the Worker's `MOODLE_BASE_URL` and `CANVAS_BASE_URL` environment variables (not Base URLs saved on `/settings` cards), it may point at the shipped default Moodle host or shorten multi-part suffixes such as `.edu.au` or `.ac.uk`. If no university domains, allowlisted senders, or known course codes exist at all, the query falls back to the 14-day window alone.
 
 ## Feeds and manifests
 
 A manifest defines an additional read-only source: an HTTPS JSON feed, an HTTPS RSS or Atom feed (`format: "rss"` handles both RSS 2.0 and Atom), or a single tool call to a remote HTTPS MCP server.
 
-Your agent writes and installs the manifest using the `put_plugin_manifest` tool on the separate admin connection, which you mount only while configuring unicorn. See [Custom tools](/unicorn/custom-tools#mount-the-admin-connection) for how to mount it. `enabled` is an optional parameter of `put_plugin_manifest` (defaulting to `true`), not a field inside the manifest JSON itself.
+Your agent writes and installs the manifest using the `put_plugin_manifest` tool on the separate admin connection, which you mount only while configuring Unicorn. See [Custom tools](/unicorn/custom-tools#mount-the-admin-connection) for how to mount it. `enabled` is an optional parameter of `put_plugin_manifest` (defaulting to `true`), not a field inside the manifest JSON itself.
 
 This RSS manifest example is accepted as written by `put_plugin_manifest`:
 

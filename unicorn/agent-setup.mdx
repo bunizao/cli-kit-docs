@@ -1,6 +1,6 @@
 ---
 title: "Set up with your agent"
-description: "A prompt and step-by-step instructions a coding agent follows to deploy unicorn, guide you through adding sources, and connect an MCP client."
+description: "A prompt and step-by-step instructions a coding agent follows to deploy Unicorn, guide you through adding sources, and connect an MCP client."
 sidebarTitle: "Agent setup"
 icon: bot
 ---
@@ -39,7 +39,7 @@ Before running the installer, ask the user two questions:
 
 ## 2. Clone the repository and run the installer
 
-Clone unicorn and enter the directory:
+Clone Unicorn and enter the directory:
 
 ```bash
 git clone https://github.com/TuuHub/unicorn.git
@@ -106,13 +106,13 @@ A healthy deployment returns HTTP `200` with `"status":"ready"`, `"database":tru
 
 ### Claude Code
 
-Add unicorn using browser approval so no token passes through you:
+Add Unicorn using browser approval so no token passes through you:
 
 ```bash
 claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp
 ```
 
-Then ask the user to run `/mcp` inside Claude Code, choose `unicorn`, sign in to the browser prompt with username `unicorn` and their admin token, and click **Approve** on the consent page. The consent page requests read-only access to unicorn memory and unicorn's own state, without writing to Ed, Moodle, Canvas, or Gmail.
+Then ask the user to run `/mcp` inside Claude Code, choose `unicorn`, sign in to the browser prompt with username `unicorn` and their admin token, and click **Approve** on the consent page. The consent page requests read-only access to Unicorn memory and Unicorn's own state, without writing to Ed, Moodle, Canvas, or Gmail.
 
 ### claude.ai, Claude desktop, Cowork, and ChatGPT
 

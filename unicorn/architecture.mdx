@@ -1,5 +1,5 @@
 ---
-title: "How unicorn works"
+title: "How Unicorn works"
 description: "Architecture overview: the whole system in one picture, where each action runs, five behavior primitives, how memory works, and mechanical security boundaries."
 icon: layers
 mode: "wide"
@@ -7,9 +7,9 @@ mode: "wide"
 
 import { UnicornBigPicture, UnicornSystemFlow, UnicornDataComposer, UnicornMemoryLoop, UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own. Every reasoning turn stays in the AI client you already use.
+Unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own. Every reasoning turn stays in the AI client you already use.
 
-## unicorn in one picture
+## Unicorn in one picture
 
 <UnicornBigPicture />
 
@@ -17,17 +17,17 @@ Three rules hold everywhere in this picture:
 
 1. **No model inside.** The sync, change tracking, Unit matching, digests and memory ranking are plain code. Your own AI does the planning, writing and answering.
 2. **One door for every AI app.** Claude, ChatGPT, Cursor and Claude Code all use the same `/mcp` tools and open with the same memory, so what one app learns the next one knows.
-3. **Writes stay inside unicorn, and your word wins.** Agents write only to memory, plans, briefs and settings. Nothing writes to Moodle, Ed Discussion or OnTrack from the cloud. A deadline you hide or an edit you undo holds for the panel, your AI and your reminders alike.
+3. **Writes stay inside Unicorn, and your word wins.** Agents write only to memory, plans, notes, briefs and settings. Nothing writes to Moodle, Ed Discussion or OnTrack from the cloud. A deadline you hide or an edit you undo holds for the panel, your AI and your reminders alike.
 
 ## One catalog, two localities, four faces
 
 <UnicornSystemFlow />
 
-Most aggregators either flatten every source into a lowest-common-denominator schema (losing quizzes, grades, and file submissions) or force an AI client to mount dozens of disconnected tools across separate servers. unicorn avoids both traps with three rules:
+Most aggregators either flatten every source into a lowest-common-denominator schema (losing quizzes, grades, and file submissions) or force an AI client to mount dozens of disconnected tools across separate servers. Unicorn avoids both traps with three rules:
 
-1. **One Operation catalog.** Runtime-neutral `/core` packages from Moodle, Ed Discussion, and OnTrack export their clients, typed action catalogs, and sign-in flows. unicorn composes them with its memory kernel into one registry and renders the local CLI, `SKILL.md`, and remote MCP surface from that single source.
+1. **One Operation catalog.** Runtime-neutral `/core` packages from Moodle, Ed Discussion, and OnTrack export their clients, typed action catalogs, and sign-in flows. Unicorn composes them with its memory kernel into one registry and renders the local CLI, `SKILL.md`, and remote MCP surface from that single source.
 2. **Locality-aware execution.** Live source actions execute on your machine where your credentials and files live. Memory actions execute in the cloud host holding SQLite history. Neither side proxies the other's work.
-3. **Zero AI inside unicorn.** Hourly ingestion, change diffing, Unit matching, bucket filing, daily digests, and retention run with deterministic code. Your own AI client handles planning, synthesis, and Q&A.
+3. **Zero AI inside Unicorn.** Hourly ingestion, change diffing, Unit matching, bucket filing, daily digests, and retention run with deterministic code. Your own AI client handles planning, synthesis, and Q&A.
 
 ## Execution locality in practice
 
@@ -35,13 +35,13 @@ Most aggregators either flatten every source into a lowest-common-denominator sc
 
 - **Live source actions stay local.** Running `unicorn submit "UNIT TASK" report.pdf` previews limits and uploads straight from your computer to the owning campus platform. Files never pass through Cloudflare.
 - **Kernel queries go to cloud memory.** Running `unicorn changes --since Tue` reads the lossless event ledger from your cloud `/mcp` endpoint.
-- **Remote AI sessions open briefed.** Connecting Claude or ChatGPT initializes with `SOUL.md` plus a frozen memory snapshot, renders interactive `ui://unicorn/*` cards with text fallback, and writes back only to unicorn's own state.
+- **Remote AI sessions open briefed.** Connecting Claude or ChatGPT initializes with `SOUL.md` plus a frozen memory snapshot, renders interactive `ui://unicorn/*` cards with text fallback, and writes back only to Unicorn's own state.
 
 ## Dual-substrate storage and five primitives
 
 <UnicornDataComposer />
 
-unicorn splits persistent data by who reads it:
+Unicorn splits persistent data by who reads it:
 
 - **Machine-read world state (SQLite).** Every source produces generic Items with open typed facets bound onto **five finite primitives**: `temporal` (deadlines and timelines), `state` (submission and workflow transitions), `relation` (threads and course links), `actor` (staff vs peer), and `scalar` (grades and scores). Primitive diffs produce eight lossless change event types (`item.added`, `item.archived`, `item.restored`, `deadline.changed`, `state.changed`, `grade.changed`, `content.changed`, `notice.posted`) with a monotonic cursor. Events never prune.
 - **Derived Units and five buckets.** Enrolment unit codes join Moodle, OnTrack, Ed Discussion, Canvas, and Gmail into one Unit, with confirmed relations covering exceptions. Structured sources land in per-assignment or general course buckets; free text stays unlabelled until the `triage` playbook or you file it in `/panel/units`.
@@ -51,9 +51,9 @@ unicorn splits persistent data by who reads it:
 
 <UnicornMemoryLoop />
 
-Memory is built from ideas that current agent memory systems each use, plus one only unicorn can do:
+Memory is built from ideas that current agent memory systems each use, plus one only Unicorn can do:
 
-| Idea | What unicorn does | Where the idea comes from |
+| Idea | What Unicorn does | Where the idea comes from |
 | --- | --- | --- |
 | One fact per entry | Every fact is an entry with a stable id, unit, importance 1 to 5, optional expiry and tags | Saved memories in ChatGPT and Claude |
 | A small pinned core, a larger searched archive | Profile, rules and term load in every session; notes (up to 200) load whole while they fit about 6,000 tokens, then are ranked | MemGPT (Letta) |
@@ -61,23 +61,21 @@ Memory is built from ideas that current agent memory systems each use, plus one 
 | Decide on every write | After an add, similar entries come back and the agent merges them; the agent's own model decides, not a second one | mem0 |
 | Keep when a fact held | Superseding an entry keeps the old one with the date it stopped holding | Zep |
 | Notice when the source changed | A note linked to a synced item is marked MAY BE STALE when that item's deadline, grade, content or status changes | unicorn: it holds the campus data the memory is about |
-| Learn from what you do, with your yes | Patterns in your panel actions become suggestions, never memory, until you keep them | unicorn |
+| Learn from what you do, with your yes | Patterns in your panel actions become suggestions, never memory, until you keep them | Unicorn |
 
 The read path was tested, not guessed: with 187 notes and 16 questions answerable only from memory, loading every note answered 98% correctly against 73% for a 2,200-character snapshot, and was also cheaper and faster, because agents told "more notes exist, search for them" searched less than half the time. See [Memory](/unicorn/memory) for how to use it.
 
-## Your agent configures unicorn
+## Your agent configures Unicorn
 
-<Note>
-  Agent settings are in review and arrive with the next release.
-</Note>
+Unicorn is meant to be driven from your AI, so your agent can read and change every setting, not only data. `get_settings` lists each section (timezone, grade scale, sync, retention, sources, Gmail filters, notifications, the Overview board, and the semester calendar, timetable and widget options) with what each field accepts. `update_settings` never saves on the first call: it returns a plan (old value, new value, warnings such as "a shorter retention deletes history") and a token, and saves only when called again with that token. Every save returns the call that undoes it. Sign-ins, tokens and connected apps are never readable or writable this way; the agent is pointed to the panel instead. A timetable link can be set but is never read back, because it carries a private token.
 
-unicorn is meant to be driven from your AI, so your agent can read and change every setting, not only data. `get_settings` lists each section (timezone, grade scale, sync, retention, sources, Gmail filters, notifications, the Overview board, and the semester calendar, timetable and widget options) with what each field accepts. `update_settings` never saves on the first call: it returns a plan (old value, new value, warnings such as "a shorter retention deletes history") and a token, and saves only when called again with that token. Every save returns the call that undoes it. Sign-ins, tokens and connected apps are never readable or writable this way; the agent is pointed to the panel instead.
+The same idea runs the other way: you can leave your agent a message in the shared [notebook](/unicorn/notebook), and the next session in any app opens with it.
 
 ## Progressive deployment and trust boundaries
 
 <UnicornTrustStages />
 
-You adopt unicorn in stages, each with mechanical trust boundaries:
+You adopt Unicorn in stages, each with mechanical trust boundaries:
 
 1. **Stage 1 (Local host):** Install `unicorn` and sign in on your machine. Credentials and file uploads stay on your device.
 2. **Stage 2A (Self-deployed Cloudflare Worker):** Deploy to your free Cloudflare account with `unicorn setup`. Outbound network fetches block private and loopback addresses across OAuth metadata and custom manifests. Secrets take precedence over encrypted database credentials, optional email sign-in covers `/login/access` alone, and opt-in Okta sign-in halts on a rejected credential fingerprint so your university account avoids lockouts.
