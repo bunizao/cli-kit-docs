@@ -13,14 +13,14 @@ unicorn exposes two separate MCP endpoints:
 
 | Connection | Endpoint | Authentication | Exposed surface | Purpose |
 | --- | --- | --- | --- | --- |
-| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 16 built-in tools, up to 20 custom read-only tools, 7 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
+| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 17 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
 | **Admin** | `https://<your-worker>.workers.dev/mcp/admin` | Admin token bearer only (self-deployed Workers only; disabled on hosted servers) | 17 operator tools | Inspecting data, managing source manifests, and defining or installing custom tools ([Custom tools](/unicorn/custom-tools#mount-the-admin-connection)) |
 
 ### Output, errors, and write scope
 
-- **Door tools** return complete plain text paired with structured data. Every successful text result ends with a `Memory:` nudge line (reminding the agent about onboarding, 80% store capacity, 21-day stale notes, or a panel edit within the last 24 hours) above its `Next:` follow-up line. Failures return `Error (code): message` followed by a `Next:` hint line.
+- **Door tools** return complete plain text paired with structured data. A successful text result ends with a `Next:` follow-up line. When memory needs attention, a `Memory:` line comes first: an empty profile, an entry marked MAY BE STALE, a core section over 80% full, notes that need consolidating, or a dated follow-up older than 21 days. Failures return `Error (code): message` followed by a `Next:` hint line.
 - **Admin tools** return JSON text without `Memory:` or `Next:` lines. Failures return a JSON error object with a message (and, for custom-tool commands, an error code and fix hint).
-- **Write scope**: No tool on either connection writes to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Tools marked **Writes unicorn state** modify only data stored inside your deployment (briefs, plans, labels, memory stores, links, manifests, or custom tools). Every door call also logs to `activity_log` for 30 days.
+- **Write scope**: No tool on either connection writes to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Tools marked **Writes unicorn state** modify only data stored inside your deployment (briefs, plans, labels, memory, links, manifests, or custom tools). Every door call also logs to `activity_log` for 30 days.
 
 ## Door tools
 
@@ -188,37 +188,97 @@ Returns the saved `plan`.
 
 ### get_memory
 
-Read all four bounded memory stores (`user`, `notes`, `term`, `corrections`) together with current usage, staleness flags (entries in `notes` older than 21 days), and recent Sticky Undo rejections. Call at session start if the client ignores MCP startup instructions, or after a panel-edit re-read nudge. Takes no inputs. Read-only. No widget.
+Read live memory entries with their ids: the core (`user`, `corrections`, `term`) and `notes`. Entries marked MAY BE STALE rest on a synced item that changed since. Read-only. No widget.
 
-Returns `{ stores, staleNotes, rejections, updatedAt }`.
+<ParamField path="target" type="string">
+  Limit to one section: `user`, `notes`, `term`, or `corrections`.
+</ParamField>
+
+<ParamField path="course" type="string">
+  Limit to entries about this unit code.
+</ParamField>
+
+<ParamField path="staleOnly" type="boolean" default="false">
+  Only entries marked MAY BE STALE.
+</ParamField>
+
+<ParamField path="expiredOnly" type="boolean" default="false">
+  Only entries past their expiry date.
+</ParamField>
+
+<ParamField path="summaryOnly" type="boolean" default="false">
+  Counts and stale or expired totals instead of every entry.
+</ParamField>
+
+<ParamField path="snapshot" type="boolean" default="false">
+  Return the session-start snapshot, headed by your local time, for a client that cut the server instructions short.
+</ParamField>
+
+Returns `memory` (one view per section, with entries, ids, unit, importance, expiry, links and stale marks) and `undoneByUser` (lines you undid in the panel within 30 days).
 
 ### memory
 
-Update `user`, `notes`, or `corrections` in one atomic batch (`term` is maintained by unicorn alone). Every mutation runs through injection screening, bidirectional Unicode checks, character caps, optimistic concurrency, and Sticky Undo rejection checks, and logs to `activity_log` for 30 days. **Writes unicorn state**. No widget.
+Add, edit, or remove memory entries in one atomic batch. `term` is maintained by unicorn alone. Every operation runs through injection screening, hidden-Unicode checks, size limits, a version guard against concurrent writers, and the check against lines you undid. Every change is logged with the agent's reason and can be undone in `/panel/memory`. **Writes unicorn state**. No widget.
 
 <ParamField path="target" type="string" required>
-  Store to modify: `user` (1,400 chars), `notes` (2,200 chars), or `corrections` (1,400 chars).
+  `user` (1,400 characters), `notes` (up to 200 entries), or `corrections` (1,400 characters; add new rules with `remember`).
 </ParamField>
 
 <ParamField path="operations" type="object[]" required>
-  Ordered list of edits: `{ "op": "add", "text": "..." }`, `{ "op": "patch", "match": "...", "text": "..." }`, or `{ "op": "remove", "match": "..." }`.
+  From `1` to `100` operations, each with `action`:
+  - `add` `{ content, course?, importance?, expires?, evidence?, evidences?, tags? }`
+  - `patch` `{ id, content?, course?, importance?, expires?, evidence?, tags? }`
+  - `remove` `{ id }`
+  - `confirm` `{ id }`: the entry still holds; clears MAY BE STALE
+  - `merge` `{ id, drop_ids, content? }`: fold duplicates into one entry, keeping their links and tags
+  - `supersede` `{ id, content }`: replace an outdated fact and keep the old one as history
+
+  Ids look like `m_3f2a91c0`. `importance` is `1` (trivia) to `5` (never forget). `expires` is `YYYY-MM-DD`. `evidence` is a `source:item_id` reference to a synced item.
 </ParamField>
 
 <ParamField path="reason" type="string">
-  Optional short explanation shown beside the diff in `/panel/memory`.
+  Why, in a few words. Shown beside the change in `/panel/memory`.
 </ParamField>
 
-Returns the updated store, usage against cap, and applied diff. Over-cap writes fail with consolidation guidance without truncating existing text; writes matching a Sticky Undo rejection fail with a rejection error.
+<ParamField path="propose" type="boolean">
+  `true` sends the adds to your suggestions inbox instead of memory. For habits an agent inferred, not for things you said.
+</ParamField>
+
+Returns the touched entries and the section's size. After an add, it also lists existing entries that look similar so the agent can merge them. Writes over a limit fail with consolidation guidance and change nothing; writes matching a line you undid fail with a rejection error.
+
+### memory_search
+
+Search memory before answering about a unit, a person, a decision, or a past follow-up. Ranks every entry by 0.72 relevance + 0.14 recency + 0.14 importance and returns the parts of each score. Matching is by words, not meaning, so pass other phrasings in `queries`. Read-only. No widget.
+
+<ParamField path="query" type="string" required>
+  Words or a phrase, up to `200` characters. Empty with `course` set lists that unit's entries.
+</ParamField>
+
+<ParamField path="queries" type="string[]">
+  Up to `4` other phrasings, such as the same question in another language. An entry keeps its best score.
+</ParamField>
+
+<ParamField path="course" type="string">
+  Boost entries about this unit, or restrict to it with `courseFilter`.
+</ParamField>
+
+<ParamField path="target" type="string">
+  Limit to one section.
+</ParamField>
+
+<ParamField path="limit" type="number" default="8">
+  Up to `30` results.
+</ParamField>
 
 ### remember
 
-Save a standing correction or preference verbatim with the date into `corrections`. Refuses entries the student undid via Sticky Undo. **Writes unicorn state**. No widget.
+Save a standing rule or correction word for word, with the date, into `corrections`. When `corrections` is full, its oldest rule moves to `notes` at importance 5 and the reply says so. Refuses lines you undid in the panel. **Writes unicorn state**. No widget.
 
 <ParamField path="text" type="string" required>
-  Correction or preference text, from `1` to `500` characters.
+  Rule or correction text, from `1` to `500` characters.
 </ParamField>
 
-Returns `result` (`saved`, `duplicate`, or `empty`).
+Returns `result`, plus `movedToNotes` when an older rule moved.
 
 ### label_items
 
@@ -243,14 +303,14 @@ Report each source's configured state, item count, last sync time, and last erro
 Fetch a playbook's procedure text, prefetched data, and saved memory context. Your agent follows the procedure and calls `write_brief`, `save_plan`, `memory`, or `label_items` itself; unicorn runs no model and takes no further action. See [Playbooks](/unicorn/playbooks). Read-only. No widget.
 
 <ParamField path="name" type="string" required>
-  `onboard`, `catch-up`, `weekly-plan`, `decompose-assignment`, `exam-prep`, `forum-brief`, or `triage`.
+  `onboard`, `catch-up`, `weekly-plan`, `decompose-assignment`, `exam-prep`, `forum-brief`, `triage`, `consolidate`, or `learn-habits`.
 </ParamField>
 
 Returns `name`, `instructions`, `data`, and `corrections`.
 
 ### Your own tools
 
-Up to `20` user-defined read-only tools appear on `/mcp` alongside the 16 built-in tools. See [Custom tools](/unicorn/custom-tools).
+Up to `20` user-defined read-only tools appear on `/mcp` alongside the 17 built-in tools. See [Custom tools](/unicorn/custom-tools).
 
 ## Prompts
 

@@ -142,7 +142,7 @@ Plans use GitHub task syntax (`- [ ]` for open items and `- [x]` for completed i
 
 ### Shared memory across every AI app
 
-Your agents share four bounded memory stores (`user`, `notes`, `term`, `corrections`) via `get_memory`, `memory`, and `remember`. Every new chat session opens briefed with all four stores so telling ChatGPT once teaches Claude and Cursor too.
+Your agents share one memory through `get_memory`, `memory`, `memory_search`, and `remember`. Each fact is one entry with an id. Every new chat session opens with your profile, standing rules, this term, and your notes, so telling ChatGPT once teaches Claude and Cursor too.
 
 ```text
 Remember that weekly lab quizzes in UNIT are ungraded.
@@ -156,9 +156,9 @@ Update my unicorn profile: I work Tuesday and Thursday evenings, no study after 
 Review my unicorn notes and drop follow-ups that are already resolved.
 ```
 
-- **Edit or undo in your browser:** Open `/panel/memory` to edit any line inline (`Cmd+Enter` to save) or review every agent edit with its stated reason in the Changes feed.
-- **Sticky Undo:** Click **Undo** on any wrong entry an agent added. unicorn restores the store and blocks future sessions from writing that line back.
-- **Staleness and hygiene:** Entries in `notes` older than 21 days flag for review, and the write screen refuses prompt-injection strings from untrusted forum posts. See [Memory](/unicorn/memory) for store caps and rules.
+- **Edit or undo in your browser:** Open `/panel/memory` to edit any entry, see its history, and review every agent edit with its stated reason.
+- **Undo that sticks:** Undo a wrong entry and unicorn restores what was there, then refuses to let any agent write that line back for 30 days.
+- **Stale facts get flagged:** A note linked to a synced item shows MAY BE STALE when that item changes, and the write gate refuses prompt-injection text from untrusted forum posts. See [Memory](/unicorn/memory).
 
 ## Check sync health and review activity
 

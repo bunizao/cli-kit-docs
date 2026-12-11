@@ -91,6 +91,8 @@
 const { createElement: h, useState, useEffect, useRef, useMemo, useCallback, Component } = React;
 
 const SPECIMENS = [
+  { id: "big-picture", name: "UnicornBigPicture", props: {}, where: "architecture (top), index",
+    before: "unicorn reads your campus sources, keeps what changed and what your agents learn, and lets your own AI do the thinking.", after: "" },
   { id: "system-overview", name: "UnicornSystemFlow", props: {}, where: "architecture · One catalog, two localities, four faces",
     before: "unicorn combines live campus access and continuous cloud memory under one Operation catalog, without running an AI model of its own.",
     after: "Most aggregators either flatten every source into a lowest-common-denominator schema or force an AI client to mount dozens of disconnected tools." },
@@ -103,7 +105,7 @@ const SPECIMENS = [
   { id: "data", name: "UnicornDataComposer", props: {}, where: "architecture · Dual-substrate storage",
     before: "", after: "unicorn splits persistent data by who reads it." },
   { id: "memory-loop", name: "UnicornMemoryLoop", props: {}, where: "memory (top), architecture · Dual-substrate storage",
-    before: "unicorn keeps what your agents learn about you in four bounded notes shared across every connected app.", after: "Every store has a character cap so all four fit together under 4,000 tokens." },
+    before: "unicorn keeps what your agents learn about you as small facts shared across every connected app.", after: "" },
   { id: "loop", name: "UnicornCollaborationLoop", props: {}, where: "memory · Safety and human sovereignty",
     before: "unicorn protects your memory with three mechanical rules:", after: "" },
   { id: "trust", name: "UnicornTrustStages", props: {}, where: "architecture, deploy · Progressive deployment",

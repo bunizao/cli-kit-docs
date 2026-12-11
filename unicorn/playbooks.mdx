@@ -1,10 +1,10 @@
 ---
 title: "Playbooks"
-description: "Run all seven built-in unicorn procedures (onboard, catch-up, weekly-plan, decompose-assignment, exam-prep, forum-brief, and triage) on demand or on a schedule."
+description: "Run all nine built-in unicorn procedures (onboard, catch-up, weekly-plan, decompose-assignment, exam-prep, forum-brief, triage, consolidate, and learn-habits) on demand or on a schedule."
 icon: list-checks
 ---
 
-A playbook is a written procedure your AI agent follows using unicorn's data. unicorn provides the steps, prefetched records, and your four [memory stores](/unicorn/memory). Your agent handles every reasoning step and writes back briefs, plans, memory updates, or bucket labels.
+A playbook is a written procedure your AI agent follows using unicorn's data. unicorn provides the steps, prefetched records, and your [memory](/unicorn/memory). Your agent handles every reasoning step and writes back briefs, plans, memory updates, or bucket labels.
 
 Every playbook completes using unicorn's cloud memory tools alone. When live campus tools (the local `unicorn` CLI or standalone source MCPs) are also connected, your agent may consult them for full specifications or thread detail.
 
@@ -27,10 +27,10 @@ Run the unicorn forum-brief playbook for UNIT only.
 Each client surfaces playbooks through its native mechanism:
 
 - **Claude Code with the unicorn plugin:** Installs playbook skills plus `unicorn-setup-routines`; type `/` to pick one or ask in plain words.
-- **claude.ai:** Lists all seven playbooks as connector prompts.
+- **claude.ai:** Lists all nine playbooks as connector prompts.
 - **ChatGPT and tool-only clients:** Invokes `run_playbook` with the playbook name, returning the procedure text, memory context, and prefetched data in one call.
 
-## The seven built-in playbooks
+## The nine built-in playbooks
 
 | Playbook | What it does | Output written back | Suggested schedule (local) |
 | --- | --- | --- | --- |
@@ -41,8 +41,10 @@ Each client surfaces playbooks through its native mechanism:
 | `exam-prep` | Collects exam logistics, dates, weights, and past notices for one Unit into a revision checklist. | Assignment/exam plan and `exam-prep` brief | On demand before exams |
 | `forum-brief` | Summarises new staff notices and edited threads since the previous brief, grouped by Unit. | `forum-brief` brief with trailing cursor | Daily `18:00` |
 | `triage` | Files unlabelled mail and free-text items into the five bucket shapes without overwriting manual moves. | Batch `label_items` update plus `triage` brief when review helps | Daily `07:15` |
+| `consolidate` | Merges look-alike notes, retires finished follow-ups and ended units, re-checks entries marked MAY BE STALE, and re-rates importance. | Memory edits (one undoable batch per section) and a short brief | On demand, or when notes pass about 40 entries |
+| `learn-habits` | Reads what you did in the panel (deadlines hidden or marked done, plan ticks and when) and proposes habits that repeat. | Suggestions on the Memory page; nothing reaches memory without your yes | Every week or two |
 
-All seven playbooks respect your `user`, `notes`, `term`, and `corrections` memory stores. A rule such as `"No study after 21:00 on Tuesdays"` shapes generated plans and checklists.
+All nine playbooks respect your memory: your profile, notes, term, and standing rules. A rule such as `"No study after 21:00 on Tuesdays"` shapes generated plans and checklists.
 
 ### onboard
 
