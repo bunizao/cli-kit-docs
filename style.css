@@ -1,0 +1,31 @@
+/* Same faces as the Unicorn panel: Instrument Sans for text (docs.json), Paper Mono for code.
+   Absolute URLs: the site serves these docs under /docs, and the export only rewrites attributes. */
+@font-face {
+  font-family: "Paper Mono";
+  src: url("https://unicorn.tuuhub.com/docs/fonts/PaperMono-Variable.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+code,
+kbd,
+pre,
+pre code,
+.font-mono {
+  font-family: "Paper Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-feature-settings: normal;
+}
+
+/* Inline code sits a touch smaller so it doesn't outweigh the text around it. */
+:not(pre) > code {
+  font-size: 0.875em;
+}
+
+/* The demo button is ink on white in light mode; in dark mode it turns white with ink text. */
+.dark #topbar-cta-button .bg-primary-dark {
+  background-color: #fafafa;
+}
+.dark #topbar-cta-button .text-white,
+.dark #topbar-cta-button .text-white\/90 {
+  color: #0a0a0a;
+}

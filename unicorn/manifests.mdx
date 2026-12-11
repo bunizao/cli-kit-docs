@@ -1,10 +1,10 @@
 ---
 title: "Manifest format"
-description: "Declarative JSON manifest format for adding an HTTPS JSON API, RSS or Atom feed, or remote MCP tool as a read-only unicorn source."
+description: "Declarative JSON manifest format for adding an HTTPS JSON API, RSS or Atom feed, or remote MCP tool as a read-only Unicorn source."
 icon: file-json
 ---
 
-A manifest is a single JSON document that defines an additional read-only source for unicorn. Your agent generates it from a sample response, saves it with `put_plugin_manifest` on the admin connection, and lists installed manifests with `list_plugin_manifests`. See [Sources](/unicorn/sources#feeds-and-manifests) for when to add a manifest.
+A manifest is a single JSON document that defines an additional read-only source for Unicorn. Your agent generates it from a sample response, saves it with `put_plugin_manifest` on the admin connection, and lists installed manifests with `list_plugin_manifests`. See [Sources](/unicorn/sources#feeds-and-manifests) for when to add a manifest.
 
 `put_plugin_manifest` accepts an optional `enabled` tool parameter that defaults to `true`. `enabled` is not a field inside the manifest JSON. A manifest never runs code or evaluates expressions. Every mapped value comes from a fixed literal or a dot path into a record (or parent record when using `fanOut`), so you can inspect any manifest and know what it does.
 
@@ -37,7 +37,7 @@ Every manifest requires these four top-level fields:
 | `version` | Always `1`. |
 | `id` | `2` to `63` characters of lowercase letters, digits, and hyphens, starting with a letter or digit. Becomes the source name on every item ingested from this manifest. |
 | `name` | Display name, `1` to `100` characters. |
-| `mapping` | Maps each record to a unicorn item. See [Mapping](#mapping). |
+| `mapping` | Maps each record to a Unicorn item. See [Mapping](#mapping). |
 
 In addition to those four fields, every manifest uses one of two exclusive source forms.
 
@@ -61,7 +61,7 @@ Set `transport` to call a remote MCP tool once per sync:
 }
 ```
 
-`arguments` and `auth` inside `transport` are optional. unicorn reads the tool's structured payload when present, or parses its first text block as JSON. Optional top-level field: `itemsPath`. `pagination` and `fanOut` are rejected on remote MCP manifests.
+`arguments` and `auth` inside `transport` are optional. Unicorn reads the tool's structured payload when present, or parses its first text block as JSON. Optional top-level field: `itemsPath`. `pagination` and `fanOut` are rejected on remote MCP manifests.
 
 ### Selecting records with `itemsPath`
 
@@ -96,11 +96,11 @@ For a remote MCP source, place `auth` inside `transport`:
 | `transport.auth` object | Behavior |
 | --- | --- |
 | `{ "type": "bearer", "binding": "PLUGIN_SECRET_X" }` | Sends `Authorization: Bearer <secret>`. |
-| `{ "type": "oauth", "provider": "google" }` | Uses unicorn's managed Google OAuth sign-in (used by the built-in Gmail preset, with no other OAuth provider supported). |
+| `{ "type": "oauth", "provider": "google" }` | Uses Unicorn's managed Google OAuth sign-in (used by the built-in Gmail preset, with no other OAuth provider supported). |
 
 ## Mapping
 
-`mapping` turns each source record into a unicorn item:
+`mapping` turns each source record into a Unicorn item:
 
 ```json
 {
@@ -124,7 +124,7 @@ Every mapped field is either `{ "path": "<dot.path>" }` (reading nested keys or 
 
 ### Normalized RSS and Atom fields
 
-When `format` is `"rss"`, unicorn normalizes every RSS 2.0 item or Atom entry before applying `mapping`, exposing these paths:
+When `format` is `"rss"`, Unicorn normalizes every RSS 2.0 item or Atom entry before applying `mapping`, exposing these paths:
 
 | Path | Value |
 | --- | --- |
@@ -140,7 +140,7 @@ When `format` is `"rss"`, unicorn normalizes every RSS 2.0 item or Atom entry be
 
 The optional `facets` array inside `mapping` supports static facets and the derived `course-mention` facet.
 
-Static facets attach structured fields and capabilities so unicorn can index deadlines, statuses, relations, authors, or numeric scores:
+Static facets attach structured fields and capabilities so Unicorn can index deadlines, statuses, relations, authors, or numeric scores:
 
 ```json
 {
@@ -174,7 +174,7 @@ Both `pagination` and `fanOut` work with `format: "json"` only.
 
 ### Pagination
 
-When `pagination` is set, unicorn collects records across pages before applying `mapping`.
+When `pagination` is set, Unicorn collects records across pages before applying `mapping`.
 
 | `pagination` mode | Behavior |
 | --- | --- |
@@ -184,7 +184,7 @@ When `pagination` is set, unicorn collects records across pages before applying 
 
 Every pagination mode accepts an optional `maxPages` integer. It defaults to `5`, with a minimum of `1` and a hard maximum of `10`.
 
-For `link-header`, if a next-page link points to a different origin (host, scheme, or port), unicorn stops the sync with an error and never contacts that URL, preventing credentials from being forwarded to another site.
+For `link-header`, if a next-page link points to a different origin (host, scheme, or port), Unicorn stops the sync with an error and never contacts that URL, preventing credentials from being forwarded to another site.
 
 ### Fan-out
 

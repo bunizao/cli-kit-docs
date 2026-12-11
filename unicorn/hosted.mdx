@@ -1,10 +1,10 @@
 ---
 title: "Hosted mode"
-description: "Run one multi-tenant unicorn server for multiple students from the same codebase, with one isolated SQLite file per account."
+description: "Run one multi-tenant Unicorn server for multiple students from the same codebase, with one isolated SQLite file per account."
 icon: server
 ---
 
-unicorn runs in two cloud deployment modes from the exact same codebase. Self-deploy puts one single-user deployment on a student's free Cloudflare account. Hosted mode runs one Node.js server that serves multiple students with email sign-up and pop-up OAuth, so students can try unicorn without creating a Cloudflare account first.
+Unicorn runs in two cloud deployment modes from the exact same codebase. Self-deploy puts one single-user deployment on a student's free Cloudflare account. Hosted mode runs one Node.js server that serves multiple students with email sign-up and pop-up OAuth, so students can try Unicorn without creating a Cloudflare account first.
 
 | | Self-deploy (Cloudflare) | Hosted (your server) |
 | --- | --- | --- |
@@ -87,5 +87,5 @@ unicorn auth push --hosted https://unicorn.example.com --token <your-pat>
 - **Secret rotation warning:** Rotating `UNICORN_SECRET` makes every tenant's stored source credentials unreadable until re-entered and invalidates every personal access token.
 
 <Warning>
-  Hosted operators hold encrypted source credentials on behalf of their students. Students who want zero third-party custody should follow [Deploy unicorn](/unicorn/deploy) on their own free Cloudflare account.
+  Hosted operators hold encrypted source credentials on behalf of their students. Students who want zero third-party custody should follow [Deploy Unicorn](/unicorn/deploy) on their own free Cloudflare account.
 </Warning>

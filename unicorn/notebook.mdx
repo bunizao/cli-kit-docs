@@ -1,0 +1,58 @@
+---
+title: "Notebook"
+description: "Keep notes that you and your agents share, and leave your agent a message it picks up in its next session."
+icon: notebook-pen
+---
+
+The notebook is a set of notes that you and every connected agent can read. Use it for drafts, checklists and summaries you want to keep, and to leave your agent a message without opening a chat.
+
+Notes are not [memory](/unicorn/memory). Memory holds short facts that every session loads; a note is a page you or an agent come back to when you need it.
+
+## Write notes in the panel
+
+Open `/panel/notes`. Each note has a title and a body of up to 20,000 characters, and saves as you type. Pin the notes you use most, archive the ones you are done with, and search titles, bodies and replies. The list filters to **All**, **For your agent** or **Archived**.
+
+The **Notes** card on the Overview is for quick capture: type one line and press Enter. It shows your latest four notes.
+
+## Leave your agent a message
+
+Mark any note **For my agent**. It stays open until an agent replies.
+
+1. You write "Find out whether the UNIT exam is open book" and mark it **For my agent**.
+2. The next time any app connects (Claude, ChatGPT, Claude Code), its instructions list your open messages, so the agent sees it without being asked.
+3. The agent answers with a reply. The reply appears under your note on `/panel/notes`, and the message closes.
+4. Press **Ask again** to reopen it.
+
+The sidebar counts messages still waiting for an agent. Nothing is stored on the agent's side, so a fresh chat or a new device starts with every open message.
+
+<Note>
+  Unicorn cannot start a conversation with your agent on its own: an AI app only talks to Unicorn while it is answering you or running a scheduled task. Your message is picked up in the next session.
+</Note>
+
+## What agents can do
+
+Agents use two door tools:
+
+- `notebook` lists notes (pinned first), searches them, reads one in full, or lists only the open messages for the agent.
+- `write_note` adds a note of the agent's own, appends to any note (signed with the agent's name), replies to your message, pins or unpins a note, and edits or archives only notes the agent wrote.
+
+An agent can never rewrite or archive a note you wrote. Every call shows up in `/panel/activity`.
+
+## Everyday prompts
+
+```text
+Check my unicorn notebook for anything I left for you.
+```
+
+```text
+Write a unicorn note with a revision checklist for UNIT and pin it.
+```
+
+<Columns cols={2}>
+  <Card title="Memory" icon="brain" href="/unicorn/memory">
+    Short facts every session loads, with history and undo.
+  </Card>
+  <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
+    Exact parameters for notebook and write_note.
+  </Card>
+</Columns>

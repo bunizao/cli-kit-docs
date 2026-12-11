@@ -9,7 +9,7 @@ import { UnicornSystemFlow } from "/snippets/unicorn-diagrams.jsx";
 The `unicorn` CLI gives you one install and one sign-in across Moodle, Ed Discussion, and OnTrack. Live actions execute on your machine against each campus platform with zero cloud hop. Adding a Cloudflare deployment or hosted account extends the same binary with change history, briefs, shared plans, and bounded agent memory.
 
 <Note>
-  Unified CLI packaging and upstream `/core` catalog exports are active milestones following the architectural plan. Until `unicorn` ships to npm, you can use the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index) alongside your deployed unicorn memory layer.
+  Unified CLI packaging and upstream `/core` catalog exports are active milestones following the architectural plan. Until `unicorn` ships to npm, you can use the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index) alongside your deployed Unicorn memory layer.
 </Note>
 
 ## Install and sign in
@@ -27,7 +27,7 @@ unicorn auth
 
 ### Layer 1: Unit-first verbs
 
-You think in Units (`UNIT`), and Layer 1 routes each verb to the source that owns that Unit's target. unicorn derives Units from your enrolment across every signed-in source with zero manual mapping.
+You think in Units (`UNIT`), and Layer 1 routes each verb to the source that owns that Unit's target. Unicorn derives Units from your enrolment across every signed-in source with zero manual mapping.
 
 | Command | Where it runs | What it does |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ You think in Units (`UNIT`), and Layer 1 routes each verb to the source that own
 | `unicorn briefs` / `unicorn plan` / `unicorn memory` | Cloud | Read briefs, view shared plans, or inspect bounded memory |
 | `unicorn setup` | Local to Cloud | Deploy your personal Cloudflare Worker from the installed package |
 
-If `"UNIT TASK"` matches targets in two sources (such as Moodle and OnTrack), unicorn refuses to guess and returns `candidates` naming each source so you can pick or narrow.
+If `"UNIT TASK"` matches targets in two sources (such as Moodle and OnTrack), Unicorn refuses to guess and returns `candidates` naming each source so you can pick or narrow.
 
 ### Layer 2: Per-source namespaces
 
@@ -64,7 +64,7 @@ Because Layer 2 renders straight from the upstream source catalogs, a new upstre
 <UnicornSystemFlow initialMode="local" />
 
 - **Live source actions** run on your machine with your local credentials and filesystem. File uploads (`submit`) and downloads (`download`) never stream through a cloud server.
-- **Cloud memory actions** (`changes`, `briefs`, `plan`, `memory`) call your deployed unicorn `/mcp` endpoint.
+- **Cloud memory actions** (`changes`, `briefs`, `plan`, `memory`) call your deployed Unicorn `/mcp` endpoint.
 
 ## Terminal contract and agent skill
 
@@ -80,7 +80,7 @@ Every `unicorn` command shares one shell contract with the standalone CLIs:
   <Card title="Deploy cloud memory" icon="rocket" href="/unicorn/deploy">
     Add hourly sync, change history, shared plans, and bounded memory on Cloudflare.
   </Card>
-  <Card title="How unicorn works" icon="layers" href="/unicorn/architecture">
+  <Card title="How Unicorn works" icon="layers" href="/unicorn/architecture">
     Inspect the Operation catalog, execution locality, and security boundaries.
   </Card>
 </Columns>

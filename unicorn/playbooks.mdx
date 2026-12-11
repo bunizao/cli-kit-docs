@@ -1,12 +1,12 @@
 ---
 title: "Playbooks"
-description: "Run all nine built-in unicorn procedures (onboard, catch-up, weekly-plan, decompose-assignment, exam-prep, forum-brief, triage, consolidate, and learn-habits) on demand or on a schedule."
+description: "Run all nine built-in Unicorn procedures (onboard, catch-up, weekly-plan, decompose-assignment, exam-prep, forum-brief, triage, consolidate, and learn-habits) on demand or on a schedule."
 icon: list-checks
 ---
 
-A playbook is a written procedure your AI agent follows using unicorn's data. unicorn provides the steps, prefetched records, and your [memory](/unicorn/memory). Your agent handles every reasoning step and writes back briefs, plans, memory updates, or bucket labels.
+A playbook is a written procedure your AI agent follows using Unicorn's data. Unicorn provides the steps, prefetched records, and your [memory](/unicorn/memory). Your agent handles every reasoning step and writes back briefs, plans, memory updates, or bucket labels.
 
-Every playbook completes using unicorn's cloud memory tools alone. When live campus tools (the local `unicorn` CLI or standalone source MCPs) are also connected, your agent may consult them for full specifications or thread detail.
+Every playbook completes using Unicorn's cloud memory tools alone. When live campus tools (the local `unicorn` CLI or standalone source MCPs) are also connected, your agent may consult them for full specifications or thread detail.
 
 ## Run on demand
 
@@ -26,7 +26,7 @@ Run the unicorn forum-brief playbook for UNIT only.
 
 Each client surfaces playbooks through its native mechanism:
 
-- **Claude Code with the unicorn plugin:** Installs playbook skills plus `unicorn-setup-routines`; type `/` to pick one or ask in plain words.
+- **Claude Code with the Unicorn plugin:** Installs playbook skills plus `unicorn-setup-routines`; type `/` to pick one or ask in plain words.
 - **claude.ai:** Lists all nine playbooks as connector prompts.
 - **ChatGPT and tool-only clients:** Invokes `run_playbook` with the playbook name, returning the procedure text, memory context, and prefetched data in one call.
 
@@ -34,7 +34,7 @@ Each client surfaces playbooks through its native mechanism:
 
 | Playbook | What it does | Output written back | Suggested schedule (local) |
 | --- | --- | --- | --- |
-| `onboard` | Summarises your current-term Units and asks at most four questions to populate your profile. | Updates `user` memory store | Cold start (`term` brief) |
+| `onboard` | Fills memory from what the agent already knows about you, your current-term Units and at most four questions. | Entries for you to review on the Memory page (`import_memory`) and one brief | Cold start (`term` brief) |
 | `catch-up` | Reviews everything you missed after time away and prioritizes what to tackle first. | Summary response or `catch-up` brief | On demand after a break |
 | `weekly-plan` | Builds a dated 7-day checklist across course and life deadlines using a 14-day lookahead. | Weekly plan (`save_plan`) and `weekly-plan` brief | Monday `07:30` |
 | `decompose-assignment` | Splits unsubmitted assessments due within 21 days into 3 to 7 dated tasks with hour estimates. | Assignment plan and `assignment-plan` brief per assessment | Daily `08:00` |
@@ -48,7 +48,7 @@ All nine playbooks respect your memory: your profile, notes, term, and standing 
 
 ### onboard
 
-Triggered on a cold start when unicorn detects your current-term Units and files a `term` brief. Your agent lists the active Units it found, asks at most four focused questions (degree/stage, weekly work or rest blocks, preferred plan style, and any quirks per Unit), and writes your answers into `user` memory.
+Triggered on a cold start when Unicorn detects your current-term Units and files a `term` brief. Your agent first answers what it can from what it already knows about you, lists the active Units it found, and asks at most four focused questions only for the gaps (degree/stage, weekly work or rest blocks, preferred plan style, and any quirks per Unit). Everything goes to the Memory page for you to keep or skip; nothing becomes memory without your yes.
 
 ### catch-up
 
@@ -60,7 +60,7 @@ Builds a dated 7-day checklist looking 14 days ahead so multi-day tasks due next
 
 ### decompose-assignment
 
-Scans unsubmitted assessments due within 21 days that have no plan yet (or one named assessment) and breaks each into 3 to 7 dated tasks sized to weight and your saved schedule rules. Existing plans stay untouched; if an assessment lacks a specification in unicorn or a live source, the brief reports that gap with zero invented tasks.
+Scans unsubmitted assessments due within 21 days that have no plan yet (or one named assessment) and breaks each into 3 to 7 dated tasks sized to weight and your saved schedule rules. Existing plans stay untouched; if an assessment lacks a specification in Unicorn or a live source, the brief reports that gap with zero invented tasks.
 
 ### exam-prep
 
@@ -76,10 +76,10 @@ Files up to 100 unlabelled items into `course/<CODE>/<assignment-slug>`, `course
 
 ## Schedule playbooks as routines
 
-Because unicorn runs no AI model and never starts your agent, scheduled runs live in your client's scheduler.
+Because Unicorn runs no AI model and never starts your agent, scheduled runs live in your client's scheduler.
 
 <Warning>
-  Claude Code cloud routines and Cowork scheduled tasks run in the cloud and reach unicorn through your account's `claude.ai` connector (`https://<your-host>/mcp`), not through a local machine token. Complete [Connect your agent](/unicorn/connect#claude-ai-claude-desktop-mobile-and-cowork) first.
+  Claude Code cloud routines and Cowork scheduled tasks run in the cloud and reach Unicorn through your account's `claude.ai` connector (`https://<your-host>/mcp`), not through a local machine token. Complete [Connect your agent](/unicorn/connect#claude-ai-claude-desktop-mobile-and-cowork) first.
 </Warning>
 
 | Playbook | One-line routine prompt |
@@ -91,16 +91,16 @@ Because unicorn runs no AI model and never starts your agent, scheduled runs liv
 
 <Tabs>
   <Tab title="Claude Code">
-    With the unicorn plugin installed, ask `"Set up my unicorn routines."` to run `unicorn-setup-routines`, or create a routine with `/schedule`:
+    With the Unicorn plugin installed, ask `"Set up my unicorn routines."` to run `unicorn-setup-routines`, or create a routine with `/schedule`:
 
     ```text
     /schedule every Monday at 7:30am, run the unicorn weekly-plan playbook
     ```
 
-    Enable the **unicorn** connector for the routine.
+    Enable the **Unicorn** connector for the routine.
   </Tab>
   <Tab title="Cowork">
-    Open **Schedule → New Task** (or type `/schedule`), paste one of the prompts above, pick a cadence, and enable the **unicorn** connector.
+    Open **Schedule → New Task** (or type `/schedule`), paste one of the prompts above, pick a cadence, and enable the **Unicorn** connector.
   </Tab>
   <Tab title="ChatGPT">
     Run playbooks on demand by asking ChatGPT to call `run_playbook`.

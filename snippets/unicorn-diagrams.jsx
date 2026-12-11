@@ -2,13 +2,13 @@
 // ink (near-black) = runs on your computer, blue = runs in your cloud.
 export const UD_CSS = `
 .ud {
-  --ud-paper: #f5f5f3;
+  --ud-paper: #f5f5f5;
   --ud-node: #ffffff;
-  --ud-ink: #1a1a1c;
+  --ud-ink: #0a0a0a;
   --ud-muted: #6b6b70;
   --ud-line: #cfcfd2;
-  --ud-rule: #e3e3e0;
-  --ud-wash: #ebebe8;
+  --ud-rule: #e5e5e5;
+  --ud-wash: #ececec;
   --ud-cloud: #2d4fd7;
   --ud-cloud-wash: #e8ecfb;
   --ud-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -24,19 +24,19 @@ export const UD_CSS = `
   -webkit-font-smoothing: antialiased;
 }
 .dark .ud {
-  --ud-paper: #161618;
-  --ud-node: #1f1f22;
-  --ud-ink: #ededea;
+  --ud-paper: #141414;
+  --ud-node: #1c1c1c;
+  --ud-ink: #ededed;
   --ud-muted: #97979c;
   --ud-line: #3b3b40;
   --ud-rule: #2a2a2e;
-  --ud-wash: #1f1f22;
+  --ud-wash: #1c1c1c;
   --ud-cloud: #8ea4ff;
   --ud-cloud-wash: #1c2136;
 }
 .ud *, .ud *::before, .ud *::after { box-sizing: border-box; }
 .ud code, .ud .ud-mono {
-  font-family: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Paper Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9em;
   background: none;
   padding: 0;
@@ -80,7 +80,7 @@ export const UD_CSS = `
 .ud-t { font-size: 12.5px; font-weight: 500; fill: var(--ud-ink); }
 .ud-t.is-off { fill: var(--ud-muted); font-weight: 400; }
 .ud-t-sub { font-size: 11.5px; fill: var(--ud-muted); }
-.ud-t-mono { font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 12px; }
+.ud-t-mono { font-family: "Paper Mono", ui-monospace, Menlo, monospace; font-size: 12px; }
 .ud-node { transition-property: stroke, fill; transition-duration: 200ms; }
 
 .ud-caption { margin-top: 14px; max-width: 66ch; }
@@ -213,7 +213,7 @@ export const UD_CSS = `
 .ud-step-body { padding: 4px 10px 12px 38px; background: var(--ud-node); border-radius: 0 0 10px 10px; box-shadow: 0 0 0 1px var(--ud-rule); clip-path: inset(0 -1px -1px -1px); }
 .ud-wire {
   margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; background: var(--ud-paper);
-  font-family: "Geist Mono", ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.6;
+  font-family: "Paper Mono", ui-monospace, Menlo, monospace; font-size: 12px; line-height: 1.6;
   white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ud-ink);
 }
 .ud-step-body p { font-size: 13.5px; color: var(--ud-muted); text-wrap: pretty; }
@@ -435,7 +435,7 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
     {
       id: "overview",
     label: "Overview",
-      text: "Live campus actions run on your computer. Memory runs in your cloud. Both sides run the same Operation catalog, and the reasoning stays in the AI you already use: unicorn runs no model of its own.",
+      text: "Live campus actions run on your computer. Memory runs in your cloud. Both sides run the same Operation catalog, and the reasoning stays in the AI you already use: Unicorn runs no model of its own.",
     },
     {
       id: "local",
@@ -452,12 +452,12 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
     {
       id: "widget",
     label: "Use an AI app",
-      text: "Every connected app opens with SOUL.md and your memory. Its cards can update your unicorn plan, but never write to Moodle, Ed Discussion, or OnTrack.",
+      text: "Every connected app opens with SOUL.md and your memory. Its cards can update your Unicorn plan, but never write to Moodle, Ed Discussion, or OnTrack.",
     },
     {
       id: "sync",
     label: "Hourly sync",
-      text: "Every hour unicorn reads all five sources read-only, records what changed, and prepares the 07:00 digest. No model is called.",
+      text: "Every hour Unicorn reads all five sources read-only, records what changed, and prepares the 07:00 digest. No model is called.",
     },
   ];
 
@@ -466,7 +466,7 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
     app: { kind: "client", x: 430, y: 40, label: "AI app", sub: "claude.ai, ChatGPT" },
     you: { kind: "client", x: 584, y: 40, label: "You", sub: "in a browser" },
     skill: { x: 80, y: 148, w: 88, label: "SKILL.md", mono: true, side: "local" },
-    cli: { x: 200, y: 148, w: 100, label: "unicorn CLI", side: "local" },
+    cli: { x: 200, y: 148, w: 100, label: "Unicorn CLI", side: "local" },
     mcp: { x: 430, y: 148, w: 64, label: "/mcp", mono: true, side: "cloud" },
     panel: { x: 584, y: 148, w: 76, label: "/panel", mono: true, side: "cloud" },
     files: { x: 80, y: 262, w: 80, label: "Your files", side: "local" },
@@ -510,21 +510,21 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
 
   const steps = {
     local: [
-      ["Terminal agent", "client", "Your AI"],
-      ["unicorn CLI", "local", "Your computer"],
+      ["Terminal agent", "client", "AI agent"],
+      ["Unicorn CLI", "local", "Your computer"],
       ["Operation catalog: source actions", "local", "Your computer"],
       ["Reads report.pdf from your files", "local", "Your computer"],
       ["Moodle", "campus", "Campus platform"],
     ],
     memory: [
-      ["Terminal agent", "client", "Your AI"],
-      ["unicorn CLI", "local", "Your computer"],
+      ["Terminal agent", "client", "AI agent"],
+      ["Unicorn CLI", "local", "Your computer"],
       ["/mcp", "cloud", "Your cloud"],
       ["Operation catalog: memory actions", "cloud", "Your cloud"],
       ["Memory kernel", "cloud", "Your cloud"],
     ],
     widget: [
-      ["AI app", "client", "Your AI"],
+      ["AI app", "client", "AI agent"],
       ["/mcp", "cloud", "Your cloud"],
       ["Operation catalog: memory actions", "cloud", "Your cloud"],
       ["Memory kernel", "cloud", "Your cloud"],
@@ -591,7 +591,7 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
     <div className="ud-groups">
       <div className="ud-group" data-side="local">
         <strong>Your computer</strong>
-        <span>unicorn CLI and SKILL.md run live source actions with your files and sign-in.</span>
+        <span>Unicorn CLI and SKILL.md run live source actions with your files and sign-in.</span>
       </div>
       <div className="ud-group" data-side="cloud">
         <strong>Your cloud</strong>
@@ -604,7 +604,7 @@ export const UnicornSystemFlow = ({ initialMode = "overview" }) => {
   );
 
   return UdFlow({
-    label: "unicorn system diagram",
+    label: "Unicorn system diagram",
     viewBox: "0 0 680 400",
     initialMode,
     modes,
@@ -653,7 +653,7 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
       id: "import",
       label: "Imports from another AI",
       trace: "Paste what ChatGPT already knows about you.",
-      text: "On day one, the assistant you already use answers eight questions or exports what it remembers. unicorn checks every line, holds back secrets and guesses, and you keep only what is true. (In review for the next release.)",
+      text: "On day one, the assistant you already use answers eight questions or exports what it remembers. Unicorn checks every line, holds back secrets and guesses, and you keep only what is true.",
     },
     {
       id: "veto",
@@ -663,7 +663,7 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
   ];
 
   const nodes = {
-    tell: { x: 95, y: 90, w: 140, label: "You tell your AI", sub: "memory, remember", side: "local" },
+    tell: { x: 95, y: 90, w: 140, label: "You tell your agent", sub: "memory, remember", side: "local" },
     imp: { x: 95, y: 180, w: 140, label: "Another AI's memory", sub: "one-time import", side: "local" },
     habits: { x: 95, y: 278, w: 140, label: "What you do", sub: "in the panel", side: "local" },
     gate: { x: 262, y: 170, w: 104, label: "Write gate", sub: "screen, dedupe", side: "cloud" },
@@ -703,36 +703,36 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
 
   const steps = {
     learn: [
-      ["You tell ChatGPT who you revise with", "client", "Your AI"],
-      ["The agent saves one note, with unit and importance", "client", "Your AI"],
-      ["The write gate screens it and lists look-alikes", "cloud", "unicorn"],
-      ["The next session, in any app, opens with it", "cloud", "unicorn"],
+      ["You tell ChatGPT who you revise with", "client", "AI agent"],
+      ["The agent saves one note, with unit and importance", "client", "AI agent"],
+      ["The write gate screens it and lists look-alikes", "cloud", "Unicorn"],
+      ["The next session, in any app, opens with it", "cloud", "Unicorn"],
     ],
     find: [
-      ["You ask in Chinese; the note is in English", "client", "Your AI"],
-      ["The agent searches with both phrasings", "client", "Your AI"],
-      ["Every note is scored: relevance, recency, importance", "cloud", "unicorn"],
+      ["You ask in Chinese; the note is in English", "client", "AI agent"],
+      ["The agent searches with both phrasings", "client", "AI agent"],
+      ["Every note is scored: relevance, recency, importance", "cloud", "Unicorn"],
     ],
     stale: [
       ["Moodle moves a deadline", "campus", "Campus platform"],
-      ["The hourly sync records the change", "cloud", "unicorn"],
-      ["Notes resting on that item show MAY BE STALE", "cloud", "unicorn"],
-      ["The agent checks it, or you press Still true", "client", "Your AI, or you"],
+      ["The hourly sync records the change", "cloud", "Unicorn"],
+      ["Notes resting on that item show MAY BE STALE", "cloud", "Unicorn"],
+      ["The agent checks it, or you press Still true", "client", "AI agent, or you"],
     ],
     habit: [
       ["You hide the same kind of deadline three times", "local", "You"],
-      ["unicorn suggests a habit", "cloud", "unicorn"],
+      ["Unicorn suggests a habit", "cloud", "Unicorn"],
       ["You keep it, and it becomes a note", "local", "You"],
     ],
     import: [
-      ["Your other AI answers eight questions", "client", "Your AI"],
-      ["unicorn checks every line and holds back secrets", "cloud", "unicorn"],
+      ["Your other AI answers eight questions", "client", "AI agent"],
+      ["Unicorn checks every line and holds back secrets", "cloud", "Unicorn"],
       ["You keep what is true", "local", "You"],
     ],
     veto: [
       ["You open an entry's history in the panel", "local", "You"],
-      ["Undo restores it as itself, or reverts the edit", "cloud", "unicorn"],
-      ["A line you undid is refused for 30 days", "cloud", "unicorn"],
+      ["Undo restores it as itself, or reverts the edit", "cloud", "Unicorn"],
+      ["A line you undid is refused for 30 days", "cloud", "Unicorn"],
     ],
   };
 
@@ -745,16 +745,16 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
       <text x={346} y={80} className="ud-t" style={{ fontWeight: 600, fill: "var(--ud-cloud)" }}>Memory</text>
       <text x={346} y={96} className="ud-t-sub">one fact per entry, with an id</text>
       <line x1={548} y1={366} x2={564} y2={366} style={{ stroke: "var(--ud-cloud)", strokeWidth: 1.5 }} />
-      <text x={570} y={370} className="ud-t-sub">unicorn</text>
+      <text x={570} y={370} className="ud-t-sub">Unicorn</text>
       <line x1={548} y1={386} x2={564} y2={386} style={{ stroke: "var(--ud-ink)", strokeWidth: 1.5 }} />
-      <text x={570} y={390} className="ud-t-sub">your AI, or you</text>
+      <text x={570} y={390} className="ud-t-sub">AI agent, or you</text>
     </g>
   );
 
   const narrowOverview = (
     <div className="ud-groups">
       <div className="ud-group" data-side="local">
-        <strong>Written by your AI, your other AI, or what you do</strong>
+        <strong>Written by your agent, your other AI, or what you do</strong>
         <span>Everything passes one write gate. Guesses wait for your yes.</span>
       </div>
       <div className="ud-group" data-side="cloud">
@@ -769,7 +769,7 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
   );
 
   return UdFlow({
-    label: "unicorn memory",
+    label: "Unicorn memory",
     viewBox: "0 0 680 410",
     initialMode,
     modes,
@@ -788,7 +788,7 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
     {
       id: "overview",
       label: "Overview",
-      text: "Five campus sources come in through one hourly sync that runs no AI model. unicorn keeps every item and every change, groups them into Units, and holds your memory. Your AI reads all of it through one door and does the thinking. You see and correct the same data in the panel.",
+      text: "Five campus sources come in through one hourly sync that runs no AI model. Unicorn keeps every item and every change, groups them into Units, and holds your memory. Your AI agent reads all of it through one door and does the thinking. You see and correct the same data in the panel.",
     },
     {
       id: "sync",
@@ -797,15 +797,15 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
     },
     {
       id: "ask",
-      label: "You ask your AI",
+      label: "You ask your agent",
       trace: "You, in Claude: what changed in my units this week?",
-      text: "Claude opens already briefed with your memory, calls one tool, and gets every change in order from the kernel. The answer is Claude's; the facts are unicorn's.",
+      text: "Claude opens already briefed with your memory, calls one tool, and gets every change in order from the kernel. The answer is Claude's; the facts are Unicorn's.",
     },
     {
       id: "write",
-      label: "Your AI writes back",
+      label: "Your agent writes back",
       trace: "Claude saves a plan and a note.",
-      text: "An agent can write only to unicorn's own state: memory, plans, briefs, and, through the settings tools, unicorn's settings. Nothing an agent does writes to Moodle, Ed Discussion or OnTrack.",
+      text: "An agent can write only to Unicorn's own state: memory, plans, notes, briefs, and, after you agree to its plan, Unicorn's settings. Nothing an agent does writes to Moodle, Ed Discussion or OnTrack.",
     },
     {
       id: "correct",
@@ -826,8 +826,8 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
     memory: { kind: "db", x: 374, y: 240, w: 132, label: "Memory", sub: "core + notes", side: "cloud" },
     mcp: { x: 520, y: 110, w: 84, label: "/mcp door", sub: "tools, memory", side: "cloud" },
     panel: { x: 520, y: 226, w: 84, label: "Panel", sub: "see, correct", side: "cloud" },
-    ai: { kind: "client", x: 632, y: 106, label: "Your AI", sub: "Claude, ChatGPT" },
-    you: { kind: "client", x: 632, y: 222, label: "You", sub: "in a browser" },
+    ai: { x: 642, y: 110, w: 104, label: "AI Agent", sub: "Claude, ChatGPT", side: "local" },
+    you: { x: 642, y: 226, w: 104, label: "You", sub: "in a browser", side: "local" },
   };
 
   const srcEdge = (id) => ({ id: `src_${id}`, side: "local", nodes: [id], plain: true, pts: [[116, srcY[id]], [140, srcY[id]], [140, 159]] });
@@ -858,39 +858,39 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
   const steps = {
     sync: [
       ["Moodle, Ed Discussion, OnTrack, Canvas, Gmail", "campus", "Read-only"],
-      ["Hourly sync, no model", "cloud", "unicorn"],
-      ["Items and every change, filed under Units", "cloud", "unicorn"],
-      ["The term in memory is refreshed", "cloud", "unicorn"],
+      ["Hourly sync, no model", "cloud", "Unicorn"],
+      ["Items and every change, filed under Units", "cloud", "Unicorn"],
+      ["The term in memory is refreshed", "cloud", "Unicorn"],
     ],
     ask: [
-      ["You ask Claude what changed", "client", "Your AI"],
-      ["Claude calls the /mcp door", "cloud", "unicorn"],
-      ["The kernel returns every change in order", "cloud", "unicorn"],
-      ["Claude writes the answer", "client", "Your AI"],
+      ["You ask Claude what changed", "client", "AI agent"],
+      ["Claude calls the /mcp door", "cloud", "Unicorn"],
+      ["The kernel returns every change in order", "cloud", "Unicorn"],
+      ["Claude writes the answer", "client", "AI agent"],
     ],
     write: [
-      ["Claude saves a plan and a note", "client", "Your AI"],
-      ["The door writes to unicorn's own state only", "cloud", "unicorn"],
+      ["Claude saves a plan and a note", "client", "AI agent"],
+      ["The door writes to Unicorn's own state only", "cloud", "Unicorn"],
     ],
     correct: [
       ["You hide a deadline or undo an edit", "local", "You"],
-      ["The panel, your AI and reminders all follow it", "cloud", "unicorn"],
+      ["The panel, your AI and reminders all follow it", "cloud", "Unicorn"],
     ],
   };
 
   const backdrop = ({ onSource }) => (
     <g>
       <text x={16} y={40} className="ud-t-sub" style={{ fontWeight: 500 }}>Campus</text>
-      <rect x={168} y={52} width={430} height={244} rx={14} style={{ fill: "var(--ud-cloud-wash)" }} />
+      <rect x={168} y={52} width={406} height={244} rx={14} style={{ fill: "var(--ud-cloud-wash)" }} />
       <text x={184} y={74} className="ud-t" style={{ fontWeight: 600, fill: "var(--ud-cloud)" }}>
-        unicorn
+        Unicorn
         <tspan className="ud-t-sub" dx={8} style={{ fontWeight: 400 }}>your Cloudflare, or a hosted server</tspan>
       </text>
-      <text x={612} y={40} className="ud-t-sub" style={{ fontWeight: 500 }}>Thinking</text>
+      <text x={642} y={40} textAnchor="middle" className="ud-t-sub" style={{ fontWeight: 500 }}>Thinking</text>
       <line x1={420} y1={330} x2={436} y2={330} style={{ stroke: "var(--ud-cloud)", strokeWidth: 1.5 }} />
-      <text x={442} y={334} className="ud-t-sub">unicorn</text>
+      <text x={442} y={334} className="ud-t-sub">Unicorn</text>
       <line x1={500} y1={330} x2={516} y2={330} style={{ stroke: "var(--ud-ink)", strokeWidth: 1.5 }} />
-      <text x={522} y={334} className="ud-t-sub">campus, your AI, you</text>
+      <text x={522} y={334} className="ud-t-sub">campus, AI agents, you</text>
     </g>
   );
 
@@ -901,19 +901,19 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
         <span>Moodle, Ed Discussion, OnTrack, Canvas and Gmail, read once an hour.</span>
       </div>
       <div className="ud-group" data-side="cloud">
-        <strong>unicorn</strong>
+        <strong>Unicorn</strong>
         <span>Items and every change, Units, and memory. No AI model inside.</span>
       </div>
       <div className="ud-group" data-side="local">
-        <strong>Your AI and you</strong>
-        <span>Your AI uses the /mcp door and does the thinking. You use the panel.</span>
+        <strong>Your AI agent and you</strong>
+        <span>Your agent uses the /mcp door and does the thinking. You use the panel.</span>
       </div>
     </div>
   );
 
   return UdFlow({
-    label: "unicorn in one picture",
-    viewBox: "0 0 680 350",
+    label: "Unicorn in one picture",
+    viewBox: "0 0 700 350",
     initialMode,
     modes,
     nodes,
@@ -1066,7 +1066,7 @@ export const UnicornCollaborationLoop = () => {
       title: "Interactive card",
       who: "ui://unicorn/plan-checklist",
       wire: "You tick a task\nsave_plan() checks for stale lines, then saves",
-      note: "Cards write only to unicorn, never to Moodle, Ed Discussion, OnTrack, Canvas, or Gmail.",
+      note: "Cards write only to Unicorn, never to Moodle, Ed Discussion, OnTrack, Canvas, or Gmail.",
     },
     {
       title: "You review",
