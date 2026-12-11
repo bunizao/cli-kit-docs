@@ -82,7 +82,7 @@ During each sync, unicorn reads three sets of data from Moodle through the share
 
 ## OnTrack
 
-OnTrack connects through your institution's OnTrack site address (`https://ontrack.example.edu`) paired with either local sign-in (`unicorn auth` for live CLI use) or unattended Okta + TOTP sign-in for cloud ingestion. When both Moodle and OnTrack use the same Okta identity on a Worker, one Okta session signs in to both apps inside the same step so TOTP codes never collide.
+OnTrack connects through your institution's OnTrack site address (`https://ontrack.example.edu`) paired with either local sign-in (`unicorn auth login ontrack` for live CLI use) or unattended Okta + TOTP sign-in for cloud ingestion. When both Moodle and OnTrack use the same Okta identity on a Worker, one Okta session signs in to both apps inside the same step so TOTP codes never collide.
 
 unicorn ingests active units, task states, due dates, and tutor feedback, joining OnTrack tasks with Moodle assessments and Ed threads under the same Unit code.
 

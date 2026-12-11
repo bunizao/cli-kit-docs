@@ -6,7 +6,7 @@ icon: rocket
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Deploy unicorn once to your free Cloudflare account to add continuous hourly memory, lossless change tracking, shared plans, bounded agent memory, and the Pearl & Ink `/panel`. If you prefer to hand setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup). To run one server for multiple students, see [Hosted mode](/unicorn/hosted).
+Deploy unicorn once to your free Cloudflare account to add continuous hourly memory, lossless change tracking, shared plans, agent memory, and the web `/panel`. If you prefer to hand setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup). To run one server for multiple students, see [Hosted mode](/unicorn/hosted).
 
 <UnicornTrustStages />
 
@@ -84,7 +84,7 @@ Open `https://<your-worker>.workers.dev/health` or run:
 curl https://<your-worker>.workers.dev/health
 ```
 
-A healthy deployment returns HTTP `200` with `"status": "ready"`, `"database": true`, and `"scheduler": "running"`. A failed database check returns HTTP `503` with `"status": "degraded"`.
+A healthy deployment returns HTTP `200` with `"status": "ready"`, `"database": true`, and `"scheduler": "running"`, plus the release it runs (`"version"`, `"memory"`, `"schema"`; see [Versions](/unicorn/upgrade#versions)). A failed database check returns HTTP `503` with `"status": "degraded"`.
 
 Open `https://<your-worker>.workers.dev/` in your browser. It lands on `/panel`, where you sign in with username `unicorn` and your admin token (or **Continue with email** once enabled).
 

@@ -199,9 +199,9 @@ If opt-in Worker-side Okta sign-in reports `credentials_rejected`, `passcode_rej
 
 If `memory` or `remember` refuses an entry, one of three guards triggered:
 
-- **Sticky Undo rejection:** You clicked **Undo** on that entry in `/panel/memory`. Open `/panel/memory` and undo the undo if you want agents to save that rule again.
+- **Undo rejection:** You undid that line in `/panel/memory` within the last 30 days. Undo the undo there if you want agents to save it again.
 - **Injection or hidden Unicode block:** Remove instruction-like phrasing or invisible bidirectional characters copied from untrusted forum posts.
-- **Store cap reached:** Call `get_memory`, merge duplicates or drop finished follow-ups (such as entries flagged older than 21 days), and retry.
+- **Limit reached:** Your profile or rules passed 1,400 characters, or notes passed 200 entries. Run the `consolidate` playbook, or merge duplicates and remove finished follow-ups, then retry.
 
 ### Custom tool or widget does not appear
 
