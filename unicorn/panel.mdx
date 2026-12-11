@@ -1,56 +1,55 @@
 ---
 title: "Web panel"
-description: "Inspect deadlines and changes, review every AI client call, check and undo memory, keep or reject habit suggestions, regroup unit items, and manage sources in your browser."
+description: "Browse deadlines, grades, notes, memory history, notifications, and the 30-day activity log in your browser."
 icon: panel-left
 ---
 
-Opening your Unicorn deployment in a browser lands on `/panel`. The panel is an inspection and correction surface: ink on white, with a side rail grouped into your week, your units and your agent. Color appears only for signals that need you, such as overdue or broken.
+Opening your Unicorn URL in a browser lands on `/panel`. Everything your AI assistants read and write is visible here, organized into Campus, Agents, and Setup.
 
-The panel never calls an AI model and never writes to your campus sources. Empty states that your agent should fill (such as a blank weekly plan or empty profile) offer an **Ask chip** that opens a prefilled prompt in Claude or ChatGPT or copies it to your clipboard.
+The panel runs no AI models and never writes to campus platforms. Where a section is empty (like a blank weekly plan or empty profile), an **Ask chip** opens a ready-made prompt in Claude or ChatGPT or copies it to your clipboard.
 
-## Pages in the panel
+## Campus
 
-### Campus
-
-| Path | What you can inspect or do |
+| Path | What you can do |
 | --- | --- |
-| `/panel` | Overview cards: Due soon, What changed, Units, From your agents, This week's plan, Grades, Agent activity, Your profile, Recent calls, Clock, Semester week, Calendar, Notes, Classes and Focus. Press **Customize** to drag, resize, hide or restore cards and set each card's options. |
-| `/panel/changes` | Every change event newest first, filtered by type and Unit, showing `before -> after` diffs for moved deadlines, grades, and status transitions. |
-| `/panel/due` | Deadlines: overdue items first, grouped by week (14, 30, or 60 days) per Unit, with an `.ics` calendar download. Mark an item done or hidden; your mark holds for your agents and reminders too. Every hidden item stays listed with who hid it (you or a habit) and the way back. |
-| `/panel/units` and `/panel/units/<code>` | One card per Unit. Each Unit page groups items by assignment bucket alongside deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket; your placement stays locked across future syncs and triage runs. |
-| `/panel/briefs` | Rendered Markdown briefs (unread and read, with read timestamps) and **Mark read / Mark unread** controls. |
-| `/panel/plans` | Weekly plans (with week navigation) and assignment plans. Tick or untick items in place; Unicorn verifies the line still matches what you saw before saving so concurrent agent edits never collide. |
-| `/panel/grades` | Your marks per Unit, with grade-scale bands. |
+| `/panel` | Overview dashboard with customizable cards: Due soon, What changed, Units, From your agents, This week's plan, Grades, Agent activity, Your profile, Recent calls, Clock, Semester week, Calendar, Notes, Classes, and Focus. Click **Customize** to drag, resize, hide, restore, or configure cards. |
+| `/panel/changes` | Chronological feed of every change event, filterable by type and Unit, showing `before -> after` diffs for deadlines, grades, and statuses. |
+| `/panel/due` | Deadlines with overdue work first, grouped by week (14, 30, or 60 days) per Unit, plus `.ics` calendar export. Mark an item done or hidden and that state carries over to agents and reminders. Hidden items stay listed with who hid them (you or a habit) and an undo button. |
+| `/panel/units` and `/panel/units/<code>` | One view per Unit grouping assessments, deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket. Manual placements stay locked across future syncs and triage runs. |
+| `/panel/briefs` | Rendered Markdown briefs (unread and read, with read timestamps) and **Mark read / Mark unread** buttons. |
+| `/panel/plans` | Weekly plans (with week switcher) and assignment plans. Tick checkboxes in place. Unicorn verifies the line still matches what you loaded before saving so concurrent agent edits never overwrite each other. |
+| `/panel/grades` | Marks and feedback per Unit with your configured grade-scale bands. |
 | `/panel/search` | Full-text search across active item titles and bodies. |
 
-### Agents
+## Agents
 
-| Path | What you can inspect or do |
+| Path | What you can do |
 | --- | --- |
-| `/panel/activity` | Filterable, paginated 30-day audit log recording every MCP tool call (client logo, tool name, arguments, duration, error) and every source sync. Credentials never enter the log, and long bodies record character counts only. |
-| `/panel/notes` | The [notebook](/unicorn/notebook) you share with your agents. Mark a note **For my agent** to leave a message; the agent's reply shows under it. |
-| `/panel/memory` | Memory by topic: your own instructions first, then you, rules, each unit, teaching staff and notes. Each entry shows its unit, importance, expiry, author and use count. Paste what another AI knows about you to import it after review. Edit an entry, open its **History**, and undo any change; a line you undo stays refused for 30 days. Entries marked MAY BE STALE have a **Still true** button. A search box ranks entries the way agents do. Habit suggestions wait here for **Keep** or **Not true**. |
-| `/panel/playbooks` | Description of each built-in playbook, Ask chips to trigger it, suggested schedule, and last generated brief. |
+| `/panel/activity` | Filterable, paginated 30-day log of every MCP tool call (client logo, tool name, arguments, duration, errors) and every hourly sync. Credentials are never logged, and long bodies store character counts only. |
+| `/panel/notes` | Shared [notebook](/unicorn/notebook) between you and your agents. Mark any note **For my agent** to leave a message and read replies underneath. |
+| `/panel/memory` | [Memory](/unicorn/memory) organized by topic: Instructions, You, Rules, each Unit, Teaching staff, and Notes. Inspect entry metadata, search with the same ranking agents use, import memory from another AI, approve or reject habit suggestions, confirm stale entries with **Still true**, or open **History** to undo any change (blocking agents from re-adding that line for 30 days). |
+| `/panel/playbooks` | All nine built-in playbooks with Ask chips, suggested schedules, and the last brief each produced. |
 
-### Setup
+## Setup
 
-| Path | What you can inspect or do |
+| Path | What you can do |
 | --- | --- |
-| `/panel/settings` | Add sources from the catalog (Ed Discussion, Moodle with conditional Okta sign-in, OnTrack, Canvas, Gmail, custom manifests), test connections with per-card status dots, set timezone, grade scale, and retention window. |
-| `/panel/connect` | Step-by-step connect guides with client logos (Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini, Copilot, VS Code, Windsurf, Zed, Cline, Perplexity, Raycast), token copy controls, and connected-app revocation. Self-deployed Workers also show the admin MCP command. |
-| `/panel/deployment` or `/panel/account` | On a self-deployed Worker, **Deployment** shows database and scheduler health (with a **Start** button), secret status flags, Cloudflare Access email sign-in setup, and upgrade/export commands. On a hosted server, **Account** offers sign-out, personal access token rotation, operator custody notice, export, and account deletion. |
-| `/panel/export` | Download memory, plans, read and unread briefs, and recent activity as one JSON file. |
+| `/panel/settings` | Add sources from the catalog (Ed Discussion, Moodle with conditional Okta sign-in, Canvas, Gmail, and custom manifests), test connections, and configure timezone, semester dates, timetable link, grade scale, and retention window. |
+| `/panel/notifications` | Configure five notification channels (Browser Web Push, ntfy, Telegram, Discord, Email), quiet hours, deadline reminder thresholds, and the **Notes from your agent** alert toggle. |
+| `/panel/connect` | Copy-ready setup snippets for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini, Copilot, VS Code, Windsurf, Zed, Cline, Perplexity, and Raycast, plus wake-up targets and connected-app revocation. Self-deployed Workers also show the admin MCP command. |
+| `/panel/deployment` or `/panel/account` | On self-deployed Workers, **Deployment** shows database and scheduler status (with a **Start** button), secret flags, Cloudflare Access email sign-in setup, and upgrade commands. On hosted servers, **Account** handles sign-out, personal access token rotation, custody notice, export, and account deletion. |
+| `/panel/export` | Export memory, plans, read and unread briefs, and recent activity as one JSON file. |
 
-## Signing in to the panel
+## Signing in
 
-- **Self-deployed Cloudflare Worker:** Sign in with your admin token, or enable **Continue with email** under `/panel/deployment` to receive free one-time email codes via Cloudflare Access. Both paths issue the same browser session cookie, and email sign-in covers `/login/access` alone so `/mcp` stays unaffected.
-- **Hosted server:** Sign in with your account email and password.
+- **Self-deployed Cloudflare Worker:** Sign in with username `unicorn` and your admin token, or enable **Continue with email** in `/panel/deployment` for free one-time email codes via Cloudflare Access. Both paths issue the same browser session cookie, and email sign-in covers `/login/access` only without affecting `/mcp`.
+- **Hosted server:** Sign in with your email and password.
 
 <Columns cols={2}>
   <Card title="Memory" icon="brain" href="/unicorn/memory">
-    Learn how memory entries, staleness flags, suggestions and undo work.
+    How memory entries, staleness flags, habit suggestions, and sticky undo work.
   </Card>
   <Card title="Hosted mode" icon="server" href="/unicorn/hosted">
-    Compare self-deployed Cloudflare Workers with a hosted multi-tenant server.
+    Compare self-deployed Cloudflare Workers with running a hosted server.
   </Card>
 </Columns>

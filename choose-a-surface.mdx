@@ -1,43 +1,41 @@
 ---
 title: Choose a surface
-description: Match the local CLI, generated agent skill, remote MCP Door, and web panel to where you work.
+description: Pick between the local CLIs, remote MCP, and the web panel based on where you are working.
 icon: split
 ---
 
 import { UnicornSystemFlow } from "/snippets/unicorn-diagrams.jsx";
 
-The same campus actions and memory stores project onto four surfaces. Pick the one that matches where you or your agent sits.
+Use the surface that matches where you are working right now. You can mix them freely on the same courses.
 
-## By situation
-
-| Situation | Use | Why |
+| Where you are working | What to use | Why |
 | --- | --- | --- |
-| Working in a terminal or shell script | `unicorn` CLI (or standalone `moodle`, `edstem`, `ontrack`) | Aligned tables on TTY, compact JSON on pipes, zero cloud hop, local `submit` and `download`. |
-| Using a terminal coding agent (Claude Code, Codex, Cursor) | `unicorn` CLI + generated `SKILL.md` (plus `/mcp` for cloud memory) | Shell execution works with local files and avoids fragile bearer-token setups for live actions. |
-| Using a web, desktop, or mobile AI app (Claude, ChatGPT, Cowork) | Remote MCP Door (`/mcp`) | OAuth sign-in once; every session opens briefed with `SOUL.md`, bounded memory, seven playbooks, and six interactive cards. |
-| Auditing agents, editing memory, or regrouping items yourself | Web panel (`/panel`) | 30-day activity log, memory history with undo, `.ics` deadline export, and bucket regrouping. |
+| Terminal or shell script | `moodle`, `edstem`, or `ontrack` | Prints tables in a terminal and JSON when piped. Runs straight from your computer for fast reads, downloads, and submissions. |
+| Coding agent (Claude Code, Codex, Cursor) | Standalone CLIs plus Unicorn `/mcp` | Shell commands handle live reads and local files, while Unicorn `/mcp` supplies change history, shared notes, and memory across sessions. |
+| Web, desktop, or mobile AI (Claude, ChatGPT, Cowork) | Unicorn `/mcp` | Sign in once over OAuth. Every chat starts with your profile, current courses, and relevant notes, and supported clients render interactive cards. |
+| Checking or editing things yourself | Web panel (`/panel`) | Review deadlines, grades, notes, memory history, and the 30-day activity log, or export a `.ics` calendar feed. |
 
 <UnicornSystemFlow initialMode="widget" />
 
-## Explicit limits
+## What stays local vs. cloud
 
 <Warning>
-  Cloud surfaces (Unicorn's `/mcp`, widgets, `/panel`, and remote Moodle MCP) stay read-only toward campus platforms. Uploading assignment files (`submit`) and downloading files (`download`) run on your local machine through `unicorn` or `moodle mcp serve` so files never cross a cloud server.
+  Cloud surfaces (Unicorn `/mcp`, cards, `/panel`, and remote Moodle MCP) never write to campus platforms. Assignment uploads (`submit`) and local file downloads (`download`) run on your computer through `moodle`, `edstem`, `ontrack`, or `moodle mcp serve` so your files never pass through a cloud server.
 </Warning>
 
 <Warning>
-  Standalone Ed Discussion posting tools (`create_thread` and `reply_thread`) stay disabled by default on Ed MCP surfaces unless opted in with `EDSTEM_ALLOW_POSTING=1` (stdio), `MCP_ALLOW_POSTING=1` (Worker), or OAuth posting scope (hosted).
+  Ed Discussion posting tools (`create_thread` and `reply_thread`) are disabled by default on Ed MCP servers. Turn them on only if you want them via `EDSTEM_ALLOW_POSTING=1` (stdio), `MCP_ALLOW_POSTING=1` (Worker), or the OAuth posting scope (hosted).
 </Warning>
 
 <Warning>
-  In the current standalone release, `ontrack` ships as a local CLI without a standalone MCP server. Run `ontrack` (or `unicorn ontrack ...`) on your machine from your terminal or coding agent, and add OnTrack to Unicorn's cloud memory layer for hourly change tracking.
+  `ontrack` runs as a local CLI only today. It has no standalone MCP server and is not synced by Unicorn's cloud memory yet.
 </Warning>
 
 <Columns cols={2}>
-  <Card title="How Unicorn works" icon="layers" href="/unicorn/architecture">
-    Full architecture diagrams for execution locality, memory, and deployment.
+  <Card title="Architecture" icon="layers" href="/unicorn/architecture">
+    How local execution, cloud sync, memory, and trust boundaries work.
   </Card>
-  <Card title="MCP servers" icon="plug" href="/mcp/index">
-    Exact endpoints and client setup guides for Claude, ChatGPT, and IDEs.
+  <Card title="Connect an AI app" icon="plug" href="/mcp/index">
+    Setup steps for Claude, ChatGPT, Claude Code, Codex, and editors.
   </Card>
 </Columns>

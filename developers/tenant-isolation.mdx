@@ -1,0 +1,100 @@
+---
+title: "One codebase from Cloudflare Workers to multi-tenant SQLite"
+description: "Why we skipped rewriting a second backend for hosted mode, how per-tenant SQLite files beat shared tables, and how we hardened our 24-hour public live demo."
+icon: server
+---
+
+Unicorn started as a single-user Cloudflare Worker on D1 and KV. That fits students who want their own free Cloudflare account with nobody else holding their tokens.
+
+Two new requirements then arrived together: a multi-tenant Node.js server for classes and friends who do not want to touch Cloudflare, and a public live demo (`try-unicorn.tuuhub.com`) anyone can click into from the landing page.
+
+The standard industry playbook was to build a second backend in Express or Fastify backed by Postgres with a `tenant_id` column on every table. That meant maintaining two query layers, two migration paths, and two sets of auth bugs. We pushed back on that split and found a much simpler architecture.
+
+## Pivot 1: Wrap Node 22 `node:sqlite` as a `D1Database` (`server/sqlite-d1.ts`)
+
+Cloudflare D1 is SQLite behind a small binding API: `prepare().bind().first()`, `.all()`, `.run()`, `.raw()`, transactional `batch()`, `exec()`, and `meta.changes` / `meta.last_row_id`.
+
+Node.js `22.19` ships `node:sqlite` (`DatabaseSync`) built in with FTS5 compiled in and no native C++ compilation step inside Docker.
+
+`server/sqlite-d1.ts` wraps `DatabaseSync` behind the exact `D1Database` interface:
+
+- Caches up to `256` prepared statements per database handle.
+- Runs `batch()` inside an explicit `BEGIN` / `COMMIT` / `ROLLBACK` transaction matching D1's atomic batch contract.
+- Bumps Unicorn's read-cache epochs (`bumpActivityEpoch` and `bumpAllEpochs`) on `INSERT`, `UPDATE`, `DELETE`, and `REPLACE`.
+
+That single 480-line adapter lets the unchanged Worker handlers, panel routes, MCP tools, and SQL migrations (`migrations/0001..0024`) run in three places at once: Cloudflare Workers + D1, hosted Node.js + SQLite files, and the Vitest suite on in-memory SQLite.
+
+## Pivot 2: One SQLite file per student beats `WHERE tenant_id = ?` (`server/tenants.ts`)
+
+Shared multi-tenant SQL tables work until someone forgets one `WHERE tenant_id = ?` predicate, or until your app runs FTS5 virtual tables and user-defined SQL queries.
+
+In hosted mode, every student gets their own SQLite file:
+
+```text
+UNICORN_DATA_DIR/
+  ├── control.sqlite              # accounts, sessions, OAuth clients and grants
+  └── tenants/
+        ├── t9f1c2a0b4e8d1a2c3b4.sqlite   # student A (items, changes, memory, notes, plans, creds)
+        └── t3a7e1f90c2b4d6e8f01.sqlite   # student B
+```
+
+A tenant's Worker `Env` receives a `D1Database` bound only to that file. Tenant IDs must match `/^t[0-9a-f]{20}$/` before any path join, preventing path traversal. Even if an attacker bypassed every SQL guard inside their own database, no other student's rows exist in that file.
+
+Stored source credentials inside each file encrypt under a per-student key derived from `UNICORN_SECRET`. Deleting an account removes its `.sqlite`, `-wal`, and `-shm` files along with its `control.sqlite` sessions and OAuth grants.
+
+### Solving the open-handle tradeoff with ref-counted LRU eviction
+
+Per-tenant files create their own operational problem. Opening a file and checking migrations on every request adds latency, yet keeping every file open forever exhausts file descriptors and memory on a small VM. Deleting a tenant file while another request is mid-query crashes SQLite.
+
+`TenantManager` caps open handles at `UNICORN_MAX_OPEN_TENANTS` (default `64`, or `32` in demo mode) and tracks `inUse`, `pendingClose`, and `pendingDestroy` per entry:
+
+- Every request increments `inUse` on entry and decrements it in `finally`.
+- LRU eviction skips active entries (`inUse > 0`) and closes only idle handles.
+- Before closing a retained tenant handle, `closeEntry` runs `PRAGMA wal_checkpoint(TRUNCATE)` so idle WAL files shrink back to 0 bytes on disk.
+- If an account is deleted or a demo copy expires mid-request, `pendingDestroy` defers closing and unlinking until `inUse` hits zero.
+
+## Pivot 3: From one shared demo to hardened per-visitor copies (`server/demo.ts`)
+
+Our first public demo ran as a single shared Cloudflare Worker that reseeded once a day. It broke in public on day one: one visitor deleted notes or edited memory and the next visitor landed on a mangled workspace.
+
+Switching to per-visitor 24-hour SQLite copies on the hosted Node server (`UNICORN_DEMO=1`) fixed the visitor experience and created a new threat model: strangers and bots can now spawn databases and write into SQLite on our VM.
+
+Four layers of hardening keep `try-unicorn.tuuhub.com` stable on one small host.
+
+### Per-copy SQLite disk quotas and disabled mmap
+
+Regular hosted tenants allocate a 16 MB SQLite page cache and 64 MB `mmap_size`. Short-lived ~0.6 MB demo copies run with `DEMO_TENANT_PRAGMAS`:
+
+```sql
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA temp_store = MEMORY;
+PRAGMA cache_size = -2000;      -- ~2 MB cache instead of 16 MB
+PRAGMA mmap_size = 0;           -- bounds RSS and avoids stale mappings on unlink
+PRAGMA max_page_count = 4096;   -- ~16 MiB hard disk ceiling per copy (4 KiB pages)
+PRAGMA busy_timeout = 5000;
+```
+
+`max_page_count = 4096` enforces a hard ~16 MiB disk limit inside SQLite itself. Even a scripted loop saving 20,000-character notes or plans hits SQLite's page cap instead of filling the VM disk. Setting `mmap_size = 0` keeps RSS predictable and avoids holding open memory maps when expired copies are unlinked.
+
+### Blocked outbound network
+
+When `UNICORN_DEMO=1`, outbound `fetch` from tenant handlers is blocked. Nobody can turn a demo copy into an SSRF scanner, webhook relay, or open proxy.
+
+### Sliding-window rate limits and constant-time token checks
+
+`DemoInstances` tracks sliding windows in memory and prunes expired buckets during periodic reaping:
+
+| Limit | Default | Purpose |
+| --- | --- | --- |
+| New demo copies per IP | `12 / hour` | Stops copy-flooding from one IP |
+| Concurrent demo copies | `500` total | Caps total disk footprint (evicts oldest copy when full) |
+| Dynamic OAuth client registrations | `20 / IP / hour`, `2,000` max | Bounds DCR storage (client TTL matches copy lifetime) |
+| `/mcp` tool calls per copy | `60 / minute` | Caps runaway agent loops |
+| Panel `POST` writes per copy | `120 / minute` | Caps form spam |
+
+The demo token check uses constant-time HMAC comparison (`timingSafeEqual`) keyed by a random per-process 32-byte key.
+
+### Automatic reaping and orphan sweep
+
+A periodic reaper deletes demo accounts past their 24-hour TTL (files, sessions, and OAuth grants). Alongside account reaping, an orphan sweeper scans `tenants/` for `.sqlite`, `-wal`, or `-shm` files missing from `control.sqlite` and removes any older than a 5-minute grace window (`orphanGraceMs`), so an interrupted seed or process crash never leaks disk space over time.

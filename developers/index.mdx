@@ -1,18 +1,40 @@
 ---
 title: Developers
-description: Build against these CLIs — JSON shapes, exit codes, MCP internals, tool catalogs and agent skills.
+description: Engineering notes behind Unicorn plus JSON shapes, exit codes, MCP internals, tool catalogs, and agent skills for the campus CLIs.
 icon: code
 ---
 
-This tab is for script authors, agent or integration builders, and contributors — anyone writing code against `moodle`, `edstem` or `ontrack` instead of typing commands at a keyboard. If you're a student or tutor looking to install a CLI, sign in, or connect an AI app, start at the [home page](/index) instead.
+This tab is for contributors, integration builders, and curious engineers who want to understand how Unicorn and its companion CLIs work under the hood, or build scripts on top of `moodle`, `edstem`, and `ontrack`. If you want to deploy Unicorn or connect an AI app, start at the [home page](/index).
+
+## Inside Unicorn
+
+Engineering deep-dives into the design tradeoffs, auth techniques, controlled experiments, and isolation boundaries inside the open-source repositories.
+
+<CardGroup cols={2}>
+  <Card title="Design philosophy" icon="compass" href="/developers/design-philosophy">
+    Why Unicorn runs no AI models internally, keeps campus writes local, and models five platforms with five small primitives.
+  </Card>
+  <Card title="Persistent campus auth" icon="key-round" href="/developers/persistent-auth">
+    Moodle mobile tokens, pure-HTTP Okta IDX, OnTrack refresh-cookie revocation, and remote live-view browsers.
+  </Card>
+  <Card title="Memory without vectors" icon="brain" href="/developers/memory-without-vectors">
+    What a 187-note benchmark and 644 real MCP eval sessions revealed about reads, writes, and startup instructions.
+  </Card>
+  <Card title="Safe agent writes and SQL" icon="shield" href="/developers/safe-agent-writes">
+    Stateless plan-hash settings confirmations and a hand-rolled SQL tokenizer guard over five read-only views.
+  </Card>
+  <Card title="One codebase, two runtimes" icon="server" href="/developers/tenant-isolation">
+    Running unchanged Worker handlers on Node 22 SQLite with per-tenant files and a hardened 24-hour public demo.
+  </Card>
+</CardGroup>
 
 ## Shared behaviour
 
-All three CLIs share one command model, output format, exit code scheme and mutation-confirmation rule. Learn it once here.
+All three standalone CLIs share one command model, output format, exit code scheme, and mutation-confirmation rule.
 
 <CardGroup cols={3}>
   <Card title="Command model" icon="terminal" href="/concepts/command-model">
-    How every command is structured, across all three CLIs.
+    How every command is structured across all three CLIs.
   </Card>
   <Card title="Output formats" icon="brackets-curly" href="/concepts/output-formats">
     How each CLI picks between a table and JSON, and how to force one.
@@ -24,10 +46,10 @@ All three CLIs share one command model, output format, exit code scheme and muta
     What counts as a write, and how confirmation works without a terminal attached.
   </Card>
   <Card title="Configuration" icon="sliders-horizontal" href="/concepts/configuration">
-    Env vars, config files and precedence, across all three CLIs.
+    Env vars, config files, and precedence across all three CLIs.
   </Card>
   <Card title="Humans and agents" icon="users" href="/concepts/humans-and-agents">
-    How each CLI detects who's driving it, and what changes because of that.
+    How each CLI detects who is driving it, and what changes because of that.
   </Card>
 </CardGroup>
 
@@ -35,13 +57,13 @@ All three CLIs share one command model, output format, exit code scheme and muta
 
 <CardGroup cols={3}>
   <Card title="Moodle CLI" icon="graduation-cap" href="/developers/moodle">
-    JSON shapes, exit codes and env vars for `moodle`.
+    JSON shapes, exit codes, and env vars for `moodle`.
   </Card>
   <Card title="Ed Discussion CLI" icon="message-square" href="/developers/edstem">
-    JSON shapes, exit codes and env vars for `edstem`.
+    JSON shapes, exit codes, and env vars for `edstem`.
   </Card>
   <Card title="OnTrack CLI" icon="list-checks" href="/developers/ontrack">
-    JSON shapes, exit codes and env vars for `ontrack`.
+    JSON shapes, exit codes, and env vars for `ontrack`.
   </Card>
 </CardGroup>
 
@@ -60,7 +82,7 @@ All three CLIs share one command model, output format, exit code scheme and muta
 
 <CardGroup cols={2}>
   <Card title="How MCP works" icon="workflow" href="/mcp/how-it-works">
-    What runs where, across every Moodle and Ed Discussion surface, and the result shapes tools return.
+    What runs where across every Moodle and Ed Discussion surface, and the result shapes tools return.
   </Card>
   <Card title="Security" icon="shield" href="/mcp/security">
     Where credentials live, what gates a write, and how to revoke or rotate access.

@@ -1,16 +1,14 @@
 ---
 title: "Manifest format"
-description: "Declarative JSON manifest format for adding an HTTPS JSON API, RSS or Atom feed, or remote MCP tool as a read-only Unicorn source."
+description: "JSON schema for adding an HTTPS JSON API, RSS/Atom feed, or remote MCP tool as a read-only Unicorn source."
 icon: file-json
 ---
 
-A manifest is a single JSON document that defines an additional read-only source for Unicorn. Your agent generates it from a sample response, saves it with `put_plugin_manifest` on the admin connection, and lists installed manifests with `list_plugin_manifests`. See [Sources](/unicorn/sources#feeds-and-manifests) for when to add a manifest.
+A manifest is a declarative JSON document that adds a read-only source to Unicorn's hourly sync. Install or update one via `put_plugin_manifest` on `/mcp/admin`, and inspect installed manifests with `list_plugin_manifests`. See [Feeds and manifests](/unicorn/sources#feeds-and-manifests) for setup context.
 
-`put_plugin_manifest` accepts an optional `enabled` tool parameter that defaults to `true`. `enabled` is not a field inside the manifest JSON. A manifest never runs code or evaluates expressions. Every mapped value comes from a fixed literal or a dot path into a record (or parent record when using `fanOut`), so you can inspect any manifest and know what it does.
+Pass `enabled` (default `true`) as a parameter to `put_plugin_manifest`, not inside the JSON body. Manifests never run arbitrary code or expressions. Every output field comes from a literal value or a dot path into the response record (or parent record with `fanOut`).
 
-## Top-level schema and source types
-
-Start from a complete, valid manifest such as this RSS/Atom example:
+## Top-level structure
 
 ```json
 {
@@ -30,24 +28,24 @@ Start from a complete, valid manifest such as this RSS/Atom example:
 }
 ```
 
-Every manifest requires these four top-level fields:
+Four fields are always required:
 
-| Field | Requirement |
+| Field | Rule |
 | --- | --- |
-| `version` | Always `1`. |
-| `id` | `2` to `63` characters of lowercase letters, digits, and hyphens, starting with a letter or digit. Becomes the source name on every item ingested from this manifest. |
-| `name` | Display name, `1` to `100` characters. |
-| `mapping` | Maps each record to a Unicorn item. See [Mapping](#mapping). |
+| `version` | Must be `1`. |
+| `id` | `2` to `63` lowercase letters, digits, and hyphens, starting with a letter or digit. Used as the item `source`. |
+| `name` | Display name (`1` to `100` characters). |
+| `mapping` | Maps each fetched record to a Unicorn item. See [Mapping](#mapping). |
 
-In addition to those four fields, every manifest uses one of two exclusive source forms.
+In addition, every manifest chooses one of two mutually exclusive source forms.
 
-### HTTPS JSON API or RSS/Atom feed
+### HTTP JSON or RSS/Atom feed
 
-Set `format` to `"json"` or `"rss"`, and set `url` to an `https://` address. Setting `format` to `"rss"` parses both RSS 2.0 and Atom feeds. Optional fields for this form are `itemsPath`, `auth`, `pagination` (`"json"` only), and `fanOut` (`"json"` only).
+Set `format` to `"json"` or `"rss"` and `url` to an `https://` endpoint. `"rss"` parses both RSS 2.0 and Atom feeds. Optional fields: `itemsPath`, `auth`, plus `pagination` and `fanOut` (`"json"` only).
 
 ### Remote MCP tool
 
-Set `transport` to call a remote MCP tool once per sync:
+Set `transport` to invoke one remote MCP tool per sync:
 
 ```json
 {
@@ -61,46 +59,40 @@ Set `transport` to call a remote MCP tool once per sync:
 }
 ```
 
-`arguments` and `auth` inside `transport` are optional. Unicorn reads the tool's structured payload when present, or parses its first text block as JSON. Optional top-level field: `itemsPath`. `pagination` and `fanOut` are rejected on remote MCP manifests.
+`arguments` and `auth` are optional. Unicorn reads structured output when present, or parses the first text block as JSON. Optional top-level field: `itemsPath`. `pagination` and `fanOut` are not allowed on remote MCP manifests.
 
 ### Selecting records with `itemsPath`
 
-`itemsPath` is an optional dot-separated path to the array of records inside a JSON or remote MCP response, such as `"data.issues"` or `"threads"`. Numeric segments index into arrays, such as `"messages.0"`. Omit `itemsPath` when the response body is already an array, or when `format` is `"rss"` (which produces a list of normalized feed entries on its own). If `itemsPath` does not resolve to an array, the sync fails with an error.
+Optional dot-separated path to the array of records in a JSON or MCP response (such as `"data.issues"` or `"messages.0"`). Omit when the body is already an array or when `format` is `"rss"`. If `itemsPath` does not resolve to an array, the sync fails.
 
 ## Secrets and authentication
 
-A manifest that requires a key or token reads it only from a Cloudflare Worker secret whose name starts with `PLUGIN_SECRET_`, followed by `1` to `64` uppercase letters, digits, or underscores. Provision the secret before saving the manifest:
+Authenticated manifests can only reference Worker secrets whose names start with `PLUGIN_SECRET_` followed by `1` to `64` uppercase letters, digits, or underscores. Provision the secret first:
 
 ```bash
 npx wrangler secret put PLUGIN_SECRET_UNIT_NEWS
 ```
 
-Reference that secret name in `auth.binding`. A manifest cannot access any other Worker secret, and the secret value never appears in the manifest itself.
+Reference the secret name in `auth.binding`. Secret values never live inside the manifest, and no other Worker secret is reachable.
 
-### HTTP `auth` options
-
-For an HTTPS JSON or RSS/Atom source, set top-level `auth` to one of these objects:
+### HTTP `auth`
 
 | `auth` object | Behavior |
 | --- | --- |
-| `{ "type": "bearer", "binding": "PLUGIN_SECRET_X" }` | Sends `Authorization: Bearer <secret>`. |
-| `{ "type": "header", "name": "X-Api-Key", "binding": "PLUGIN_SECRET_X" }` | Sends the secret in the named HTTP header. |
-| `{ "type": "query", "name": "key", "binding": "PLUGIN_SECRET_X" }` | Appends the secret as the named URL query parameter. |
+| `{ "type": "bearer", "binding": "PLUGIN_SECRET_X" }` | Sends `Authorization: Bearer <secret>` |
+| `{ "type": "header", "name": "X-Api-Key", "binding": "PLUGIN_SECRET_X" }` | Sends `<secret>` in the named header |
+| `{ "type": "query", "name": "key", "binding": "PLUGIN_SECRET_X" }` | Appends `<secret>` as the named query param |
 
-Network-level errors strip the request URL so query-parameter secrets do not leak into logs.
+Network errors strip the request URL so query-param secrets never leak into logs.
 
-### Remote MCP `transport.auth` options
-
-For a remote MCP source, place `auth` inside `transport`:
+### Remote MCP `transport.auth`
 
 | `transport.auth` object | Behavior |
 | --- | --- |
-| `{ "type": "bearer", "binding": "PLUGIN_SECRET_X" }` | Sends `Authorization: Bearer <secret>`. |
-| `{ "type": "oauth", "provider": "google" }` | Uses Unicorn's managed Google OAuth sign-in (used by the built-in Gmail preset, with no other OAuth provider supported). |
+| `{ "type": "bearer", "binding": "PLUGIN_SECRET_X" }` | Sends `Authorization: Bearer <secret>` |
+| `{ "type": "oauth", "provider": "google" }` | Uses Unicorn's managed Google OAuth flow (built-in Gmail preset only) |
 
 ## Mapping
-
-`mapping` turns each source record into a Unicorn item:
 
 ```json
 {
@@ -115,20 +107,18 @@ For a remote MCP source, place `auth` inside `transport`:
 }
 ```
 
-Every mapped field is either `{ "path": "<dot.path>" }` (reading nested keys or numeric array indices such as `"messages.0.subject"`) or `{ "value": <json> }` (a literal JSON value).
+Each field takes either `{ "path": "<dot.path>" }` (supporting nested keys and numeric array indices like `"messages.0.subject"`) or `{ "value": <json> }` (a literal value).
 
-### Required and optional mapping fields
+- **Required:** `id`, `kind`, `title`, `timestamp`. Each must resolve to a non-empty value (numbers and booleans coerce to strings). An empty required field fails the sync.
+- **Optional:** `url`, `body`, `facets`. Put deadlines, states, authors, relations, or scores inside `facets`.
 
-- Required: `id`, `kind`, `title`, and `timestamp`. Each must resolve to a non-empty value, and numbers and booleans are converted to strings. An empty required field fails the sync.
-- Optional: `url`, `body`, and `facets`. No other top-level mapping fields exist. Put additional structured data such as deadlines, states, authors, relations, or numeric scores in `facets`.
+### Normalized RSS and Atom paths
 
-### Normalized RSS and Atom fields
-
-When `format` is `"rss"`, Unicorn normalizes every RSS 2.0 item or Atom entry before applying `mapping`, exposing these paths:
+For `format: "rss"`, Unicorn normalizes each RSS 2.0 or Atom entry before mapping:
 
 | Path | Value |
 | --- | --- |
-| `guid` | Entry ID, or link fallback |
+| `guid` | Entry ID (falls back to link) |
 | `title` | Entry title |
 | `link` | Entry URL |
 | `publishedAt` | ISO timestamp |
@@ -138,9 +128,9 @@ When `format` is `"rss"`, Unicorn normalizes every RSS 2.0 item or Atom entry be
 
 ### Facets
 
-The optional `facets` array inside `mapping` supports static facets and the derived `course-mention` facet.
+`mapping.facets` supports static facets and derived `course-mention` facets.
 
-Static facets attach structured fields and capabilities so Unicorn can index deadlines, statuses, relations, authors, or numeric scores:
+Static facets bind structured fields onto Unicorn's five primitives (`"temporal"`, `"state"`, `"relation"`, `"actor"`, `"scalar"`):
 
 ```json
 {
@@ -156,9 +146,7 @@ Static facets attach structured fields and capabilities so Unicorn can index dea
 }
 ```
 
-Each capability specifies `name`, `field` (matching a key in `fields`), and `primitive` (one of `"temporal"`, `"state"`, `"relation"`, `"actor"`, or `"scalar"`).
-
-The derived `course-mention` facet scans mapped item text for uppercase course codes mentioned in the chosen fields and attaches them on ingest, omitting the facet when no codes appear:
+Derived `course-mention` scans mapped item text for uppercase course codes and omits the facet if none are found:
 
 ```json
 {
@@ -166,29 +154,27 @@ The derived `course-mention` facet scans mapped item text for uppercase course c
 }
 ```
 
-`from` must contain at least one of `"title"` or `"body"`.
+`from` must include `"title"`, `"body"`, or both.
 
 ## Pagination and fan-out
 
-Both `pagination` and `fanOut` work with `format: "json"` only.
+Available for `format: "json"` only.
 
 ### Pagination
 
-When `pagination` is set, Unicorn collects records across pages before applying `mapping`.
+Collects records across pages before mapping:
 
-| `pagination` mode | Behavior |
+| `pagination` object | Behavior |
 | --- | --- |
-| `{ "type": "link-header" }` | Follows the `Link: rel="next"` response header (such as Canvas or GitHub). |
-| `{ "type": "cursor", "cursorPath": "nextCursor", "param": "cursor" }` | Reads the next cursor from the JSON body at `cursorPath`, sends it back as query parameter `param`, and stops when the cursor is missing, `null`, or empty. |
-| `{ "type": "page", "param": "page", "start": 1 }` | Sends an incrementing page number in query parameter `param`, starting at `start` (any non-negative integer, such as `0` or `1`), and stops when a page returns an empty list. |
+| `{ "type": "link-header" }` | Follows `Link: rel="next"` headers (Canvas, GitHub). Cross-origin next links abort the sync so credentials are never sent elsewhere. |
+| `{ "type": "cursor", "cursorPath": "nextCursor", "param": "cursor" }` | Reads the cursor at `cursorPath`, passes it as query param `param`, and stops when missing, `null`, or empty. |
+| `{ "type": "page", "param": "page", "start": 1 }` | Increments query param `param` from `start` (any integer `>= 0`) until a page returns an empty list. |
 
-Every pagination mode accepts an optional `maxPages` integer. It defaults to `5`, with a minimum of `1` and a hard maximum of `10`.
-
-For `link-header`, if a next-page link points to a different origin (host, scheme, or port), Unicorn stops the sync with an error and never contacts that URL, preventing credentials from being forwarded to another site.
+Every mode accepts an optional `maxPages` integer (default `5`, min `1`, max `10`).
 
 ### Fan-out
 
-`fanOut` fetches a parent list first, then runs the main request once per parent entry, such as listing courses and then fetching assignments for each course:
+Fetches a parent list first, then runs the main request once per parent record (for example listing courses and fetching each course's assignments):
 
 ```json
 {
@@ -218,18 +204,18 @@ For `link-header`, if a next-page link points to a different origin (host, schem
 }
 ```
 
-- `from` defines the parent-list fetch with a required `https://` `url`, optional `itemsPath`, and optional `pagination`. Both the parent fetch and each per-parent request reuse the manifest's `auth`.
-- `as` sets the variable name (`1` to `32` letters, digits, or underscores, starting with a letter). Reference it in the main `url` as `{{<as>.<path>}}`, such as `{{course.<path>}}`. Substituted values are URL-encoded. Any placeholder whose name does not match `as`, or that appears in a manifest without `fanOut`, fails validation.
-- `max` is an integer from `1` to `20` that caps how many parent entries are visited.
-- `$parent.` at the start of any mapping path (including inside static facet fields) reads from the current parent record while leaving child paths scoped to the child record. Using `$parent.` without `fanOut` fails validation.
+- `from` defines the parent fetch (`https://` `url`, optional `itemsPath`, optional `pagination`), reusing the manifest's `auth`.
+- `as` names the parent variable (`1` to `32` letters, digits, or underscores, starting with a letter), interpolated and URL-encoded in the main `url` as `{{<as>.<path>}}`.
+- `max` caps visited parent entries (`1` to `20`).
+- `$parent.` prefixes inside mapping or facet paths read from the current parent record. Using `$parent.` or `{{...}}` without `fanOut` fails validation.
 
-## Validation and limits
+## Limits
 
-| Constraint | Enforced rule |
+| Rule | Limit |
 | --- | --- |
-| JSON-only features | `pagination` and `fanOut` work only with `format: "json"`, never with `format: "rss"` or a remote MCP `transport`. |
-| Request budget | One manifest pull can make at most `25` outbound HTTP requests total, counting all parent pages and all per-parent pages. Exceeding `25` fails the sync with an error and discards partial data. |
-| Response size | Any HTTP JSON or RSS/Atom response larger than `5` MB is rejected. |
-| Timeout and redirects | Each HTTP request times out after `15` seconds and does not follow HTTP redirects. |
-| HTTPS only | Every URL (`url`, `transport.url`, and `fanOut.from.url`) must start with `https://`. |
-| Validation on save | `put_plugin_manifest` rejects any manifest that breaks these rules before saving it, so an invalid manifest never enters the hourly sync. |
+| JSON-only features | `pagination` and `fanOut` are rejected on `"rss"` and remote MCP manifests. |
+| Request budget | Max `25` outbound HTTP requests per pull across all parent and child pages. Exceeding `25` fails the sync and discards partial records. |
+| Response size | Max `5` MB per HTTP JSON or RSS/Atom response. |
+| Timeout and redirects | `15`-second timeout per request, no HTTP redirects followed. |
+| HTTPS only | Every URL (`url`, `transport.url`, `fanOut.from.url`) must start with `https://`. |
+| Save-time validation | `put_plugin_manifest` rejects invalid manifests before saving. |

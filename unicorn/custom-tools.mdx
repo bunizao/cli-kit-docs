@@ -1,28 +1,28 @@
 ---
 title: "Custom tools"
-description: "Define read-only query tools in Unicorn, install shared tools from the community library, or publish tools you created."
+description: "Create read-only SQL tools over your synced campus data, install shared community tools, or publish your own."
 icon: wrench
 ---
 
-A custom tool is a saved, read-only database query with a name, a short description, and a flat list of inputs. Once saved, it appears alongside Unicorn's built-in tools on your normal connection so you can ask questions such as what labs are next in `UNIT` or what slipped in the last week.
+A custom tool is a saved read-only SQL query with a name, description, and typed inputs. Once saved, it appears alongside Unicorn's built-in tools on `/mcp` so you can ask questions like which labs come next in `UNIT` or what slipped in the last week.
 
-Custom tools never run arbitrary code. Before saving a tool, Unicorn parses and validates the query against the database schema, rejecting any statement that could modify data or read private tables.
+Custom tools never execute arbitrary code. Before saving, Unicorn parses the SQL and checks it against the live view schema, rejecting any query that tries to write data or touch internal tables.
 
 ## Mount the admin connection
 
-Defining, updating, deleting, browsing, installing, and publishing custom tools use Unicorn's separate admin endpoint at `https://<your-worker>.workers.dev/mcp/admin` on self-deployed Workers. Hosted multi-tenant servers disable `/mcp/admin`.
+Managing custom tools requires the admin endpoint at `https://<your-worker>.workers.dev/mcp/admin` on self-deployed Workers. Hosted multi-tenant servers disable `/mcp/admin`.
 
-This endpoint accepts `ADMIN_TOKEN` as a bearer token only. Browser approval (OAuth) cannot reach `/mcp/admin`, so you cannot add it to claude.ai or ChatGPT. Use a terminal client such as Claude Code:
+`/mcp/admin` accepts `ADMIN_TOKEN` as a bearer token only. Browser OAuth cannot reach it, so mount it from a terminal client like Claude Code while making changes:
 
 ```bash
 claude mcp add --transport http unicorn-admin https://<your-worker>.workers.dev/mcp/admin --header "Authorization: Bearer <your-admin-token>"
 ```
 
 <Warning>
-  The admin connection can define and delete tools, manage source manifests, link items, inspect raw items and sync status, and read your saved corrections. Mount it only while you need it, and remove it when you finish.
+  The admin connection can define and delete tools, manage source manifests, link items, inspect raw items, and read saved corrections. Remove it as soon as you finish configuring Unicorn.
 </Warning>
 
-Remove the admin connection when you are done:
+Remove it when done:
 
 ```bash
 claude mcp remove unicorn-admin
@@ -30,28 +30,28 @@ claude mcp remove unicorn-admin
 
 ## Define a tool
 
-With `unicorn-admin` mounted, describe the question you want in plain language. Your agent writes the query and calls `define_tool` to save it:
+With `unicorn-admin` connected, describe what you want in plain language and your agent calls `define_tool`:
 
 ```text
 Using unicorn-admin, define a tool called next_lab. It takes a course code and a limit
 (default 5) and returns the next upcoming items for that course, soonest first.
 ```
 
-Once saved, the tool is available on your normal Unicorn connection (`/mcp`). Ask for it by name or by what it does:
+The new tool becomes available on your regular `/mcp` connection right away:
 
 ```text
 What's next in UNIT? Use next_lab.
 ```
 
 <Note>
-  Unicorn reads your saved custom tools fresh on every request, without pushing a tool-list update to open client sessions. If your client caches its tool list at startup, start a new session or reconnect to see an added, updated, or deleted tool.
+  Unicorn loads saved custom tools fresh on every request without pushing a tool-list event to already-open sessions. If your client caches tools at startup, start a new chat or reconnect to see added, updated, or deleted tools.
 </Note>
 
-To update an existing tool, ask your agent to define it again under the same name. To see all saved custom tools, ask your agent to call `list_tools`. To remove a tool, ask your agent to delete it (`delete_tool`).
+To update a tool, call `define_tool` again with the same name. Use `list_tools` to inspect saved tools and `delete_tool` to remove one.
 
 ## Install a shared tool
 
-Community tools live in the `TuuHub/unicorn-tools` repository on GitHub. With `unicorn-admin` mounted, use `browse_tools` (with an optional search word) to list available tools, and `install_tool` to install one by name:
+Community tools live in `TuuHub/unicorn-tools` on GitHub. With `unicorn-admin` mounted, call `browse_tools` (optionally with a search term) and `install_tool`:
 
 ```text
 Using unicorn-admin, browse the shared tool library.
@@ -61,51 +61,51 @@ Using unicorn-admin, browse the shared tool library.
 Install the overdue tool from the shared library.
 ```
 
-Installing runs the exact same validation checks and schema verification as defining a tool yourself, so a shared tool cannot read more or do more than one you wrote. The library index is cached for 10 minutes.
+Installed tools pass the same SQL validation and schema checks as tools you write yourself. The library index caches for 10 minutes.
 
-The library starts with four starter tools:
+Starter tools in the library:
 
 | Tool | What it returns |
 | --- | --- |
-| `next_lab` | The next few upcoming items for one course, soonest deadline first (inputs: `course`, `limit` defaulting to 5) |
-| `overdue` | Items with a missed deadline in the last 7 days, across every course |
-| `week_ahead` | Items due within the next N days (default 7), across every course |
-| `course_activity` | The most recent changes recorded for one course (inputs: `course`, `limit` defaulting to 20) |
+| `next_lab` | Upcoming items for one course, soonest first (`course`, `limit` default 5) |
+| `overdue` | Items with a missed deadline in the last 7 days across all courses |
+| `week_ahead` | Items due within the next `N` days (default 7) across all courses |
+| `course_activity` | Recent changes for one course (`course`, `limit` default 20) |
 
-## Share a tool
+## Publish a tool
 
-Ask your agent to publish one of your defined tools with `publish_tool`:
+Ask your agent to call `publish_tool`:
 
 ```text
 Using unicorn-admin, publish next_lab to the shared library.
 ```
 
-Unicorn prepares the tool JSON file, the `index.json` entry, and the exact `git` and `gh` commands to open a pull request. Unicorn has no GitHub credentials and never writes to GitHub itself: your agent runs the commands from your computer using your own GitHub login, and you review the pull request.
+Unicorn generates the tool JSON file, the `index.json` entry, and the `git` and `gh` commands to open a pull request. Unicorn holds no GitHub credentials and never writes to GitHub itself. Your agent runs those commands locally under your GitHub login so you review the PR first.
 
-## What a tool can read
+## Allowed views
 
-Custom tools can read five read-only views of your Unicorn data:
+Custom tools can query five read-only views:
 
 | View | Contents |
 | --- | --- |
-| `v_items` | Active items |
-| `v_upcoming` | Active items with a deadline from the last 7 days onward |
-| `v_changes` | Change history joined to the current course and bucket |
+| `v_items` | Active synced items |
+| `v_upcoming` | Active items with deadlines from the last 7 days onward |
+| `v_changes` | Change history joined with current course and bucket |
 | `v_courses` | Active courses across sources |
 | `v_buckets` | Item counts and next due date per bucket and course |
 
-A custom tool cannot read credentials, settings, the 30-day activity log, or internal database tables, and cannot write data. Your agent can inspect all five views, their columns, and one example row from each using the admin tool `describe_schema`.
+Custom tools cannot read credentials, settings, the 30-day activity log, or internal tables, and cannot modify rows. Your agent can inspect columns and sample rows for all five views using `describe_schema`.
 
-## Rules
+## Validation rules and limits
 
 | Rule | Limit and behavior |
 | --- | --- |
-| Number of tools | Up to 20 custom tools. Updating an existing tool by redefining the same name is allowed even when you are already at 20 tools. |
-| Name | 3 to 40 characters using lowercase letters, digits, and underscores, starting with a letter. Cannot reuse any of the 22 built-in Unicorn tool names. |
+| Tool count | Up to 20 custom tools. Redefining an existing name still works when you are at 20. |
+| Name | 3 to 40 lowercase letters, digits, and underscores, starting with a letter. Cannot reuse any built-in Unicorn tool name. |
 | Description | Required, up to 500 characters. |
-| Query | One `SELECT` or `WITH` statement (an optional single trailing semicolon is allowed), up to 4,000 characters, referencing only the five allowed views or common table expressions (CTEs) defined in the same statement (up to 6 view or CTE references total). |
-| Query parameters | Must use named parameters (`:param`) declared in the tool's inputs; positional `?` parameters are rejected. |
-| Disallowed SQL | Write, schema, and recursion keywords (`INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `CREATE`, `DROP`, `ALTER`, `VACUUM`, `REINDEX`, `ATTACH`, `DETACH`, `PRAGMA`, `RECURSIVE`), internal database tables, and extension or pragma functions are rejected. |
-| Schema check before save | Unicorn verifies the query against the real view columns before saving, so syntax errors or unknown columns fail on save. Every rejection quotes the offending SQL fragment and explains how to fix it so your agent can retry. |
-| Inputs | Up to 10 inputs. Each parameter name starts with a letter and uses lowercase letters, digits, and underscores. Each input has type `string`, `number`, `integer`, or `boolean`, with an optional description (up to 500 characters), list of allowed values (strings or numbers), and default value. |
-| Result | Up to 200 rows or about 50 KB of output, whichever comes first, with long cell values clipped at 200 characters. When output is cut, the response notes whether it hit the 200-row cap or the ~50 KB cap and suggests narrowing the query. |
+| SQL statement | One `SELECT` or `WITH` statement (an optional single trailing semicolon is allowed), up to 4,000 characters, referencing only the five allowed views or CTEs defined in the same query (max 6 view or CTE references total). |
+| Parameters | Named parameters (`:param`) declared in the tool's inputs. Positional `?` parameters are rejected. |
+| Blocked SQL | Write, schema, and recursion keywords (`INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `CREATE`, `DROP`, `ALTER`, `VACUUM`, `REINDEX`, `ATTACH`, `DETACH`, `PRAGMA`, `RECURSIVE`), internal tables, and extension or pragma functions are rejected. |
+| Schema check | Queries are validated against the live view columns before saving. Errors quote the offending SQL fragment and explain the fix so your agent can retry. |
+| Inputs | Up to 10 inputs. Names start with a letter and use lowercase letters, digits, and underscores. Types: `string`, `number`, `integer`, or `boolean`, with optional description (max 500 chars), allowed values list, and default. |
+| Output cap | Up to 200 rows or ~50 KB, whichever comes first, with cell values clipped at 200 characters. Truncated results state which cap was hit. |

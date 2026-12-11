@@ -1,40 +1,39 @@
 ---
 title: Quickstart
-description: Start with the unified Unicorn CLI or install individual Moodle, Ed Discussion, and OnTrack CLIs, sign in, and run your first read command.
+description: Deploy Unicorn on a free Cloudflare account for AI memory across courses, or install a standalone CLI for live Moodle, Ed Discussion, or OnTrack commands.
 icon: rocket
 ---
 
-Start with the unified `unicorn` CLI for one install across Moodle, Ed Discussion, and OnTrack, or install any standalone platform CLI on its own.
+Pick the path that fits what you want to do first. You can start with Unicorn in the cloud, start with a local CLI in your terminal, or use both together.
 
-## Option A: Unified Unicorn CLI (local-first)
+If you want to see Unicorn before installing anything, open the [live demo](https://try-unicorn.tuuhub.com/login?next=%2Fpanel). It gives you an isolated sample semester for 24 hours with nothing to configure.
 
-Requires Node.js `22.19` or newer. Zero cloud account required on day one.
+## Deploy Unicorn on Cloudflare
+
+Requires Node.js `22.19` or newer and a free Cloudflare account.
 
 <Steps>
-  <Step title="Install and sign in">
+  <Step title="Clone the repository">
     ```bash
-    npm install -g @tuuhub/unicorn
-    unicorn auth
+    git clone https://github.com/TuuHub/unicorn.git
+    cd unicorn
     ```
   </Step>
-  <Step title="Check Units and deadlines">
+  <Step title="Run setup">
     ```bash
-    unicorn units
-    unicorn due --days 14
-    ```
-  </Step>
-  <Step title="Add cloud memory when you want it (optional)">
-    ```bash
-    unicorn setup
+    npm run setup
     ```
 
-    Deploys your single-user Cloudflare memory layer for hourly change tracking, shared plans, bounded memory with Sticky Undo, interactive widgets, and `/panel`. See [Unified CLI](/unicorn/cli) and [Deploy Unicorn](/unicorn/deploy).
+    Setup creates your Cloudflare Worker and D1 database, prints your admin token, and walks you through connecting your first source. You can also let a coding agent run the setup for you using the [agent setup guide](/unicorn/agent-setup).
+  </Step>
+  <Step title="Connect your AI client">
+    Open your Worker URL in a browser to sign in to `/panel`, add your sources, and copy the `/mcp` address into Claude, ChatGPT, Claude Code, or Cursor. See [Connect your agent](/unicorn/connect).
   </Step>
 </Steps>
 
-## Option B: Standalone platform CLIs
+## Install a standalone CLI
 
-Each standalone CLI states its minimum Node.js version in `package.json`:
+Use the standalone CLIs for live terminal commands, local file downloads, and assignment uploads. Minimum runtime versions:
 
 | Tool | Node.js | Bun |
 | --- | --- | --- |
@@ -43,7 +42,7 @@ Each standalone CLI states its minimum Node.js version in `package.json`:
 | `ontrack` | 22.5 or newer | Supported (`bun add -g ontrack`, `bunx --bun ontrack`) |
 
 <Steps>
-  <Step title="Install the CLI you need">
+  <Step title="Install">
     ```bash Moodle
     npm install -g moodle-cli
     ```
@@ -63,7 +62,7 @@ Each standalone CLI states its minimum Node.js version in `package.json`:
 
     ```bash Ed Discussion
     edstem auth login
-    # Create the token first at edstem.org/settings/api-tokens
+    # Create a token first at edstem.org/settings/api-tokens
     ```
 
     ```bash OnTrack
@@ -71,9 +70,9 @@ Each standalone CLI states its minimum Node.js version in `package.json`:
     ontrack auth login
     ```
 
-    `ontrack` requires `ONTRACK_BASE_URL` before signing in because it has no default site. `moodle` and `edstem` prompt for any missing site origin or token on first use.
+    `ontrack` needs `ONTRACK_BASE_URL` before signing in because it has no default site. `moodle` and `edstem` ask for any missing URL or token the first time you run them.
   </Step>
-  <Step title="Run one read command">
+  <Step title="Run a read command">
     ```bash Moodle
     moodle due
     ```
@@ -86,15 +85,19 @@ Each standalone CLI states its minimum Node.js version in `package.json`:
     ontrack courses
     ```
 
-    At a terminal, each prints an aligned table; piped output emits compact JSON.
+    In an interactive terminal, each command prints an aligned table. When piped to another command, it prints compact JSON.
   </Step>
 </Steps>
 
+<Note>
+  A unified `@tuuhub/unicorn` CLI is planned so you can install one binary for Moodle, Ed Discussion, OnTrack, and cloud setup. It is not published on npm yet. See [CLI status](/unicorn/cli).
+</Note>
+
 <Columns cols={2}>
-  <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
-    Unified local CLI plus optional cloud memory, bounded stores, and web panel.
+  <Card title="Unicorn overview" icon="sparkles" href="/unicorn/index">
+    How hourly sync, memory, shared notes, and `/panel` work together.
   </Card>
   <Card title="Choose a surface" icon="split" href="/choose-a-surface">
-    Match CLI, SKILL.md, remote MCP, and the web panel to your workflow.
+    Decide between the CLIs, remote MCP, and the web panel.
   </Card>
 </Columns>

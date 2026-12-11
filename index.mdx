@@ -1,46 +1,49 @@
 ---
 title: Unicorn docs
-description: One campus CLI and optional zero-LLM memory layer across Moodle, Ed Discussion, and OnTrack, plus the standalone moodle, edstem, and ontrack CLIs.
+description: Connect your AI assistant to campus courses and deadlines with Unicorn, or work directly from the terminal with standalone CLIs for Moodle, Ed Discussion, and OnTrack.
 icon: terminal
 ---
 
-The Unicorn family gives students, teaching staff, and AI agents terminal and MCP (Model Context Protocol) access to Moodle, Ed Discussion, and OnTrack.
+Unicorn and its companion CLIs let you, teaching staff, and AI assistants read and work with campus platforms from the terminal, web apps, and editors.
 
-- **[Unicorn](/unicorn/index)** unifies all three platforms under one local-first CLI (`unicorn`), one generated `SKILL.md`, and an optional zero-LLM cloud memory layer (hourly change tracking, derived Units, memory with history and undo, interactive widgets, and the web `/panel`).
-- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** remain usable standalone and supply Unicorn's upstream `/core` packages. All of them share one command model, one error format, and one `--dry-run` / `--yes` mutation contract.
+- **[Unicorn](/unicorn/index)** syncs Ed Discussion, Moodle, Canvas, scoped Gmail, and custom feeds every hour so your AI assistant knows what changed, tracks deadlines across courses, and remembers your preferences across chats. You can [try the live demo](https://try-unicorn.tuuhub.com/login?next=%2Fpanel), deploy it on a free Cloudflare account, or run a hosted server.
+- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** run live commands on your computer, including file downloads and assignment submissions. They share one command layout, one JSON error format, and confirmation prompts before any write.
 
-| Tool | npm package | Binary | Reaches | Auth model | Surface |
+A unified `unicorn` CLI that combines all three local CLIs is in development. See [CLI status](/unicorn/cli) for what works today.
+
+| Tool | Status | Install or source | Platforms | Sign-in | Surfaces |
 | --- | --- | --- | --- | --- | --- |
-| [Unicorn](/unicorn/index) | `unicorn` | `unicorn` | Moodle, Ed, OnTrack (+ Canvas, Gmail, feeds in cloud) | Local sign-in + optional cloud OAuth / token | Unified CLI, `SKILL.md`, remote MCP + widgets, `/panel` |
-| [Moodle CLI](/moodle/index) | `moodle-cli` | `moodle` | Moodle | Browser session | CLI, `SKILL.md`, local + remote MCP |
-| [Ed Discussion CLI](/edstem/index) | `edstem-cli` | `edstem`, `edstem-mcp` | Ed Discussion | API token | CLI, `SKILL.md`, local + hosted MCP |
-| [OnTrack CLI](/ontrack/index) | `ontrack` | `ontrack` | OnTrack | Private browser sign-in | CLI, `SKILL.md` |
+| [Unicorn](/unicorn/index) | Available | `TuuHub/unicorn` (`npm run setup`) | Ed, Moodle, Canvas, Gmail, feeds | Source tokens, browser session, or OAuth | Remote MCP, cards, `/panel`, notifications |
+| [Moodle CLI](/moodle/index) | Available | `moodle-cli` (`moodle`) | Moodle | Browser session | CLI, `SKILL.md`, local and remote MCP |
+| [Ed Discussion CLI](/edstem/index) | Available | `edstem-cli` (`edstem`, `edstem-mcp`) | Ed Discussion | Personal API token | CLI, `SKILL.md`, local and hosted MCP |
+| [OnTrack CLI](/ontrack/index) | Available | `ontrack` (`ontrack`) | OnTrack | Private browser sign-in | CLI, `SKILL.md` |
+| [Unified CLI](/unicorn/cli) | Planned | `@tuuhub/unicorn` (`unicorn`) | Moodle, Ed, OnTrack, Unicorn | Local sign-in plus cloud OAuth or token | Single CLI and `SKILL.md` |
 
-Every tool reaches only what your own account can see: `moodle` borrows your signed-in browser session, `edstem` uses your personal API token, and `ontrack` signs in through a private browser session or Okta. None creates a service account or elevates upstream permissions.
+Every tool accesses only what your own account can see. `moodle` uses your browser session, `edstem` uses your personal API token, and `ontrack` signs in through a private browser session or Okta. Nothing creates a service account or asks for admin permissions from your university.
 
 <Columns cols={2}>
   <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
-    Unified campus CLI plus optional zero-LLM memory, bounded agent stores, and web panel.
-  </Card>
-  <Card title="How Unicorn works" icon="layers" href="/unicorn/architecture">
-    Architecture diagrams: one Operation catalog, two execution localities, and trust boundaries.
-  </Card>
-  <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
-    Deadlines, grades, announcements, forum threads, and files from your browser session.
-  </Card>
-  <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
-    Threads, lesson content, grades, and quiz slides with a personal Ed API token.
-  </Card>
-  <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
-    Tasks, task chats, and teaching roles from your terminal.
+    Hourly campus sync, change history, shared notes, memory, and the web panel.
   </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Install, sign in, and run your first command in under a minute.
+    Deploy Unicorn or install a standalone CLI in a few minutes.
   </Card>
-  <Card title="MCP servers" icon="plug" href="/mcp/index">
-    Connect Claude, ChatGPT, Cursor, or Cowork over remote or local MCP.
+  <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
+    Deadlines, grades, announcements, forums, downloads, and submissions.
+  </Card>
+  <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
+    Threads, lessons, grades, files, and quiz slides with your Ed API token.
+  </Card>
+  <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
+    Tasks, task chats, downloads, and teaching roles from the terminal.
+  </Card>
+  <Card title="Connect an AI app" icon="plug" href="/mcp/index">
+    Add Unicorn or a standalone MCP server to Claude, ChatGPT, Cursor, or Claude Code.
+  </Card>
+  <Card title="Architecture" icon="layers" href="/unicorn/architecture">
+    How sync, storage, execution locality, and trust boundaries fit together.
   </Card>
   <Card title="Developers" icon="code" href="/developers/index">
-    JSON output, exit codes, MCP internals, and agent skills.
+    JSON output, exit codes, scripting patterns, and MCP internals.
   </Card>
 </Columns>

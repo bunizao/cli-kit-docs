@@ -1,0 +1,126 @@
+---
+title: "Persistent campus auth without a browser"
+description: "How we moved past cookie pasting and headless browsers to Moodle mobile tokens, pure-HTTP Okta IDX, OnTrack refresh revocation, and remote live-view Chrome."
+icon: key-round
+---
+
+Ed Discussion and Canvas give students personal API tokens, so syncing them takes a single header. Moodle and OnTrack (Doubtfire) sit behind enterprise SSO, expire browser sessions every few hours, and assume a human is clicking through Okta.
+
+Our first solution was the obvious one: copy `MoodleSession` out of Chrome DevTools and paste it into settings. That lasted about four days before nobody wanted to paste cookies anymore. Everything we built next came from hitting a concrete wall on the previous approach and replacing it.
+
+## Attempt 1: Keep the cookie warm (`core_session_touch`)
+
+Moodle expires `MoodleSession` after an idle window, so a local `launchd` job (`moodle auth keepalive`) pings `/lib/ajax/service.php` with two RPC methods in one POST: `core_session_touch` to reset the server-side inactivity timer, and `core_session_time_remaining` to read back how many seconds remain.
+
+Even that simple check had a subtle trap. When a session dies, Moodle does not always return a JSON error (`servicerequireslogin` or `sitepolicynotagreed`). Behind an SSO proxy, the POST often gets intercepted and answered with an HTTP `200` HTML login page. Treating any non-JSON body as `alive: false` catches silent SSO bounces without mistaking them for network outages.
+
+Keepalive buys days of uninterrupted use on a laptop that stays awake. Close the lid overnight, or run hourly sync on a Cloudflare Worker with no browser cookie store, and the session still dies.
+
+## Pivot 1: Moodle's mobile-app bridge (`moodle-cli`)
+
+Moodle's official mobile app stays logged in for months on the exact same universities that expire web cookies every two hours. Tracing the app's handshake revealed an HTTP-only renewal path built into Moodle itself.
+
+Right after a one-time browser login, while `MoodleSession` is still valid, `moodle-cli` hits `/admin/tool/mobile/launch.php` with the `MoodleMobile` User-Agent and `redirect: "manual"`:
+
+```text
+1. One-time browser login
+     └─► short-lived MoodleSession cookie
+
+2. GET /admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=...&urlscheme=moodlemobile
+   User-Agent: MoodleMobile
+   Cookie: MoodleSession=...
+   redirect: "manual"
+     └─► 302 Location: moodlemobile://token=<base64>
+         Decodes to: siteid:::wstoken:::privatetoken
+
+3. Whenever MoodleSession expires later (plain HTTP, no browser):
+   POST /webservice/rest/server.php  (tool_mobile_get_autologin_key)
+     └─► short-lived autologin key
+   GET /admin/tool/mobile/autologin.php?userid=...&key=...
+     └─► fresh MoodleSession cookie
+```
+
+No standard HTTP client can follow a `moodlemobile://` custom scheme, so `redirect: "manual"` lets us read `Location` before the fetch engine rejects it (falling back to scanning the HTML body on Moodle builds that render the launch link inline). Decoding uses `atob` and `TextDecoder` instead of Node's `Buffer` so the same code runs on Cloudflare Workers.
+
+Error handling splits into two cases. When Moodle reports that the mobile service is off or the token was revoked, minting returns `null` so the caller falls back to a fresh login. When the network times out, it throws without discarding the stored token.
+
+Before trying any of this, `readSiteAuthProfile` calls `tool_mobile_get_public_config` unauthenticated to read `enablemobilewebservice`. That works on every school that keeps the mobile app enabled. On universities that turn `enablemobilewebservice` off, this bridge disappears and we have to face Okta head-on.
+
+## Pivot 2: Throwing out headless Chromium for pure-HTTP Okta IDX (`okta-auth-cli`)
+
+Our first automated Okta client used Playwright. On a laptop it worked, though it took several seconds and a full browser process per login. On a Cloudflare Worker, running Chromium on an hourly cron was a non-starter.
+
+Inspecting the network tab during an Okta Identity Engine (OIE) sign-in overturned our assumption that Okta needed JavaScript execution. The browser widget is a thin frontend talking to a hypermedia state machine called **IDX** (`application/ion+json; okta-version=1.0.0`).
+
+`okta-auth-cli` drives that entire flow using plain `fetch`, `URL`, and WebCrypto:
+
+```text
+GET https://moodle.example.edu/my/
+  ├─► Follows 302 redirects and posts any auto-submitting SAML HTTP-POST form
+  ├─► Extracts Okta's stateToken from HTML
+  ├─► Walks IDX (up to 8 steps, application/ion+json):
+  │     identify (username) ─► challenge (password) ─► challenge (RFC 6238 TOTP)
+  ├─► Submits the returned SAML assertion form to the app's ACS endpoint
+  └─► Re-fetches the original target URL to prove the app accepted the session
+```
+
+Running this unattended on a Worker quickly exposed four edge cases that broke naive implementations.
+
+### Persisting `DT` even when login fails
+
+Okta issues a `DT` (device token) cookie to identify returning devices. Starting each renewal with a blank cookie jar made every hourly sync look like a new device, triggering extra MFA friction. `okta-auth-cli` saves `DT` alongside the encrypted credentials, and `keepingDeviceToken` catches thrown `OktaSignInError` failures to attach any newly issued `DT` onto the error object. Even a failed attempt teaches the next attempt which device it is.
+
+### Reusing Okta's own session cookies
+
+We also save surviving non-`DT` IdP cookies (`oktaSession`) after final verification succeeds (reading them *after* verification ensures cookies that expired mid-flow are never saved back). On the next run, `seedOktaSession` loads them into the cookie jar. While Okta's own session lasts, hitting Moodle or OnTrack bounces straight through Okta and back without sending a password or consuming a TOTP code.
+
+### Never hitting Okta twice in one 30-second TOTP window
+
+Okta accepts a 6-digit TOTP code once. If two requests start renewing within the same 30-second window, the second sends the identical code and Okta rejects it as a bad passcode. Two guards stop replay collisions: concurrent callers share one in-flight renewal promise (`this.renewing`), and every attempt enforces a 60-second floor (`nextAttemptAt = now + 60_000`) covering two full TOTP windows.
+
+### Credential-digest circuit breaker against account lockouts
+
+University Okta accounts lock after a few failed logins. An hourly Worker retrying a changed password overnight would lock a student out of their entire university account by morning.
+
+Unicorn hashes `[username, password, totpSecret]` with SHA-256 and stores that digest beside the retry state. If Okta returns `credentials_rejected`, `passcode_rejected`, or `mfa_unsupported` (push/SMS instead of TOTP), Unicorn sets `blocked` and stops all automatic retries until the stored credential digest changes or a human forces an explicit sign-in. Transient network failures back off exponentially up to 30 minutes and stop after 5 consecutive failures. `base32Decode(totpSecret)` also validates the secret locally before sending any request, so a typo never spends an Okta attempt.
+
+## Pivot 3: OnTrack's hidden refresh-cookie trap (`ontrack-cli`)
+
+OnTrack (Doubtfire) adds a twist that caught us off guard in testing. After Okta SAML completes, Doubtfire redirects to `/sign_in?authToken=<one-time>&username=<user>`. Exchanging that token at `POST /api/auth` with `remember: true` yields a short-lived access token plus a 7-day `refresh_token` cookie.
+
+`SessionKeeper` renews cheapest-first:
+
+1. Reuse the access token while more than 2 minutes remain.
+2. Exchange the 7-day `refresh_token` at `POST /api/auth/access-token` (`{ delete_auth_token: false }`). Only HTTP `401`, `403`, `419`, or a `null` JSON body mean the refresh cookie is dead. Network timeouts throw without clearing the cookie.
+3. Run a Durable Object alarm **48 hours before** the 7-day refresh cookie lapses to re-authenticate through Okta ahead of time, so interactive commands rarely wait on SSO.
+
+On paper, renewing 48 hours early solved expiry forever. In live runs, sessions still died 48 hours later.
+
+Reading Doubtfire's token logic explained why: **Doubtfire never extends an active refresh token, and only mints a new one once the existing token is 12 hours past expiry.** Signing in 48 hours early with `remember: true` caused Doubtfire to hand back the exact same expiring token.
+
+Fixing it took one extra HTTP call in `signInToOnTrack`, placed in the narrow window where failure cannot cost you your remaining session:
+
+```text
+1. Finish Okta SAML sign-in ──► get one-time authToken
+   (If Okta fails, your existing refresh_token stays untouched.)
+
+2. DELETE /api/auth?remember=false
+   Cookie: username=<user>; refresh_token=<old>
+   (Revokes the dying token only if it belongs to the same username.)
+
+3. POST /api/auth { username, auth_token, remember: true }
+   ──► Doubtfire finds no active refresh token and issues a brand-new 7-day cookie
+```
+
+If the `DELETE` call drops due to a network blip, `POST /api/auth` still succeeds with the old token and the next alarm tries again. `attemptOktaSignIn` also checks `expectedUsername` against the returned account and blocks with `account_mismatch` if someone configured credentials for a different user.
+
+## Pivot 4: Push-only MFA and zero-password login (`moodle-sign-in.ts`)
+
+Pure HTTP stops at two hard boundaries: universities that ban TOTP apps in favor of push-only Okta Verify, and students who do not want their university password stored in any cloud secret.
+
+For self-deployed Workers with a Cloudflare Browser Rendering binding, `moodle-sign-in.ts` steps around both:
+
+1. Clicking **Sign in to Moodle** opens a 10-minute remote Chrome session at `https://moodle.example.edu/my/` and hands the waiting page a live-view URL.
+2. The student signs in inside that remote browser window and approves Okta Verify push on their phone as usual. Nothing they type passes through the Worker.
+3. The waiting page polls every few seconds. Each poll reads `MoodleSession` out of the remote browser and verifies it against Moodle's dashboard (`parseSesskey`).
+4. As soon as Moodle accepts the cookie, the Worker encrypts and saves it, closes the remote browser to protect the free plan's 10 browser-minutes-per-day cap, and marks the sign-in done.

@@ -1,74 +1,81 @@
 ---
 title: "Memory"
-description: "Share one memory across every AI app: small facts with ids, a core loaded in every session, notes your agent can search, and a flag when the campus data behind a note changes."
+description: "Share one set of facts across every AI app, flag notes when course data changes, and undo any agent edit."
 icon: brain
 mode: "wide"
 ---
 
 import { UnicornMemoryLoop, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
 
-Tell ChatGPT on your phone that you revise with Sam on Thursday evenings. Open Claude on your laptop the next morning, and Claude already knows. Unicorn keeps what your agents learn about you as a list of small facts, each with its own id, shared by every connected app.
+Tell ChatGPT on your phone that you study with Sam on Thursday evenings. Open Claude on your laptop the next morning and it already knows. Unicorn stores what your assistants learn about you as individual facts with stable IDs, shared across every connected AI app.
 
 <UnicornMemoryLoop />
 
-## What memory holds
+## How memory is organized
 
-Every fact is one entry with a stable id such as `m_3f2a91c0`. An entry can also carry the unit it is about, an importance from 1 (trivia) to 5 (never forget), an expiry date, search tags, and a link to the synced item it rests on.
+Each fact is one entry with a stable ID like `m_3f2a91c0`. An entry can also store its Unit, an importance score from `1` (trivia) to `5` (never forget), an expiry date, search tags, and a link to a synced campus item.
 
-Entries live in two tiers:
+Entries sit in two tiers:
 
 | Tier | Section | Size | Who writes it | What belongs here |
 | --- | --- | --- | --- | --- |
-| Core | `user` (You) | 1,400 characters | Your agent or you | Degree, year, goals this term, how you like to work, language |
-| Core | `corrections` (Rules) | 1,400 characters | Your agent (`remember`) or you | Standing rules, word for word: "UNIT weekly quizzes are a hurdle, not a mark" |
-| Core | `term` | 1,000 characters | Unicorn only | This term's units, rebuilt from your synced courses |
-| Notes | `notes` | Up to 200 entries | Your agent or you | Follow-ups, decisions, who you study with, conventions per unit, each unit's teaching staff and their work contacts |
+| Core | `user` (You) | 1,400 chars | Agent or you | Degree, year, goals this term, study habits, language |
+| Core | `corrections` (Rules) | 1,400 chars | Agent (`remember`) or you | Verbatim standing rules, such as `"UNIT weekly quizzes are a hurdle, not a mark"` |
+| Core | `term` | 1,000 chars | Unicorn only | This term's Units, rebuilt from your synced courses |
+| Notes | `notes` | Up to 200 entries | Agent or you | Follow-ups, decisions, study partners, unit conventions, teaching staff and contacts |
 
-The core is small and goes into every session in full. Notes have no character cap. When a full Rules section needs room, its oldest rule moves to Notes at importance 5 instead of being dropped.
+The core stays compact so every session loads it in full. Notes have no character cap. When Rules fills up, Unicorn moves the oldest rule into Notes at importance `5` instead of dropping it.
 
-## How a session reads memory
+## How sessions read memory
 
-1. **Session start.** When an app connects, Unicorn sends its operating instructions (`SOUL.md`), your local date and time, [your own instructions](#your-own-instructions), and a snapshot of memory: the core in full and every note while they fit in about 6,000 tokens, which a term of notes does. Past that budget, importance-5 notes come first, then follow-ups that have not expired, then notes about units with something due this week. Clients that cut long instructions short call `get_memory` with `snapshot: true` and get the same text.
-2. **Search on demand.** `memory_search` scores every note as 0.72 relevance + 0.14 recency + 0.14 importance and returns the parts of the score. Matching is by words, so your agent passes other phrasings too: a question in Chinese finds a note written in English when the agent adds the English keywords. No model and no embeddings run inside Unicorn.
-3. **Unit lookups.** Asking about a unit with `course` lists every note about it, even when the unit has nothing synced.
+1. **Session start:** When an app connects, Unicorn sends `SOUL.md`, your local date and time, [your custom instructions](#your-own-instructions), and a memory snapshot. The snapshot includes the full core plus every note that fits within roughly 6,000 tokens (usually an entire semester of notes). Beyond that budget, Unicorn prioritizes importance-5 notes, active follow-ups, and notes tied to Units with deadlines this week. Clients that truncate startup instructions call `get_memory` with `snapshot: true` to fetch the same block.
+2. **On-demand search:** `memory_search` ranks notes by `0.72` relevance + `0.14` recency + `0.14` importance using keyword matching, with no embeddings or models inside Unicorn. When your prompt is in another language, your assistant can pass English keywords alongside it so cross-language notes still match.
+3. **Unit lookups:** Calling `course` returns every note tagged with that Unit, even if nothing has synced for it yet.
 
-## How memory is written
+## How agents write memory
 
-Your agent saves facts as it learns them, without being asked. Every write goes through one gate:
+Agents record facts as they learn them through one guarded path:
 
-- **One entry per operation.** `memory` adds, edits, removes, merges or supersedes entries by id in one batch, with an optional reason. Superseding keeps the old fact with the date it stopped holding, so "what did I believe before" stays answerable.
-- **No duplicates by accident.** After an add, Unicorn lists existing entries that look similar, and your agent merges them instead of keeping two.
-- **Screened text.** Forum posts and emails come from other people and can carry prompt-injection attempts. A write that contains instruction-like text or hidden Unicode is refused with the reason.
-- **Rules are verbatim.** When you say "remember…" or correct how your agent works, `remember` saves your words with the date.
+- **Targeted updates:** `memory` adds, edits, removes, merges, or supersedes entries by ID in one batch with an optional reason. Superseding preserves the previous fact with the date it stopped being true, so past context stays traceable.
+- **Duplicate checks:** After an add, Unicorn returns any similar existing entries so your agent can merge them instead of creating duplicates.
+- **Injection screening:** Because forum posts and emails come from other people, Unicorn rejects writes that contain instruction-like text or hidden Unicode characters and returns the reason.
+- **Verbatim rules:** When you say `"remember..."` or correct an agent's behavior, `remember` records your exact wording with the date.
 
-## Memory that knows when its source changed
+## Detecting stale notes
 
-Unicorn holds the data your memory is about, so it can tell when a fact may no longer hold. A note such as "Assignment 2 is due Friday" can point at the synced assignment. When that item's deadline, grade, content or status changes, or the item is archived, the note shows **MAY BE STALE** in every session and on the Memory page. Your agent checks it and edits or confirms it; on the Memory page you press **Still true**.
+Because Unicorn holds your synced campus data alongside your memory, it knows when a note may be outdated. A note like `"Assignment 2 is due Friday"` can link to the synced assignment item. If that item's deadline, grade, content, or status changes (or if it is archived), Unicorn marks the note **MAY BE STALE** in every session and on `/panel/memory`.
 
-The `consolidate` playbook tidies memory in one undoable step: it merges look-alike notes, retires expired follow-ups and re-rates importance.
+Your assistant checks the item and updates or confirms the note. On `/panel/memory`, you can also click **Still true** yourself.
 
-## Habits you never wrote down
+Run the `consolidate` playbook occasionally to merge similar notes, retire expired follow-ups, re-check stale entries, and adjust importance in one undoable batch.
 
-You also teach Unicorn by what you do in the panel: hiding the same kind of fake deadline every week, or marking quizzes done that the LMS never sees. Simple counting rules notice these patterns, and the `learn-habits` playbook lets your agent suggest subtler ones. A suggestion is not memory. It waits on the Memory page (and on Deadlines, for deadline habits) until you keep it. A rejected suggestion is never offered again. A kept deadline habit acts only while its memory entry exists, so deleting the entry turns the habit off.
+## Habits learned from your panel actions
 
-## Start from what your other AI knows
+Unicorn also notices repeating actions in `/panel`, such as hiding the same non-graded deadline every week or checking off quizzes that Moodle never tracks. Simple counting rules surface obvious patterns, and the `learn-habits` playbook lets your agent propose subtler ones.
 
-A new memory is empty, but the assistant you already use knows you. Right after setup, the Overview offers a prompt to open in ChatGPT, Claude or Gemini: "eight questions" for a quick start, or "everything it remembers" for a full export. Paste the reply on the Memory page. An agent connected to Unicorn can also send what it knows with `import_memory`, and the `onboard` playbook does this for you. Unicorn reads it even when it is messy, blocks secrets, ID numbers and instructions to a model, and leaves guesses, sensitive details and near-duplicates unticked with the reason. The review is grouped by subject (Instructions, You, Rules, each unit, Teaching staff, Notes). You tick, edit or move each entry, then keep them in one click. Each kept entry has a history and an undo like any other.
+A suggestion never enters memory on its own. It waits on `/panel/memory` (and `/panel/due` for deadline habits) until you click **Keep** or **Not true**. Rejected suggestions never return. Deleting a kept deadline habit entry turns the habit off right away.
+
+## Import what your other AI already knows
+
+On a fresh install, the Overview page offers a prompt to paste into ChatGPT, Claude, or Gemini ("eight questions" for a quick start, or "everything it remembers" for a full export). Paste the reply on `/panel/memory`. A connected agent can also send what it knows with `import_memory`, which the `onboard` playbook runs for you.
+
+Unicorn parses messy replies, blocks secrets, ID numbers, and model instructions, and leaves guesses, sensitive details, and near-duplicates unchecked with an explanation. Review entries grouped by topic (Instructions, You, Rules, each Unit, Teaching staff, Notes), edit or move anything you want, and save in one click. Every imported entry keeps full history and undo.
 
 ## Your own instructions
 
-Write how you want every agent to work with you in one block of up to 3,000 characters, the first topic on the Memory page. Unicorn screens it and puts it word for word into every session's instructions, right after its own rules and before your memory. If the reply you import includes your other AI's custom instructions, keeping them adds them here.
+The first section on `/panel/memory` holds your own instructions (up to 3,000 characters). Unicorn screens the text and injects it verbatim into every connected AI session right after `SOUL.md` and before your memory snapshot. If an import from another AI includes your custom instructions, keeping them saves them here.
 
-## You stay in charge
+## Review, history, and undo
 
 <UnicornCollaborationLoop />
 
-- **History for every entry.** Open `/panel/memory` to see memory by topic (your instructions, you, rules, each unit, teaching staff, notes), each line showing its first entry, count and last change. Open a topic to see every entry with its unit, importance, expiry, author and how often agents used it, plus every change with the agent's stated reason. Topics with a stale entry start open.
-- **Undo that sticks.** Undo brings a deleted entry back as itself, with its id, links and tags, or reverts an edit field by field. A line you undo is marked rejected: for 30 days every snapshot warns connected agents, and `memory` and `remember` refuse to write it back. Undoing the undo clears the rejection.
-- **Fresh after your edits.** If you edit memory in the panel, sessions already open get a reminder to reload it before trusting their snapshot.
-- **Nudges only when needed.** A tool result carries a `Memory:` line only when there is something to do: your profile is empty, an entry may be stale, a core section is over 80% full, notes need consolidating, or a dated follow-up is more than 21 days old.
+`/panel/memory` groups entries into Instructions, You, Rules, each Unit, Teaching staff, and Notes, showing entry counts and latest edits. Open any topic to inspect each entry's unit, importance, expiry, author, use count, and change history with the agent's stated reason. Topics containing stale notes start open.
 
-## Everyday prompts
+Undoing a delete restores the entry with its original ID, links, and tags, and undoing an edit reverts each field. Unicorn records the rejected line so every snapshot warns connected agents for 30 days, and `memory` and `remember` refuse to write it back during that window. Undoing the undo clears the block.
+
+After you edit memory in `/panel/memory`, active agent sessions get a nudge to reload before trusting their startup snapshot. Tool responses add a `Memory:` footer only when action is needed: an empty profile, a stale entry, a core section over 80% full, notes ready to consolidate, or a dated follow-up older than 21 days.
+
+## Example prompts
 
 ```text
 Remember that UNIT tutorials are optional and quizzes are ungraded.
@@ -84,9 +91,9 @@ Tidy my unicorn memory: merge duplicates and check anything marked stale.
 
 <Columns cols={2}>
   <Card title="Web panel" icon="panel-left" href="/unicorn/panel">
-    Review entries, their history and suggestions, and undo changes.
+    Inspect topics, review change history, approve habit suggestions, and undo edits.
   </Card>
   <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
-    Exact parameters for get_memory, memory, memory_search and remember.
+    Parameters and outputs for get_memory, memory, memory_search, and remember.
   </Card>
 </Columns>
