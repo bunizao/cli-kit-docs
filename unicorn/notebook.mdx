@@ -1,6 +1,6 @@
 ---
 title: "Notebook"
-description: "Keep notes that you and your agents share, and leave your agent a message it picks up in its next session."
+description: "Keep notes that you and your agents share, and leave your agent a message that wakes it or waits for its next session."
 icon: notebook-pen
 ---
 
@@ -25,9 +25,16 @@ Mark any note **For my agent**. It stays open until an agent replies.
 
 The sidebar counts messages still waiting for an agent. Nothing is stored on the agent's side, so a fresh chat or a new device starts with every open message.
 
-<Note>
-  Unicorn cannot start a conversation with your agent on its own: an AI app only talks to Unicorn while it is answering you or running a scheduled task. Your message is picked up in the next session.
-</Note>
+## Wake your agent when you leave a message
+
+Without help, a message waits until you next open a chat. Connect a wake-up on `/panel/connect` (step 4) and Unicorn starts your agent as soon as you leave one:
+
+- **Claude Code routine.** Create a routine with the Unicorn connector (Connect gives you the prompt to paste), add an API trigger, and paste its URL and token. Unicorn fires the routine with the note to answer, and the session link appears under your note.
+- **Webhook.** Any public `https://` URL receives a signed JSON event (Standard Webhooks signatures, with a `whsec_` secret shown once). Use it to start n8n, Zapier, Make, a GitHub Action or a script that runs any other agent. If the receiver answers with a link to its run, the link appears under your note.
+
+A wake-up fires when you leave a message, press **Wake now** on a note, or press **Ask again**; saving as you type never wakes anyone. You can add up to five. Their URLs and tokens are stored encrypted, the panel shows only a name, the host and the last result, and no agent tool can read or change them.
+
+When an agent replies, leaves you a note, or adds to one of yours, Unicorn tells you through your notification channels at once (held during quiet hours). Turn this off with **Notes from your agent** on the Notifications page.
 
 ## What agents can do
 
