@@ -1,24 +1,24 @@
 ---
 title: "Connect your agent"
-description: "Connect Unicorn to terminal agents via SKILL.md, or connect Claude, ChatGPT, Cowork, Cursor, and mobile clients over OAuth or a bearer token."
+description: "Connect Claude, ChatGPT, Claude Code, Cursor, Codex, and Cowork to your Unicorn MCP endpoint."
 icon: plug
 ---
 
-Every remote AI client connects to `https://<your-host>/mcp` on a [self-deployed Worker](/unicorn/deploy) or a [hosted server](/unicorn/hosted). Open `/panel/connect` in your browser for ready-to-copy client instructions, client logos, and connected-app revocation.
+Every remote AI app connects to `https://<your-host>/mcp` on a [self-deployed Worker](/unicorn/deploy) or a [hosted server](/unicorn/hosted). Open `/panel/connect` for copy-ready snippets, routine prompts, and connected-app revocation.
 
-Terminal coding agents (Claude Code, Codex, Cursor) can also drive the local [Unicorn CLI](/unicorn/cli) through `SKILL.md` for live source operations and local file uploads, while reaching `/mcp` for cloud memory.
+For live campus actions and file uploads from a terminal coding agent, pair Unicorn `/mcp` with the standalone [Moodle](/moodle/index), [Ed Discussion](/edstem/index), and [OnTrack](/ontrack/index) CLIs.
 
-| Client | Connection method | Sign-in (Self-deployed) | Sign-in (Hosted) |
+| Client | How to connect | Sign-in (Self-deployed) | Sign-in (Hosted) |
 | --- | --- | --- | --- |
-| Claude Code | Plugin, `claude mcp add`, or `unicorn` CLI + `SKILL.md` | `MCP_TOKEN` or browser OAuth | Pop-up OAuth or Personal Access Token |
+| Claude Code | Plugin or `claude mcp add` | `MCP_TOKEN` or browser OAuth | Pop-up OAuth or Personal Access Token |
 | claude.ai and Claude desktop | Custom connector | Browser OAuth | Pop-up OAuth |
-| Claude mobile and Cowork | Shared Claude account connector | Inherits claude.ai approval | Inherits claude.ai approval |
+| Claude mobile and Cowork | Inherited from your Claude account | Inherits claude.ai approval | Inherits claude.ai approval |
 | ChatGPT | Custom connector | Browser OAuth only | Pop-up OAuth only |
-| Cursor, Codex, VS Code, Windsurf, Zed, Cline | Remote MCP or `unicorn` CLI + `SKILL.md` | `MCP_TOKEN` or browser OAuth | Personal Access Token or pop-up OAuth |
+| Cursor, Codex, VS Code, Windsurf, Zed, Cline | Remote MCP server | `MCP_TOKEN` or browser OAuth | Personal Access Token or pop-up OAuth |
 
 ## Claude Code
 
-The Unicorn plugin installs the MCP connection, all nine playbook skills, the `setup-routines` skill, and a session-start hook that prints up to 5 unread brief titles.
+The official plugin mounts `/mcp`, installs all nine playbook skills plus `setup-routines`, pulls up to 5 unread briefs and your memory snapshot on session start, and prefetches up to 3 relevant memory entries when a message names a unit code (messages without a unit code are never sent).
 
 <Steps>
   <Step title="Install the plugin">
@@ -27,32 +27,32 @@ The Unicorn plugin installs the MCP connection, all nine playbook skills, the `s
     claude plugin install unicorn@unicorn
     ```
 
-    Inside an active session, run `/plugin marketplace add TuuHub/unicorn` followed by `/plugin install unicorn`.
+    Inside a running Claude Code session, use `/plugin marketplace add TuuHub/unicorn` and `/plugin install unicorn`.
   </Step>
   <Step title="Enter your base URL and token">
     - **Worker URL:** Base address without `/mcp` and without a trailing slash (for example `https://<your-worker>.workers.dev`).
-    - **Token:** Paste your `MCP_TOKEN` (self-deployed) or Personal Access Token (hosted).
+    - **Token:** Your `MCP_TOKEN` (self-deployed) or Personal Access Token (hosted).
   </Step>
   <Step title="Start a new session">
-    Open a new session to load the MCP tools and skills. If Unicorn does not respond within 3 seconds during startup brief checks, the hook exits without blocking your session.
+    Open a new session to load the server, skills, and hooks. Startup hooks time out silently after 3 seconds (1.5 seconds for prompt prefetch) so a slow network never blocks your terminal.
   </Step>
 </Steps>
 
 ### Without the plugin
 
-Connect with a bearer token:
+Using browser OAuth (recommended, no pasted token):
 
 ```bash
-claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp --header "Authorization: Bearer <your-token>"
+claude mcp add --transport http unicorn https://<your-host>/mcp
 ```
 
-Connect with browser OAuth approval (no pasted token):
+Then run `/mcp` in Claude Code, select `unicorn`, sign in with username `unicorn` and your admin token (or your hosted email and password), and click **Approve**.
+
+Or connect with a bearer token:
 
 ```bash
-claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp
+claude mcp add --transport http unicorn https://<your-host>/mcp --header "Authorization: Bearer <your-token>"
 ```
-
-Run `/mcp` inside Claude Code, pick `unicorn`, sign in with username `unicorn` and your admin token (or your hosted account), and click **Approve**.
 
 ## claude.ai, Claude desktop, mobile, and Cowork
 
@@ -60,27 +60,27 @@ Adding Unicorn once to your Claude account makes it available on web, desktop, m
 
 <Steps>
   <Step title="Open connectors">
-    In `claude.ai`, open **Customize → Connectors** (or **Settings → Connectors**).
+    In `claude.ai`, go to **Customize → Connectors** (or **Settings → Connectors**).
   </Step>
-  <Step title="Add custom connector">
+  <Step title="Add the URL">
     Click **Add custom connector** and enter `https://<your-host>/mcp`.
   </Step>
   <Step title="Approve access">
-    Sign in on the browser approval screen (with `ADMIN_TOKEN` or **Continue with email** on a self-deployed Worker, or your email and password on a hosted server) and click **Approve**.
+    Sign in on the approval screen (`ADMIN_TOKEN` or **Continue with email** on self-deployed Workers, or email and password on hosted servers) and click **Approve**.
   </Step>
 </Steps>
 
-Cowork scheduled tasks and Claude Code cloud routines use this account-level connector.
+Cowork scheduled tasks and Claude Code cloud routines reuse this connector.
 
 ## ChatGPT
 
-ChatGPT custom connectors require a paid plan (Plus or above), Developer mode, and browser OAuth approval. Pasted bearer tokens do not work in ChatGPT connectors.
+ChatGPT custom connectors require a paid plan (Plus or higher), Developer mode, and browser OAuth approval. Pasted bearer tokens are not supported.
 
 <Steps>
   <Step title="Enable Developer mode">
-    Open **Settings → Apps & Connectors → Advanced settings** and switch on **Developer mode**.
+    Open **Settings → Apps & Connectors → Advanced settings** and turn on **Developer mode**.
   </Step>
-  <Step title="Create connector">
+  <Step title="Create the connector">
     Open **Settings → Connectors**, click **Create**, and enter `https://<your-host>/mcp`.
   </Step>
   <Step title="Approve access">
@@ -88,28 +88,28 @@ ChatGPT custom connectors require a paid plan (Plus or above), Developer mode, a
   </Step>
 </Steps>
 
-ChatGPT calls tools without showing a prompt picker. Ask for any playbook by name ("Run the Unicorn weekly-plan playbook.") to trigger `run_playbook`.
+ChatGPT does not show an MCP prompt picker. Ask for a playbook by name ("Run the Unicorn weekly-plan playbook.") to call `run_playbook`.
 
-## What happens on every new session
+## What loads when a session starts
 
-When any MCP client connects, Unicorn sends `SOUL.md`, your local date, and a snapshot of your [memory](/unicorn/memory): your profile, standing rules, this term's Units, your notes, and any lines you undid recently. Every connected app starts briefed the same way.
+On connect, Unicorn sends `SOUL.md` (operating rules), your local date, your custom instructions (if set), and a snapshot of your [memory](/unicorn/memory) covering your profile, standing rules, current Units, top notes, and any recent undos. Every connected AI app starts with the same context.
 
 ## Verify the connection
 
-Ask your connected client:
+Send this in your connected AI app:
 
 ```text
 Check unicorn's status.
 ```
 
 <Check>
-  Every configured source shows a recent `last sync` timestamp with zero errors, and `Scheduler: running` appears. Every call also appears in `/panel/activity` tagged with your client's logo.
+  Every configured source shows a recent `last sync` timestamp with no error, and `Scheduler: running` appears. The call also shows up in `/panel/activity` tagged with your client.
 </Check>
 
 ## Permissions, token lifetimes, and revocation
 
-Approving an MCP app grants read access to Unicorn memory and write access to Unicorn's own state (`briefs`, `plans`, `bucket` labels, and `memory`). Approved connections never access `/mcp/admin` and never write to Moodle, Ed Discussion, OnTrack, Canvas, or Gmail.
+Approving an AI app lets it read your Unicorn data and write to Unicorn's own state (briefs, plans, notes, bucket labels, memory, and settings). Connected apps never reach `/mcp/admin` and never write to Ed Discussion, Moodle, Canvas, or Gmail.
 
-- OAuth access tokens last 1 hour and rotate refresh tokens for up to 30 days from initial approval, after which the client asks you to approve again.
+- OAuth access tokens expire after 1 hour. Refresh tokens rotate for up to 30 days from approval, after which your client asks you to approve again.
 - Self-deployed Workers allow up to 20 registered OAuth clients.
-- Open `/panel/connect` and click **Revoke** next to any app to cut off access on the spot. On hosted servers, you can also rotate your Personal Access Token on `/panel/account`.
+- Open `/panel/connect` and click **Revoke** beside any app to cut off access on the spot. On hosted servers, you can also rotate your Personal Access Token on `/panel/account`.

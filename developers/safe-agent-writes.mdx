@@ -1,0 +1,70 @@
+---
+title: "Safe agent writes and a SQL tokenizer guard"
+description: "Why we replaced server-side confirmation tables with stateless plan hashes, and why custom SQL tools use a hand-rolled tokenizer instead of regex blacklists."
+icon: shield
+---
+
+Keeping an AI assistant read-only feels safe, yet turns everyday requests into chores. Asking Claude to change your timezone, hide a dashboard card, or build a custom query for your next five labs should work in chat without opening four settings pages.
+
+Opening up writes and custom SQL brings two real hazards. A misheard prompt can shrink your retention window from 180 days to 7 and wipe a semester of archived items. A hostile forum post can try to smuggle `SELECT * FROM source_credentials` through a sloppy SQL filter.
+
+Both mechanisms in Unicorn started from simpler ideas that failed under adversarial testing.
+
+## Settings updates: from pending tables to stateless plan hashes (`src/agent-settings.ts`)
+
+Our first sketch for agent-driven settings followed the standard web pattern: `update_settings` writes a pending change row to a `pending_setting_plans` table with an ID and an expiry timestamp, then a second call confirms by ID.
+
+That introduced state we did not want to own. Abandoned previews piled up until a cleanup job swept them. Worse, if a user opened `/panel/settings` and changed their timezone while a preview was sitting in chat, confirming by opaque ID could silently overwrite the user's fresh edit.
+
+`SettingsRegistry` replaced that table with a stateless hash of the plan itself.
+
+Every editable setting sits in a typed section (`general`, `sources`, `gmail`, `notifications`, `overview`, `term`, `timetable`, `widgets`) with a Zod patch schema. Credentials never enter the writable registry: source tokens, Moodle cookies, Okta passwords, notification channel secrets, and connected OAuth apps appear in `get_settings` only as connected/configured booleans. Timetable iCal URLs are write-only (agents can save one you paste, yet `get_settings` never reads the URL back because university calendar links embed private tokens).
+
+When an agent calls `update_settings({ changes })` without `confirm`, Unicorn validates every field, computes `{ changes: [{ setting, from, to }], warnings, undo }`, hashes that diff into `token`, and writes nothing:
+
+```text
+Call 1: update_settings({ changes: { general: { retentionDays: 30 } } })
+  ──► writes nothing
+  ──► returns:
+        changes:  [{ setting: "general.retentionDays", from: 180, to: 30 }]
+        warnings: ["Lowering retention deletes archived history older than 30 days."]
+        token:    "<hash of current values + proposed values>"
+        undo:     { general: { retentionDays: 180 } }
+
+Call 2: update_settings({ changes: { general: { retentionDays: 30 } }, confirm: token })
+  ──► re-reads live settings and recomputes the plan hash
+  ──► matches token ─► saves and returns the undo call
+  ──► mismatches    ─► saves nothing and returns a fresh plan
+```
+
+Because `token` is derived from both the live `from` values and the target `to` values, no server-side storage or expiry table exists. If anything moves in `/panel/settings` between Call 1 and Call 2, `from` changes, the recomputed hash mismatches, and the stale confirmation fails with an updated diff instead of clobbering the panel edit. Every successful write returns the exact `undo` payload to revert it.
+
+## Custom SQL tools: why regex blacklists fail (`src/tools/user-tools.ts`)
+
+On self-deployed Workers, `/mcp/admin` lets users and coding agents save up to 20 read-only SQL tools (such as `next_lab` or `overdue`) that appear alongside built-in tools on `/mcp`.
+
+Our first guard prototype checked SQL strings with regexes rejecting `INSERT`, `UPDATE`, `DELETE`, `DROP`, and `PRAGMA`, plus a regex matching table names after `FROM`. Breaking it took five minutes:
+
+- Comment-split tokens: `FROM/**/activity_log` or `SEL/**/ECT`
+- String literals triggering false positives (`WHERE title LIKE '%;%'`) or hiding stacked statements
+- Quoted identifiers: `"activity_log"`, `` `settings` ``, `[source_credentials]`
+- Unicode compatibility characters that normalize to ASCII identifiers
+- Memory-bomb functions inside a plain read query: `SELECT zeroblob(1000000000)` or `SELECT load_extension('x')`
+- Unbalanced parentheses escaping an outer `LIMIT 200` wrapper
+
+We threw out regex matching and wrote a small hand-rolled SQL scanner (`tokenize`). Every downstream check runs on typed tokens, never raw text:
+
+1. **Discard comments, preserve literals:** `--` line comments and `/* ... */` block comments are stripped during lexing. `FROM/**/items` scans as `["from", "items"]`, while `SEL/**/ECT` scans as `["sel", "ect"]` and fails the `SELECT`/`WITH` start check.
+2. **NFKC normalize words and quoted identifiers:** Every word and quoted identifier passes through `text.normalize("NFKC").toLowerCase()` so Unicode lookalikes cannot bypass keyword or table checks.
+3. **One read statement only:** The token stream must begin with `select` or `with`, permit at most one optional trailing semicolon, and reject internal semicolons outside string literals.
+4. **Block write, schema, and memory-bomb vocabulary:** Rejects `insert`, `update`, `delete`, `replace`, `create`, `drop`, `alter`, `vacuum`, `reindex`, `attach`, `detach`, `pragma`, and `recursive`, plus `load_extension`, `zeroblob`, and `randomblob` anywhere as function calls.
+5. **Five-view allowlist:** Every `FROM` and `JOIN` target must be a query-local CTE or one of five read-only views (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), capped at 6 references total. Raw tables (`activity_log`, `settings`, `oauth_tokens`, `source_credentials`) stay unreachable.
+6. **Named parameters only:** Query binds must use `:param` names declared in `inputSchema`. Positional `?` parameters are rejected.
+7. **Parenthesis depth and output caps:** Tracking parenthesis balance protects the `200`-row cap, paired with a ~50 KB JSON output limit and 200-character cell clipping.
+8. **Live schema verification on save:** Before saving, Unicorn validates the query against the real view columns in SQLite so typos fail on definition instead of at runtime.
+
+### Errors written for self-repair
+
+Generic `"Invalid SQL"` errors waste turns while the model guesses what failed. Every `ToolGuardError` returns a machine `code`, a 30-character slice around the exact offending token (`fragment(sql, token.start)`), and a concrete `hint`.
+
+Both `define_tool` and `install_tool` (from `TuuHub/unicorn-tools`) run through this exact pipeline, so a community tool passes the same guard as one you define yourself.

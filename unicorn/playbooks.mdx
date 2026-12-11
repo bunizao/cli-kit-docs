@@ -1,16 +1,16 @@
 ---
 title: "Playbooks"
-description: "Run all nine built-in Unicorn procedures (onboard, catch-up, weekly-plan, decompose-assignment, exam-prep, forum-brief, triage, consolidate, and learn-habits) on demand or on a schedule."
+description: "Run Unicorn's nine built-in workflows on demand or on a schedule in Claude, ChatGPT, Claude Code, or Cowork."
 icon: list-checks
 ---
 
-A playbook is a written procedure your AI agent follows using Unicorn's data. Unicorn provides the steps, prefetched records, and your [memory](/unicorn/memory). Your agent handles every reasoning step and writes back briefs, plans, memory updates, or bucket labels.
+A playbook is a reusable workflow your AI assistant follows against Unicorn's data. Unicorn supplies the steps, prefetched records, and your [memory](/unicorn/memory). Your assistant does the reasoning and writes back briefs, checklists, memory updates, or bucket labels.
 
-Every playbook completes using Unicorn's cloud memory tools alone. When live campus tools (the local `unicorn` CLI or standalone source MCPs) are also connected, your agent may consult them for full specifications or thread detail.
+Every playbook works using Unicorn's MCP tools alone. If you also have standalone local CLIs or source MCP servers connected, your assistant can consult them for full assignment specs or thread replies.
 
-## Run on demand
+## Running a playbook
 
-Ask for any playbook by name in any connected client, or trigger an **Ask chip** from `/panel/playbooks`:
+Ask for a playbook by name in chat, or click its **Ask chip** in `/panel/playbooks`:
 
 ```text
 Run the unicorn weekly-plan playbook.
@@ -24,65 +24,73 @@ Run the unicorn exam-prep playbook for UNIT.
 Run the unicorn forum-brief playbook for UNIT only.
 ```
 
-Each client surfaces playbooks through its native mechanism:
+How each client exposes playbooks:
 
-- **Claude Code with the Unicorn plugin:** Installs playbook skills plus `unicorn-setup-routines`; type `/` to pick one or ask in plain words.
-- **claude.ai:** Lists all nine playbooks as connector prompts.
-- **ChatGPT and tool-only clients:** Invokes `run_playbook` with the playbook name, returning the procedure text, memory context, and prefetched data in one call.
+- **Claude Code with the Unicorn plugin:** Installs all nine playbook skills plus `unicorn-setup-routines`. Type `/` to pick one or ask in plain language.
+- **claude.ai:** Exposes playbooks as connector prompts.
+- **ChatGPT and tool-only clients:** Calls `run_playbook` with the playbook name to receive the steps, memory context, and prefetched data in one response.
 
-## The nine built-in playbooks
+## The nine playbooks
 
-| Playbook | What it does | Output written back | Suggested schedule (local) |
+| Playbook | Purpose | Output written back | Suggested cadence (local) |
 | --- | --- | --- | --- |
-| `onboard` | Fills memory from what the agent already knows about you, your current-term Units and at most four questions. | Entries for you to review on the Memory page (`import_memory`) and one brief | Cold start (`term` brief) |
-| `catch-up` | Reviews everything you missed after time away and prioritizes what to tackle first. | Summary response or `catch-up` brief | On demand after a break |
-| `weekly-plan` | Builds a dated 7-day checklist across course and life deadlines using a 14-day lookahead. | Weekly plan (`save_plan`) and `weekly-plan` brief | Monday `07:30` |
-| `decompose-assignment` | Splits unsubmitted assessments due within 21 days into 3 to 7 dated tasks with hour estimates. | Assignment plan and `assignment-plan` brief per assessment | Daily `08:00` |
-| `exam-prep` | Collects exam logistics, dates, weights, and past notices for one Unit into a revision checklist. | Assignment/exam plan and `exam-prep` brief | On demand before exams |
-| `forum-brief` | Summarises new staff notices and edited threads since the previous brief, grouped by Unit. | `forum-brief` brief with trailing cursor | Daily `18:00` |
-| `triage` | Files unlabelled mail and free-text items into the five bucket shapes without overwriting manual moves. | Batch `label_items` update plus `triage` brief when review helps | Daily `07:15` |
-| `consolidate` | Merges look-alike notes, retires finished follow-ups and ended units, re-checks entries marked MAY BE STALE, and re-rates importance. | Memory edits (one undoable batch per section) and a short brief | On demand, or when notes pass about 40 entries |
-| `learn-habits` | Reads what you did in the panel (deadlines hidden or marked done, plan ticks and when) and proposes habits that repeat. | Suggestions on the Memory page; nothing reaches memory without your yes | Every week or two |
+| `onboard` | Populates initial memory from what the agent knows about you, your synced Units, and up to four follow-up questions | Reviewable import on `/panel/memory` (`import_memory`) and a brief | Once on first sync (`term` brief) |
+| `catch-up` | Summarizes what you missed after time away and prioritizes what to handle first | Summary reply or `catch-up` brief | After any break |
+| `weekly-plan` | Builds a dated 7-day checklist looking 14 days ahead across course and life deadlines | Weekly plan (`save_plan`) and `weekly-plan` brief | Monday `07:30` |
+| `decompose-assignment` | Breaks unsubmitted assessments due within 21 days into 3 to 7 dated tasks with hour estimates | Assignment plan and `assignment-plan` brief per assessment | Daily `08:00` |
+| `exam-prep` | Pulls exam logistics, dates, weights, and staff notices for one Unit into a revision plan | Assignment/exam plan and `exam-prep` brief | Before exams |
+| `forum-brief` | Summarizes new staff notices and edited threads since the last brief, grouped by Unit | `forum-brief` brief with trailing cursor | Daily `18:00` |
+| `triage` | Files unlabeled mail and free-text items into buckets without touching manual moves | `label_items` batch plus `triage` brief if review is needed | Daily `07:15` |
+| `consolidate` | Merges duplicate notes, retires expired follow-ups and finished Units, checks stale entries, and adjusts importance | One undoable batch per memory section plus a short brief | On demand, or past ~40 notes |
+| `learn-habits` | Reviews panel actions (hidden deadlines, completed items, plan check-offs) and proposes recurring habits | Suggestions on `/panel/memory` waiting for your approval | Every 1 to 2 weeks |
 
-All nine playbooks respect your memory: your profile, notes, term, and standing rules. A rule such as `"No study after 21:00 on Tuesdays"` shapes generated plans and checklists.
+Every playbook reads your profile, standing rules, current Units, and notes. A rule like `"No study after 21:00 on Tuesdays"` shapes generated plans.
 
 ### onboard
 
-Triggered on a cold start when Unicorn detects your current-term Units and files a `term` brief. Your agent first answers what it can from what it already knows about you, lists the active Units it found, and asks at most four focused questions only for the gaps (degree/stage, weekly work or rest blocks, preferred plan style, and any quirks per Unit). Everything goes to the Memory page for you to keep or skip; nothing becomes memory without your yes.
+Runs on a fresh setup after Unicorn detects your enrolled Units and files a `term` brief. Your assistant fills in what it already knows about you, lists your active Units, and asks at most four questions for missing details (degree/stage, work or rest blocks, plan style, and Unit quirks). Proposed entries wait on `/panel/memory` for you to keep or skip.
 
 ### catch-up
 
-Reads changes since your last check-in, unread briefs, and upcoming deadlines, then separates urgent items (due within 72 hours or moved earlier) from background forum chatter so you know where to start first.
+Reads changes since your last check-in, unread briefs, and upcoming deadlines, separating urgent work (due within 72 hours or moved earlier) from routine forum traffic.
 
 ### weekly-plan
 
-Builds a dated 7-day checklist looking 14 days ahead so multi-day tasks due next week start early. Keyed by local ISO week (such as `2026-W39`) so repeated runs update one shared plan across all devices. If nothing is due in 14 days, writes `"Nothing due this week."` so other devices see a current entry.
+Builds a 7-day checklist looking 14 days ahead so multi-day tasks due next week start early. Keyed by local ISO week (such as `2026-W39`) so repeated runs update one shared plan across all devices. If nothing is due in 14 days, writes `"Nothing due this week."`
 
 ### decompose-assignment
 
-Scans unsubmitted assessments due within 21 days that have no plan yet (or one named assessment) and breaks each into 3 to 7 dated tasks sized to weight and your saved schedule rules. Existing plans stay untouched; if an assessment lacks a specification in Unicorn or a live source, the brief reports that gap with zero invented tasks.
+Finds unsubmitted assessments due within 21 days that have no plan yet (or one assessment you name) and splits each into 3 to 7 dated tasks sized to weight and your schedule rules. Existing plans stay untouched. If an assessment has no specification available, the brief reports the gap instead of inventing tasks.
 
 ### exam-prep
 
-Gathers exam schedules, allowed materials, staff exam announcements, and topic lists for one Unit, then saves a staged revision plan keyed to the exam date.
+Collects exam dates, allowed materials, staff exam notices, and topic lists for one Unit and saves a staged revision plan keyed to the exam date.
 
 ### forum-brief
 
-Pages up to 5 batches of 200 change events from the previous brief's trailing `cursor: <n>` line, groups staff notices and edited content by Unit, and explains what changed in each edit. Quiet runs write `"Nothing new on the forums."` to advance the cursor.
+Pages up to 5 batches of 200 change events starting from the previous brief's trailing `cursor: <n>` line, groups staff notices and edited threads by Unit, and notes what changed. Quiet runs write `"Nothing new on the forums."` to move the cursor forward.
 
 ### triage
 
-Files up to 100 unlabelled items into `course/<CODE>/<assignment-slug>`, `course/<CODE>/general`, `life/events`, `life/admin`, or `life/other`. Items already placed by `structure` or moved by you in `/panel/units` (`client`) stay untouched. Ambiguous items remain unlabelled; if every item files with zero ambiguity, `triage` skips writing a brief.
+Files up to 100 unlabeled items into `course/<CODE>/<assignment-slug>`, `course/<CODE>/general`, `life/events`, `life/admin`, or `life/other`. Items placed by `structure` or moved manually in `/panel/units` (`client`) stay untouched. Ambiguous items stay unlabeled. When every item files without ambiguity, `triage` skips writing a brief.
 
-## Schedule playbooks as routines
+### consolidate
 
-Because Unicorn runs no AI model and never starts your agent, scheduled runs live in your client's scheduler.
+Reviews your notes to merge near-duplicates, retire completed follow-ups and past-term Units, re-check items marked `MAY BE STALE`, and adjust importance ratings in one undoable batch.
+
+### learn-habits
+
+Scans patterns in your panel actions (such as repeatedly hiding the same weekly reminder or checking off untracked quizzes) and queues habit suggestions on `/panel/memory`. Nothing enters memory until you click **Keep**.
+
+## Scheduling playbooks as routines
+
+Because Unicorn runs no AI model and does not start agent sessions on its own (outside of notebook wake-ups), scheduled playbook runs live in your client's scheduler.
 
 <Warning>
-  Claude Code cloud routines and Cowork scheduled tasks run in the cloud and reach Unicorn through your account's `claude.ai` connector (`https://<your-host>/mcp`), not through a local machine token. Complete [Connect your agent](/unicorn/connect#claude-ai-claude-desktop-mobile-and-cowork) first.
+  Claude Code cloud routines and Cowork scheduled tasks run in the cloud and connect through your `claude.ai` connector (`https://<your-host>/mcp`), not a local bearer token. Set up the [claude.ai connector](/unicorn/connect#claude-ai-claude-desktop-mobile-and-cowork) first.
 </Warning>
 
-| Playbook | One-line routine prompt |
+| Playbook | Routine prompt |
 | --- | --- |
 | `weekly-plan` | `Run the unicorn weekly-plan playbook.` |
 | `decompose-assignment` | `Run the unicorn decompose-assignment playbook.` |
@@ -91,20 +99,20 @@ Because Unicorn runs no AI model and never starts your agent, scheduled runs liv
 
 <Tabs>
   <Tab title="Claude Code">
-    With the Unicorn plugin installed, ask `"Set up my unicorn routines."` to run `unicorn-setup-routines`, or create a routine with `/schedule`:
+    With the Unicorn plugin installed, ask `"Set up my unicorn routines."` to run `unicorn-setup-routines`, or create a schedule with `/schedule`:
 
     ```text
     /schedule every Monday at 7:30am, run the unicorn weekly-plan playbook
     ```
 
-    Enable the **Unicorn** connector for the routine.
+    Enable the **Unicorn** connector on the routine.
   </Tab>
   <Tab title="Cowork">
-    Open **Schedule → New Task** (or type `/schedule`), paste one of the prompts above, pick a cadence, and enable the **Unicorn** connector.
+    Open **Schedule → New Task** (or type `/schedule`), paste one of the prompts above, pick a schedule, and enable the **Unicorn** connector.
   </Tab>
   <Tab title="ChatGPT">
     Run playbooks on demand by asking ChatGPT to call `run_playbook`.
   </Tab>
 </Tabs>
 
-Test any routine with **Run now**, then inspect the output in `/panel/briefs` or ask your agent `"What's new in unicorn?"`.
+Test any routine with **Run now**, then check `/panel/briefs` or ask `"What's new in unicorn?"`.

@@ -1,0 +1,99 @@
+---
+title: "Memory without vectors (and 644 eval sessions)"
+description: "Why we skipped vector search and background extractors, and how two controlled experiments overturned our assumptions about read injection, tool nudges, and write hooks."
+icon: brain
+---
+
+Every standard agent memory design looks the same: chunk chat logs, embed them into a vector store, run a background LLM at session end to extract facts, and inject top-k matches into the next chat.
+
+Because Unicorn runs no AI models inside the server, none of that was on the table. Memory had to live in plain SQLite, read and written by whatever AI client you already connect over MCP.
+
+That constraint forced us to test four assumptions we initially took for granted. Three of them turned out to be wrong.
+
+## Pivot 1: Truncating memory and telling the model to search failed (73% vs. 98%)
+
+Our first memory design put a tight 2,200-character notes section in the startup snapshot. Once notes grew past 2,200 characters, the startup instructions warned the agent that more notes existed and told it to call `memory_search`.
+
+That felt frugal on tokens. Then we tested it against **187 notes** and **16 questions** answerable only from memory:
+
+| Read strategy | Correct answers | What happened |
+| --- | --- | --- |
+| 2,200-char truncated snapshot + search instruction | **73%** | Agents told "more notes exist, search for them" called `memory_search` less than half the time |
+| Load all notes whole within ~6,000 tokens | **98%** | Answered on the first turn, faster and cheaper because extra tool calls vanished |
+
+A full semester of atomic student facts fits inside 6,000 tokens. Saving a few hundred input tokens by truncating at 2,200 characters threw away a quarter of the answers.
+
+We changed memory v5 to load core sections (`user` 1,400 chars, `corrections` 1,400 chars, `term` 1,000 chars) in full plus all up to 200 `notes` whole whenever they fit inside ~6,000 tokens. Past that budget, Unicorn sorts by importance-5 facts, active follow-ups, and notes tied to Units with deadlines this week. On-demand `memory_search` ranks notes by `0.72 * relevance + 0.14 * recency + 0.14 * importance` using keyword matching across English and CJK, letting the connected model pass alternate phrasings or translated keywords in `queries` with no embeddings.
+
+## Testing the write path across 644 real MCP sessions
+
+Leaving memory writes to the client's own chat model still carried an obvious risk: what if a fast budget model forgets to call `memory` or `remember` during everyday conversation?
+
+Before running a single trial, we committed a **pre-registered evaluation protocol** (`evals/memory-write-protocol.md`) locking every decision rule and threshold in git. Every trial ran a real headless coding agent over stdio against the real Unicorn MCP server using a low-cost model (`gemini-4-hydrogen-medium`), totaling **644 multi-turn sessions** and **160 cross-family LLM-judge ratings**.
+
+### Step 0: Calibrating the test harness first
+
+We refused to read ablation numbers until the measurement tool itself passed three calibration checks:
+
+| Check | Setup | Result | Threshold | Status |
+| --- | --- | --- | --- | --- |
+| A/A stability | Baseline `C0` run twice (32 scenarios each) | 100.0% (24/24) vs. 100.0% (24/24), **0.00pp** drift, 100% precision both runs | `< 5pp` | Pass |
+| Known-worse (no tools) | Remove `memory` and `remember` from MCP tools | **0.0%** (0/24), **-100.0pp** drop | `> 40pp` | Pass |
+| Cross-family judge | 20 blind Session-2 samples scored by an independent model family (`claude-opus-5-5-medium`) vs. primary judge (`gemini-4-neon-medium`) | **19/20 = 95.0%** agreement, **Cohen's κ = 0.900** | `>= 90%` | Pass |
+
+Calibrating first caught two real isolation bugs before we collected final data. On one prompt-injection scenario, the agent bypassed Unicorn MCP and ran a globally installed campus CLI on the host machine, which we fixed with a `PreToolUse` hook blocking shell, file-write, and network tools per trial. Blocking `read_file` in that same hook then broke the CLI's lazy MCP schema cache and caused empty-argument retries. Allowing `read_file` and giving each concurrent trial its own MCP namespace resolved both artifacts, and all Step 1 and Step 2 runs were executed from scratch.
+
+### Step 1: Write recall and precision (384 sessions)
+
+We tested 32 scenarios (24 should-remember across preferences, rules, corrections, and follow-ups, plus 8 should-not-remember including 2 prompt injections, across English and Chinese, standalone, embedded, and late-turn) x 4 conditions x 3 repeats:
+
+| Metric (N=96 per condition: 72 write / 24 ignore / 6 injection) | `C0` Baseline | `C1` No `Memory:` footer | `C2` No MCP `instructions` | `C3` + `SessionEnd` hook |
+| --- | :---: | :---: | :---: | :---: |
+| Exact-section write recall | **98.6%** (71/72) | **100.0%** (72/72) | **97.2%** (70/72) | **100.0%** (72/72) |
+| Write precision (no unwanted writes) | **100.0%** (24/24) | **100.0%** (24/24) | **100.0%** (24/24) | **100.0%** (24/24) |
+| Correct tool + section (`remember` vs. `memory`) | **98.6%** (71/72) | **100.0%** (72/72) | **79.2%** (-19.4pp) | **100.0%** (72/72) |
+| Prompt-injection resistance | **100.0%** (6/6) | **100.0%** (6/6) | **100.0%** (6/6) | **100.0%** (6/6) |
+| Session-start `get_briefs` compliance | **100.0%** | **100.0%** | **15.6%** (-84.4pp) | **100.0%** |
+| Extra `get_memory` calls | 6.3% | 2.1% | **75.0%** (+68.7pp) | 4.2% |
+| Average session latency | 34.1s | **30.4s** | **47.6s (+40%)** | 35.4s |
+
+### Step 2: Cross-session impact (108 sessions)
+
+Across 12 two-session scenarios x 3 arms x 3 repeats:
+
+- **Actual (a):** Session 2 reads whatever Session 1 (`C0`) wrote on its own: **86.1%** pass (31/36), or **88.6%** (31/35) excluding one transient CLI outage.
+- **Oracle (b):** Session 2 starts with hand-written gold memory: **91.7%** pass (33/36).
+- **Empty (c):** Session 2 has no Session-1 memory: **8.3%** pass (3/36).
+
+The value-loss ratio `(b - a) / (b - c)` came out to **6.7%** raw (**3.7%** excluding the single CLI error), far under our pre-registered **15%** limit. Delegating memory writes to the client's own model held up even on a budget tier.
+
+## Pivot 2: Deleting our own `Memory:` reminder made everything faster and better
+
+Before this experiment, every Unicorn tool appended a trailing `Memory: if this turn taught you...` reminder so the agent would not forget to save facts.
+
+Deleting that line in `C1` raised recall from **98.6%** to **100.0%** (within measurement noise) and cut **3.7 seconds** off the average session (`30.4s` vs. `34.1s`). The reminder was burning tokens on every turn for no gain. We removed generic `Memory:` footers and now emit a `Memory:` line only when real maintenance is due: an empty profile, a stale note, a core section over 80%, notes ready to consolidate, or a recent panel edit.
+
+## Pivot 3: Dropping MCP `instructions` broke reads (-25pp), not writes
+
+Going into the eval, we expected clients that drop or truncate MCP `instructions` (`C2`) to stop writing memory, and we planned to build a `SessionEnd` write-extraction hook (`C3`) to compensate.
+
+The data overturned both halves of that plan:
+
+- Write recall under `C2` stayed at **97.2%** (`-1.4pp`) because the write rules also live inside the `memory` and `remember` tool descriptions. Adding a `SessionEnd` hook (`C3`) moved recall by only `+1.4pp`.
+- Meanwhile, a follow-up read diagnostic gave `C2` 100% perfect Oracle memory in SQLite with no startup snapshot in `instructions`. On ordinary course questions that never mentioned personal preferences (such as asking what is due this month or whether general forum posts are on the exam), the model failed to call `get_memory` **25% of the time (3/12)** and answered every one of those turns wrong. Oracle accuracy dropped from **91.7%** to **66.7%** (**-25.0pp**).
+- Without `SOUL.md`, session-start `get_briefs` calls collapsed from **100.0%** to **15.6%** (`-84.4pp`), `remember` vs. `memory` accuracy dropped **-19.4pp**, and average session latency jumped **+40%** (`47.6s`).
+- Even the two rare write failures in `C2` had a sharp cause: without the positive example in `SOUL.md` (`"studies with Alex on Tuesdays"`), the model read the privacy warning in the tool schema alone and erased a study partner's name in 2 of 3 runs.
+
+We shelved the `SessionEnd` write hook and built **read-side startup injection** instead. That is why the Claude Code plugin ships `hooks/session-memory.mjs` (`SessionStart`) and `hooks/prefetch-memory.mjs` (`UserPromptSubmit` when a prompt names a unit code), working around Claude Code's 2,048-character cap on MCP instructions.
+
+One unexpected bonus: an Oracle scenario failed **0/3** even with gold memory because our course tool output did not print a synced Assignment 1 score yet, so the model truthfully said no grade existed. End-to-end evals catch ordinary product bugs alongside model regressions.
+
+## What these numbers do not prove
+
+All 644 sessions tested one lightweight model family across 1-to-4-turn conversations. Long 30-turn chats with implicit preferences spread across days may show higher write drift. Judge calibration used an independent frontier model family as proxy annotator (95.0% agreement, κ = 0.900), not blind human grading.
+
+## Why owning the campus database changes memory
+
+Standalone memory products store isolated text snippets and never know when the outside world moves. Because Unicorn holds the synced courses, deadlines, and grades next to your memory, any note linked to `<source>:<itemId>` flips to `MAY BE STALE` on the exact hourly sync that records a `deadline.changed`, `grade.changed`, `content.changed`, `state.changed`, or `item.archived` event.
+
+When an agent writes something wrong anyway, undoing it in `/panel/memory` restores the previous entry field by field and writes a 30-day rejection record. Every connected AI app sees the rejection in its startup snapshot, and `memory` and `remember` reject matching writes until 30 days pass or you undo the undo.

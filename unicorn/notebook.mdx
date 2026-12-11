@@ -1,44 +1,57 @@
 ---
 title: "Notebook"
-description: "Keep notes that you and your agents share, and leave your agent a message it picks up in its next session."
+description: "Keep shared markdown notes with your AI assistants and leave messages that wait for your next chat or wake an agent automatically."
 icon: notebook-pen
 ---
 
-The notebook is a set of notes that you and every connected agent can read. Use it for drafts, checklists and summaries you want to keep, and to leave your agent a message without opening a chat.
+The notebook holds longer markdown pages shared between you and every connected AI assistant. Use it for assignment drafts, revision checklists, and study notes, or to leave a task for your agent without opening a chat.
 
-Notes are not [memory](/unicorn/memory). Memory holds short facts that every session loads; a note is a page you or an agent come back to when you need it.
+[Memory](/unicorn/memory) holds short facts loaded into every session. A notebook note is a full page you or an agent open when needed.
 
 ## Write notes in the panel
 
-Open `/panel/notes`. Each note has a title and a body of up to 20,000 characters, and saves as you type. Pin the notes you use most, archive the ones you are done with, and search titles, bodies and replies. The list filters to **All**, **For your agent** or **Archived**.
+Open `/panel/notes`. Each note has a title and a body up to 20,000 characters that saves as you type. You can pin frequently used notes, archive finished ones, search titles, bodies, and replies, and filter the list by **All**, **For your agent**, or **Archived**.
 
-The **Notes** card on the Overview is for quick capture: type one line and press Enter. It shows your latest four notes.
+For quick capture, the **Notes** card on `/panel` lets you type one line and press Enter, and shows your four latest notes.
+
+<Note>
+  If you previously wrote in the Overview's older private Notes scratchpad, it stays private and hidden from agents. It appears on `/panel/notes` as a private note that you can move into shared notes or delete whenever you choose.
+</Note>
 
 ## Leave your agent a message
 
-Mark any note **For my agent**. It stays open until an agent replies.
+Mark any note **For my agent** to queue it for a reply:
 
-1. You write "Find out whether the UNIT exam is open book" and mark it **For my agent**.
-2. The next time any app connects (Claude, ChatGPT, Claude Code), its instructions list your open messages, so the agent sees it without being asked.
-3. The agent answers with a reply. The reply appears under your note on `/panel/notes`, and the message closes.
-4. Press **Ask again** to reopen it.
+1. Write a note such as `"Find out whether the UNIT exam is open book"` and mark it **For my agent**.
+2. The next time any connected app (Claude, ChatGPT, Claude Code) starts a session, its instructions list your open messages so the agent sees them right away.
+3. The agent posts a reply, which appears under your note on `/panel/notes` and closes the message.
+4. Click **Ask again** anytime to reopen it.
 
-The sidebar counts messages still waiting for an agent. Nothing is stored on the agent's side, so a fresh chat or a new device starts with every open message.
+The sidebar badge counts open messages waiting for a reply. Because open messages live in Unicorn instead of one chat client, every device and AI app sees them.
 
-<Note>
-  Unicorn cannot start a conversation with your agent on its own: an AI app only talks to Unicorn while it is answering you or running a scheduled task. Your message is picked up in the next session.
-</Note>
+## Wake an agent on new messages
+
+By default, a message waits until you open a chat. Add a wake-up target in `/panel/connect` (step 4) so Unicorn triggers an agent as soon as you leave a message:
+
+- **Claude Code routine:** Create a routine with the Unicorn connector (copy the prompt from `/panel/connect`), enable an API trigger, and paste its URL and token. Unicorn triggers the routine with your note, and the session link appears under the note.
+- **Webhook:** Any public `https://` endpoint receives a signed JSON payload (Standard Webhooks signatures with a `whsec_` secret displayed once). Connect it to n8n, Zapier, Make, a GitHub Action, or your own script. If your endpoint responds with a run URL, Unicorn displays that link under the note.
+
+Wake-ups trigger only when you mark a note **For my agent**, click **Wake now**, or click **Ask again**. Autosaving while you type never fires a wake-up.
+
+You can configure up to five wake-up targets. URLs and tokens are stored encrypted, the panel displays only the name, hostname, and last delivery status, and no MCP tool can read or modify them.
+
+When an agent replies, creates a note for you, or appends to one of yours, Unicorn alerts you over your enabled notification channels (held during quiet hours). Toggle this under **Notes from your agent** in `/panel/notifications`.
 
 ## What agents can do
 
-Agents use two door tools:
+Agents interact with your notebook through two tools:
 
-- `notebook` lists notes (pinned first), searches them, reads one in full, or lists only the open messages for the agent.
-- `write_note` adds a note of the agent's own, appends to any note (signed with the agent's name), replies to your message, pins or unpins a note, and edits or archives only notes the agent wrote.
+- `notebook`: Lists notes (pinned first), searches them, reads a full note, or lists open messages waiting for a reply.
+- `write_note`: Creates a new agent-authored note, appends a signed update to any note, replies to your message, pins or unpins a note, and edits or archives notes written by agents.
 
-An agent can never rewrite or archive a note you wrote. Every call shows up in `/panel/activity`.
+An agent can never overwrite or archive a note you wrote. Every call is recorded in `/panel/activity`.
 
-## Everyday prompts
+## Example prompts
 
 ```text
 Check my unicorn notebook for anything I left for you.
@@ -50,7 +63,7 @@ Write a unicorn note with a revision checklist for UNIT and pin it.
 
 <Columns cols={2}>
   <Card title="Memory" icon="brain" href="/unicorn/memory">
-    Short facts every session loads, with history and undo.
+    Short facts loaded at the start of every session, with history and undo.
   </Card>
   <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
     Exact parameters for notebook and write_note.

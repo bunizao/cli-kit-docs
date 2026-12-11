@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Unicorn",
-  "description": "Unicorn: one campus CLI for Moodle, Ed Discussion, and OnTrack with an optional zero-LLM memory layer, plus the standalone moodle-cli, edstem-cli, and ontrack tools.",
+  "description": "Unicorn remembers your campus courses, deadlines, and notes for your AI assistant, alongside standalone CLIs for Moodle, Ed Discussion, and OnTrack.",
   "colors": {
     "primary": "#0A0A0A",
     "light": "#FAFAFA",
@@ -54,7 +54,7 @@
     "primary": {
       "type": "button",
       "label": "Try the demo",
-      "href": "https://unicorn-demo.bunizao.workers.dev/panel"
+      "href": "https://try-unicorn.tuuhub.com/login?next=%2Fpanel"
     }
   },
   "footer": {
@@ -308,6 +308,16 @@
             "group": "Developers",
             "pages": [
               "developers/index"
+            ]
+          },
+          {
+            "group": "Inside Unicorn",
+            "pages": [
+              "developers/design-philosophy",
+              "developers/persistent-auth",
+              "developers/memory-without-vectors",
+              "developers/safe-agent-writes",
+              "developers/tenant-isolation"
             ]
           },
           {

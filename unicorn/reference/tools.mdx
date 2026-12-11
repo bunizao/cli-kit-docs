@@ -1,323 +1,323 @@
 ---
 title: "Tool reference"
-description: "Complete reference for Unicorn's door tools, playbook prompts, admin tools, change types, and bucket shapes."
+description: "Complete reference for Unicorn's MCP tools, prompts, admin tools, change event types, and bucket formats."
 sidebarTitle: "Tools"
 icon: book-open
 ---
 
-You speak to your agent in plain language as described in [Daily use](/unicorn/daily-use), and your agent selects the matching tool on Unicorn. This page documents the exact tool surface, inputs, defaults, limits, widget bindings, and outputs across both MCP endpoints.
+This page documents every tool, parameter, default, limit, widget binding, prompt, and admin endpoint exposed by Unicorn. For everyday usage examples, see [Daily use](/unicorn/daily-use).
 
-## Connections
+## Endpoints
 
 Unicorn exposes two separate MCP endpoints:
 
-| Connection | Endpoint | Authentication | Exposed surface | Purpose |
+| Endpoint | URL | Authentication | Surface | Purpose |
 | --- | --- | --- | --- | --- |
-| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 22 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
-| **Admin** | `https://<your-worker>.workers.dev/mcp/admin` | Admin token bearer only (self-deployed Workers only; disabled on hosted servers) | 17 operator tools | Inspecting data, managing source manifests, and defining or installing custom tools ([Custom tools](/unicorn/custom-tools#mount-the-admin-connection)) |
+| **Main (`/mcp`)** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 22 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily assistant use |
+| **Admin (`/mcp/admin`)** | `https://<your-worker>.workers.dev/mcp/admin` | `ADMIN_TOKEN` bearer only (self-deployed Workers only, disabled on hosted servers) | 17 operator tools | Raw inspection, manifests, and custom tools ([Mount the admin connection](/unicorn/custom-tools#mount-the-admin-connection)) |
 
-### Output, errors, and write scope
+### Response format and write scope
 
-- **Door tools** return complete plain text paired with structured data. A successful text result ends with a `Next:` follow-up line. When memory needs attention, a `Memory:` line comes first: an empty profile, an entry marked MAY BE STALE, a core section over 80% full, notes that need consolidating, or a dated follow-up older than 21 days. Failures return `Error (code): message` followed by a `Next:` hint line.
-- **Admin tools** return JSON text without `Memory:` or `Next:` lines. Failures return a JSON error object with a message (and, for custom-tool commands, an error code and fix hint).
-- **Write scope**: No tool on either connection writes to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Tools marked **Writes Unicorn state** modify only data stored inside your deployment (briefs, plans, labels, memory, notes, settings, links, manifests, or custom tools). Every door call also logs to `activity_log` for 30 days.
+- **Main tools** return complete plain text alongside structured data. Successful text responses end with a `Next:` hint line. When memory needs attention (empty profile, a stale entry, core over 80%, notes ready to consolidate, or a dated follow-up over 21 days old), a `Memory:` line appears right above `Next:`. Errors return `Error (code): message` with a `Next:` line.
+- **Admin tools** return JSON text without `Memory:` or `Next:` footers. Errors return a JSON object with a message (plus error code and fix hint for custom-tool operations).
+- **Write scope:** No tool on either endpoint writes to Ed Discussion, Moodle, Canvas, Gmail, or GitHub. Tools marked **Writes Unicorn state** only modify data inside your Unicorn deployment. Every `/mcp` call logs to `activity_log` for 30 days.
 
-## Door tools
+## Built-in tools (`/mcp`)
 
-### get_briefs
+### `get_briefs`
 
-List briefs left in your inbox by the daily digest or playbooks. Call at session start. Read-only. Widget: Briefs.
+Lists briefs from the morning digest and playbooks. Read-only. Widget: **Briefs**.
 
 <ParamField path="unreadOnly" type="boolean" default="true">
   Set to `false` to include already-read briefs.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  Maximum number of briefs to return, from `1` to `100`.
+  Maximum briefs to return (`1` to `100`).
 </ParamField>
 
-Returns `briefs` (newest first, with full body never truncated) and `unread` (total unread count across all briefs, not only this page).
+Returns `briefs` (newest first, full body untruncated) and `unread` (total unread count across all briefs).
 
-### ack_briefs
+### `ack_briefs`
 
-Mark briefs as read so `get_briefs` stops returning them by default. Never deletes briefs. **Writes Unicorn state**. No widget.
+Marks briefs as read so `get_briefs` skips them by default. Never deletes briefs. **Writes Unicorn state**.
 
 <ParamField path="ids" type="string[]" required>
-  Brief IDs from `get_briefs`, between `1` and `100` entries.
+  Brief IDs from `get_briefs` (`1` to `100` entries).
 </ParamField>
 
-Returns `acknowledged` (how many briefs transitioned to read).
+Returns `acknowledged` (count of briefs marked read).
 
-### write_brief
+### `write_brief`
 
-File a finished playbook result as a durable brief. Idempotent on `kind` + `idempotencyKey`: a retry with the same key does nothing and creates no duplicate. **Writes Unicorn state**. No widget.
+Saves a durable brief. Idempotent on `kind` + `idempotencyKey` so retries never create duplicates. **Writes Unicorn state**.
 
 <ParamField path="kind" type="string" required>
-  Lowercase words joined by hyphens (kebab-case), up to `40` characters (for example `weekly-plan` or `forum-brief`).
+  Lowercase kebab-case label, up to `40` characters (such as `weekly-plan` or `forum-brief`).
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  What the brief is about, such as an ISO week or unit code, from `1` to `200` characters.
+  Topic such as an ISO week or unit code (`1` to `200` characters).
 </ParamField>
 
 <ParamField path="title" type="string" required>
-  Brief title, from `1` to `200` characters.
+  Brief title (`1` to `200` characters).
 </ParamField>
 
 <ParamField path="body" type="string" required>
-  Markdown content, from `1` to `20,000` characters.
+  Markdown body (`1` to `20,000` characters).
 </ParamField>
 
 <ParamField path="idempotencyKey" type="string" required>
-  Stable key across retries of one run (such as the ISO week or cursor), from `1` to `200` characters.
+  Stable key across retries of one run (`1` to `200` characters).
 </ParamField>
 
-Returns the stored brief (`id`, `kind`, `subject`, `title`, `body`, `createdAt`, `readAt`).
+Returns the saved brief (`id`, `kind`, `subject`, `title`, `body`, `createdAt`, `readAt`).
 
-### changes_since
+### `changes_since`
 
-Page forward through change events after a saved position. Read-only. Widget: Changes.
+Pages forward through change events after a saved cursor. Read-only. Widget: **Changes**.
 
 <ParamField path="cursor" type="string">
-  Digits-only `nextCursor` from a previous call. Omit to get the latest `20` changes (when omitted, returns up to `20` changes with `hasMore: false`, regardless of `limit`).
+  Digits-only `nextCursor` from a previous call. When omitted, returns the latest `20` changes with `hasMore: false` regardless of `limit`.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="100">
-  Maximum number of events to return, from `1` to `500` (applies when `cursor` is provided).
+  Maximum events to return (`1` to `500`, used when `cursor` is passed).
 </ParamField>
 
 <ParamField path="course" type="string">
-  Unit code, to include only that course's changes.
+  Unit code filter.
 </ParamField>
 
 <ParamField path="types" type="string[]">
-  Restrict to specific [change types](#change-types). Legacy change type names also work.
+  Filter by [change types](#change-types). Legacy names also work.
 </ParamField>
 
-Returns `events` (oldest to newest), `nextCursor`, `hasMore`, and `counts` per change type over the returned `events`.
+Returns `events` (oldest to newest), `nextCursor`, `hasMore`, and `counts` by type over the returned batch.
 
-### course
+### `course`
 
-Get one course joined across every source, grouped into assignment buckets (with due dates, submission state, and staff answers) plus a general bucket. Read-only. Widget: Course.
+Returns one course joined across every connected source, grouped into assignment buckets plus a general bucket, alongside notes tagged for that Unit. Read-only. Widget: **Course**.
 
 <ParamField path="code" type="string" required>
-  Unit code, from `1` to `20` characters.
+  Unit code (`1` to `20` characters).
 </ParamField>
 
-Returns `query`, `code`, `title`, `term`, `ambiguous`, `matches`, `sources`, `buckets` (assignment buckets ordered by due date, then `general`), and `unlabeled` (up to `50` newest unlabeled course items). When multiple offerings match with no single winner, returns `ambiguous: true` with every match in `matches` and never guesses.
+Returns `query`, `code`, `title`, `term`, `ambiguous`, `matches`, `sources`, `buckets` (assignment buckets by due date, then `general`), and `unlabeled` (up to `50` newest unlabeled items). When multiple offerings match with no single winner, sets `ambiguous: true` and lists every candidate in `matches`.
 
-### life
+### `life`
 
-Get non-course items grouped into `life/events`, `life/admin`, and `life/other`, plus up to `50` newest `unlabeled` non-course items. Takes no inputs. Read-only. No widget.
+Returns non-course items grouped into `life/events`, `life/admin`, and `life/other`, plus up to `50` newest unlabeled non-course items. Takes no parameters. Read-only.
 
-### search_items
+### `search_items`
 
-Search active item titles and bodies across every source using full-text search with substring fallback. Read-only. Widget: Deadlines.
+Searches active item titles and bodies across every source using full-text search with substring fallback. Read-only. Widget: **Deadlines**.
 
 <ParamField path="query" type="string" required>
-  Search text, from `1` to `200` characters.
+  Search text (`1` to `200` characters).
 </ParamField>
 
 <ParamField path="kind" type="string">
-  Restrict to one kind, such as `assessment` or `thread`.
+  Item kind filter (such as `assessment` or `thread`).
 </ParamField>
 
 <ParamField path="course" type="string">
-  Unit code.
+  Unit code filter.
 </ParamField>
 
 <ParamField path="since" type="string">
-  ISO timestamp; returns only items at or after this time.
+  ISO timestamp. Returns only items at or after this time.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  Maximum number of items to return, from `1` to `100`.
+  Maximum results (`1` to `100`).
 </ParamField>
 
-Returns `query` and `items` (each carrying `source`, `itemId`, `kind`, `title`, `url`, `timestamp`, `dueAt`, `state`, `course`, `bucket`, `topic`, `labeledBy`, `unlabeled`, `staff`, and `snippet`).
+Returns `query` and `items` (`source`, `itemId`, `kind`, `title`, `url`, `timestamp`, `dueAt`, `state`, `course`, `bucket`, `topic`, `labeledBy`, `unlabeled`, `staff`, `snippet`).
 
-### upcoming
+### `upcoming`
 
-List items with a deadline in the next N days across every course, ordered soonest first. Read-only. Widget: Deadlines.
+Lists upcoming deadlines across all courses, soonest first. Read-only. Widget: **Deadlines**.
 
 <ParamField path="days" type="integer" default="14">
-  Lookahead window in days, from `1` to `180`.
+  Lookahead window in days (`1` to `180`).
 </ParamField>
 
 <ParamField path="course" type="string">
-  Unit code.
+  Unit code filter.
 </ParamField>
 
 <ParamField path="includeOverdue" type="boolean" default="false">
-  Include missed deadlines from the last `90` days.
+  Include overdue items from the last `90` days.
 </ParamField>
 
 Returns up to `200` matching `items` ordered by due date.
 
-### get_plan
+### `get_plan`
 
-Read a saved weekly or assignment plan. Returns `plan: null` if none exists yet (not an error). Read-only. Widget: Plan.
+Reads a saved weekly or assignment checklist. Returns `plan: null` when none exists. Read-only. Widget: **Plan**.
 
 <ParamField path="kind" type="string" required>
   `weekly` or `assignment`.
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  For `weekly`, an ISO week such as `2026-W39`. For `assignment`, `<source>:<itemId>` matching `upcoming` or `search_items`. From `1` to `200` characters.
+  ISO week (such as `2026-W39`) for `weekly`, or `<source>:<itemId>` for `assignment` (`1` to `200` characters).
 </ParamField>
 
 Returns `plan` (`kind`, `subject`, `content`, `updatedAt`) or `null`.
 
-### save_plan
+### `save_plan`
 
-Save or overwrite a plan. Replaces the entire content, so read with `get_plan` first when editing. **Writes Unicorn state**. Widget: Plan.
+Creates or overwrites a plan. Replaces the entire body, so call `get_plan` first before editing. **Writes Unicorn state**. Widget: **Plan**.
 
 <ParamField path="kind" type="string" required>
   `weekly` or `assignment`.
 </ParamField>
 
 <ParamField path="subject" type="string" required>
-  Same format as `get_plan`, from `1` to `200` characters.
+  Same format as `get_plan` (`1` to `200` characters).
 </ParamField>
 
 <ParamField path="content" type="string" required>
-  Markdown plan body, from `1` to `20,000` characters. Use `- [ ]` and `- [x]` for checklist items.
+  Markdown checklist (`1` to `20,000` characters) using `- [ ]` and `- [x]`.
 </ParamField>
 
 Returns the saved `plan`.
 
-### notebook
+### `notebook`
 
-Read the notebook you and your agents share: notes, drafts, and messages you left for the agent. Without `id`, lists notes (pinned first, then newest) with their ids and opening lines. With `id`, returns the whole note. See [Notebook](/unicorn/notebook). Read-only. No widget.
+Reads the shared [notebook](/unicorn/notebook). Without `id`, lists notes (pinned first, then newest) with IDs and opening lines. With `id`, returns the full note. Read-only.
 
 <ParamField path="id" type="string">
-  A note id (`n_...`) to read in full.
+  Note ID (`n_...`) to read in full.
 </ParamField>
 
 <ParamField path="query" type="string">
-  Words to look for in titles, bodies and replies.
+  Search terms matched against titles, bodies, and replies.
 </ParamField>
 
 <ParamField path="forAgent" type="boolean" default="false">
-  Only messages left for the agent that have no reply yet.
+  Return only open messages marked **For my agent**.
 </ParamField>
 
 <ParamField path="archived" type="boolean" default="false">
-  Look in the archive instead.
+  Search archived notes instead.
 </ParamField>
 
 <ParamField path="limit" type="number" default="20">
-  Up to `100` notes.
+  Maximum notes (`1` to `100`).
 </ParamField>
 
-### write_note
+### `write_note`
 
-Write in the shared notebook; you see the result on `/panel/notes`. An agent can never rewrite or archive a note you wrote. **Writes Unicorn state**. No widget.
+Writes to the shared notebook (visible on `/panel/notes`). Agents can never edit or archive user-authored notes. **Writes Unicorn state**.
 
 <ParamField path="action" type="string" required>
-  - `add` `{ title?, body }`: a note of the agent's own
-  - `append` `{ id, text }`: add to any note, signed with the agent's name
-  - `reply` `{ id, reply }`: answer a message you left for the agent, which closes it
-  - `edit` `{ id, title?, body? }` and `archive` `{ id }`: only notes the agent wrote
+  - `add` `{ title?, body }`: create an agent-authored note
+  - `append` `{ id, text }`: append signed text to any note
+  - `reply` `{ id, reply }`: reply to a **For my agent** message and close it
+  - `edit` `{ id, title?, body? }` and `archive` `{ id }`: agent-authored notes only
   - `pin` and `unpin` `{ id }`
 </ParamField>
 
-Bodies and appended text take up to `20,000` characters; titles `120`; replies `4,000`.
+Limits: bodies and appends up to `20,000` characters, titles `120`, replies `4,000`.
 
-### get_settings
+### `get_settings`
 
-Read Unicorn's settings section by section, with what each field means and accepts: `general` (time zone, grade scale, sync, retention), `sources`, `gmail`, `notifications`, `overview` (which cards, in what order), `term` (semester weeks, breaks, exams), `timetable`, and `widgets` (each card's options). Sign-ins, tokens and channel secrets are shown only as connected or configured. Read-only. No widget.
+Reads Unicorn settings section by section (`general`, `sources`, `gmail`, `notifications`, `overview`, `term`, `timetable`, `widgets`) along with each field's description and accepted values. Credentials and channel secrets appear only as connected or configured status flags. Read-only.
 
 <ParamField path="section" type="string">
-  One section id. Omit for all.
+  Single section name. Omit to fetch all sections.
 </ParamField>
 
-### update_settings
+### `update_settings`
 
-Change settings in two steps. Called with `changes` alone, it saves nothing and returns the plan (each setting, old and new value, warnings) and a token. Called again with the same `changes` and `confirm` set to that token, it saves. If a setting moved in between, the token no longer matches and the call returns the fresh plan. Every save returns the call that undoes it. Sign-ins, tokens and channel secrets cannot be set here. **Writes Unicorn state**. No widget.
+Updates settings in two steps. Calling with `changes` alone saves nothing and returns a preview plan (old value, new value, warnings) plus a confirmation token. Calling again with the same `changes` and `confirm` saves the change and returns the undo call. If a value changed in between, the token expires and a fresh plan is returned. Credentials and secrets cannot be modified here. **Writes Unicorn state**.
 
 <ParamField path="changes" type="object" required>
-  `{ section: { field: value } }`, for example `{ "general": { "timezone": "Australia/Melbourne" } }`. Only the fields named change.
+  Nested map `{ section: { field: value } }`, such as `{ "general": { "timezone": "Australia/Melbourne" } }`. Only named fields change.
 </ParamField>
 
 <ParamField path="confirm" type="string">
-  The token from the plan you agreed to. Omit to get the plan.
+  Token from the preview plan. Omit on the first call.
 </ParamField>
 
-### get_memory
+### `get_memory`
 
-Read live memory entries with their ids: the core (`user`, `corrections`, `term`) and `notes`. Entries marked MAY BE STALE rest on a synced item that changed since. Read-only. No widget.
+Reads live memory entries with IDs across core (`user`, `corrections`, `term`) and `notes`. Entries linked to modified campus items carry `MAY BE STALE`. Read-only.
 
 <ParamField path="target" type="string">
-  Limit to one section: `user`, `notes`, `term`, or `corrections`.
+  Limit to `user`, `notes`, `term`, or `corrections`.
 </ParamField>
 
 <ParamField path="course" type="string">
-  Limit to entries about this unit code.
+  Filter by Unit code.
 </ParamField>
 
 <ParamField path="staleOnly" type="boolean" default="false">
-  Only entries marked MAY BE STALE.
+  Return only entries marked `MAY BE STALE`.
 </ParamField>
 
 <ParamField path="expiredOnly" type="boolean" default="false">
-  Only entries past their expiry date.
+  Return only entries past their expiry date.
 </ParamField>
 
 <ParamField path="summaryOnly" type="boolean" default="false">
-  Counts and stale or expired totals instead of every entry.
+  Return counts and stale/expired totals without full entries.
 </ParamField>
 
 <ParamField path="snapshot" type="boolean" default="false">
-  Return the session-start snapshot, headed by your local time, for a client that cut the server instructions short.
+  Return the session-start snapshot headed by local time (useful for clients that truncate startup instructions).
 </ParamField>
 
-Returns `memory` (one view per section, with entries, ids, unit, importance, expiry, links and stale marks) and `undoneByUser` (lines you undid in the panel within 30 days).
+Returns `memory` and `undoneByUser` (lines undone in `/panel/memory` within 30 days).
 
-### memory
+### `memory`
 
-Add, edit, or remove memory entries in one atomic batch. `term` is maintained by Unicorn alone. Every operation runs through injection screening, hidden-Unicode checks, size limits, a version guard against concurrent writers, and the check against lines you undid. Every change is logged with the agent's reason and can be undone in `/panel/memory`. **Writes Unicorn state**. No widget.
+Applies atomic add, edit, remove, confirm, merge, or supersede operations on memory entries. `term` is managed by Unicorn only. Enforces injection screening, hidden-Unicode checks, section limits, optimistic concurrency, and 30-day undo blocks. Every change logs the agent's reason and can be undone in `/panel/memory`. **Writes Unicorn state**.
 
 <ParamField path="target" type="string" required>
-  `user` (1,400 characters), `notes` (up to 200 entries), or `corrections` (1,400 characters; add new rules with `remember`).
+  `user` (`1,400` chars), `notes` (up to `200` entries), or `corrections` (`1,400` chars, prefer `remember` for new rules).
 </ParamField>
 
 <ParamField path="operations" type="object[]" required>
-  From `1` to `100` operations, each with `action`:
+  `1` to `100` operations:
   - `add` `{ content, course?, importance?, expires?, evidence?, evidences?, tags? }`
   - `patch` `{ id, content?, course?, importance?, expires?, evidence?, tags? }`
   - `remove` `{ id }`
-  - `confirm` `{ id }`: the entry still holds; clears MAY BE STALE
-  - `merge` `{ id, drop_ids, content? }`: fold duplicates into one entry, keeping their links and tags
-  - `supersede` `{ id, content }`: replace an outdated fact and keep the old one as history
+  - `confirm` `{ id }`: marks entry still valid and clears `MAY BE STALE`
+  - `merge` `{ id, drop_ids, content? }`: combines duplicates while keeping links and tags
+  - `supersede` `{ id, content }`: replaces an outdated fact and keeps the previous one in history
 
-  Ids look like `m_3f2a91c0`. `importance` is `1` (trivia) to `5` (never forget). `expires` is `YYYY-MM-DD`. `evidence` is a `source:item_id` reference to a synced item.
+  IDs look like `m_3f2a91c0`. `importance` ranges from `1` to `5`. `expires` uses `YYYY-MM-DD`. `evidence` takes `<source>:<item_id>`.
 </ParamField>
 
 <ParamField path="reason" type="string">
-  Why, in a few words. Shown beside the change in `/panel/memory`.
+  Short explanation displayed beside the change in `/panel/memory`.
 </ParamField>
 
 <ParamField path="propose" type="boolean">
-  `true` sends the adds to your suggestions inbox instead of memory. For habits an agent inferred, not for things you said.
+  When `true`, sends added entries to the suggestions inbox instead of saving to memory (for inferred habits).
 </ParamField>
 
-Returns the touched entries and the section's size. After an add, it also lists existing entries that look similar so the agent can merge them. Writes over a limit fail with consolidation guidance and change nothing; writes matching a line you undid fail with a rejection error.
+Returns modified entries, section size, and any similar existing entries after an add. Oversized batches fail with no partial writes.
 
-### memory_search
+### `memory_search`
 
-Search memory before answering about a unit, a person, a decision, or a past follow-up. Ranks every entry by 0.72 relevance + 0.14 recency + 0.14 importance and returns the parts of each score. Matching is by words, not meaning, so pass other phrasings in `queries`. Read-only. No widget.
+Ranks memory entries by `0.72` relevance + `0.14` recency + `0.14` importance and returns each score component. Keyword-based, so pass alternate phrasings or translations in `queries`. Read-only.
 
 <ParamField path="query" type="string" required>
-  Words or a phrase, up to `200` characters. Empty with `course` set lists that unit's entries.
+  Query text (up to `200` characters). Empty string with `course` lists that Unit's entries.
 </ParamField>
 
 <ParamField path="queries" type="string[]">
-  Up to `4` other phrasings, such as the same question in another language. An entry keeps its best score.
+  Up to `4` alternate phrasings. Each entry keeps its highest score.
 </ParamField>
 
 <ParamField path="course" type="string">
-  Boost entries about this unit, or restrict to it with `courseFilter`.
+  Boost entries for this Unit, or filter to this Unit alone when paired with `courseFilter`.
 </ParamField>
 
 <ParamField path="target" type="string">
@@ -325,56 +325,56 @@ Search memory before answering about a unit, a person, a decision, or a past fol
 </ParamField>
 
 <ParamField path="limit" type="number" default="8">
-  Up to `30` results.
+  Maximum results (up to `30`).
 </ParamField>
 
-### import_memory
+### `import_memory`
 
-Send what the agent already knows about you (from its own saved memory, past chats or your answers) for you to check on the Memory page. Nothing becomes memory until you keep it there. Every entry runs through the same checks as a pasted import: secrets, ID numbers and instructions to a model are blocked; guesses, sensitive details and near-duplicates wait unticked with the reason. **Writes Unicorn state** (the review inbox only). No widget.
+Queues facts an agent already knows about you for review on `/panel/memory`. Nothing becomes active memory until you approve it. Secrets, ID numbers, and model instructions are blocked, while guesses, sensitive items, and near-duplicates appear unchecked with an explanation. **Writes Unicorn state** (review inbox only).
 
 <ParamField path="source" type="string" required>
-  Where the facts come from, such as `Claude`, `ChatGPT`, or `the user`.
+  Origin label such as `Claude`, `ChatGPT`, or `the user`.
 </ParamField>
 
 <ParamField path="entries" type="object[]" required>
-  One fact per entry: `{ kind, text, course?, date?, expires?, confidence? }`. `kind` is `profile`, `goal` or `preference` (your profile), `rule` (your rules), `course`, `staff`, `project` or `followup` (notes), or `instructions` (your custom instructions, word for word). `confidence` is `stated` (default) or `inferred`.
+  Array of `{ kind, text, course?, date?, expires?, confidence? }`. `kind` is `profile`, `goal`, `preference`, `rule`, `course`, `staff`, `project`, `followup`, or `instructions`. `confidence` is `stated` (default) or `inferred`.
 </ParamField>
 
 <ParamField path="complete" type="boolean">
-  `false` when more entries follow in another call.
+  Pass `false` when more entries will follow in a subsequent call.
 </ParamField>
 
-### remember
+### `remember`
 
-Save a standing rule or correction word for word, with the date, into `corrections`. When `corrections` is full, its oldest rule moves to `notes` at importance 5 and the reply says so. Refuses lines you undid in the panel. **Writes Unicorn state**. No widget.
+Saves a verbatim standing rule with the current date into `corrections`. When `corrections` fills up, the oldest rule moves to `notes` at importance `5`. Rejects lines undone within the last 30 days. **Writes Unicorn state**.
 
 <ParamField path="text" type="string" required>
-  Rule or correction text, from `1` to `500` characters.
+  Rule text (`1` to `500` characters).
 </ParamField>
 
-Returns `result`, plus `movedToNotes` when an older rule moved.
+Returns `result` and optional `movedToNotes`.
 
-### label_items
+### `label_items`
 
-File items into one of the five [bucket shapes](#buckets). Use for items `course` or `life` returned as unlabeled; omit ambiguous items with zero guesswork. **Writes Unicorn state**. No widget.
+Files unlabeled items into one of the five [buckets](#buckets). Leave ambiguous items unlabeled instead of guessing. **Writes Unicorn state**.
 
 <ParamField path="items" type="object[]" required>
-  From `1` to `200` entries. Each requires `source`, `itemId`, and `bucket`, plus optional `topic` (`1` to `40` characters).
+  `1` to `200` items, each with `source`, `itemId`, `bucket`, and optional `topic` (`1` to `40` characters).
 </ParamField>
 
 <ParamField path="by" type="string" default="client">
-  `client` or `triage` (records who filed the items).
+  `client` or `triage`.
 </ParamField>
 
-Returns `updated` count, `unknownItems` (items not found), and `invalid` (entries whose bucket shape or course code was rejected, with reasons).
+Returns `updated`, `unknownItems`, and `invalid` (with reasons).
 
-### status
+### `status`
 
-Report each source's configured state, item count, last sync time, and last error, plus scheduler state (`running` or `stopped`), last cycle time, latest change cursor, and configured timezone. Takes no inputs. Read-only. Widget: Connections.
+Reports each source's configuration state, item count, last sync time, and last error, plus scheduler status (`running` or `stopped`), last cycle time, latest cursor, and timezone. Takes no parameters. Read-only. Widget: **Connections**.
 
-### run_playbook
+### `run_playbook`
 
-Fetch a playbook's procedure text, prefetched data, and saved memory context. Your agent follows the procedure and calls `write_brief`, `save_plan`, `memory`, or `label_items` itself; Unicorn runs no model and takes no further action. See [Playbooks](/unicorn/playbooks). Read-only. No widget.
+Returns a playbook's procedure text, prefetched data, and memory context. Your agent executes the steps and calls write tools itself. Read-only.
 
 <ParamField path="name" type="string" required>
   `onboard`, `catch-up`, `weekly-plan`, `decompose-assignment`, `exam-prep`, `forum-brief`, `triage`, `consolidate`, or `learn-habits`.
@@ -382,51 +382,49 @@ Fetch a playbook's procedure text, prefetched data, and saved memory context. Yo
 
 Returns `name`, `instructions`, `data`, and `corrections`.
 
-### Your own tools
+### Custom tools
 
-Up to `20` user-defined read-only tools appear on `/mcp` alongside the 22 built-in tools. See [Custom tools](/unicorn/custom-tools).
+Up to `20` saved read-only SQL tools appear on `/mcp` alongside the 22 built-in tools. See [Custom tools](/unicorn/custom-tools).
 
 ## Prompts
 
-The door exposes seven playbook prompts. Clients with prompt pickers list these seven prompts; clients without prompt pickers (such as ChatGPT) invoke `run_playbook`. Prompts return each playbook's procedure text verbatim: declared arguments provide context for clients and are not interpolated into the prompt body.
+`/mcp` registers all nine playbooks as MCP prompts. Clients with prompt pickers list them, while tool-only clients (like ChatGPT) invoke `run_playbook`. Prompts return the procedure text verbatim.
 
-| Prompt | Declared optional arguments |
+| Prompt | Declared arguments |
 | --- | --- |
+| `catch-up` | `since` (optional `string`): ISO date you were away from, defaulting to last catch-up or 14 days |
+| `consolidate` | None |
+| `decompose-assignment` | `assignment` (optional `string`): `<source>:<itemId>` of one assessment, or omit to scan assessments due within 21 days without a plan |
+| `exam-prep` | `course` (required `string`): Unit code |
+| `forum-brief` | `course` (optional `string`): Unit code, or omit for all courses |
+| `learn-habits` | None |
 | `onboard` | None |
-| `catch-up` | None |
-| `weekly-plan` | None |
-| `decompose-assignment` | `assignment` (`string`): `<source>:<itemId>` of one assessment; omit to scan assessments due within 21 days with no plan yet |
-| `exam-prep` | `course` (`string`): unit code for revision planning |
-| `forum-brief` | `course` (`string`): unit code to scope the brief to one course; omit for every course |
 | `triage` | None |
+| `weekly-plan` | None |
 
-## Admin tools
+## Admin tools (`/mcp/admin`)
 
-These 17 tools (10 core operator tools and 7 custom-tool and shared-library tools) are exposed only on `https://<your-worker>.workers.dev/mcp/admin` using `ADMIN_TOKEN` bearer authentication. See [Custom tools](/unicorn/custom-tools#mount-the-admin-connection).
+These 17 tools (10 core operator tools and 7 custom-tool / library tools) are available only on self-deployed Workers at `https://<your-worker>.workers.dev/mcp/admin` using `ADMIN_TOKEN` bearer auth. Hosted servers disable `/mcp/admin`.
 
-Responses are JSON text without a `Next:` footer. None of these tools writes to Ed, Moodle, Canvas, Gmail, or GitHub. Tools marked **Writes Unicorn state** modify only data stored inside your deployment.
+### `list_items`
 
-### list_items
-
-List active normalized items from every enabled source, newest first. Strips the raw source payload and clips `body` at `280` characters (setting `bodyTruncated: true` when clipped); use `get_item` for the full record. An unknown `source` or `kind` returns an empty list. Read-only.
+Lists active normalized items newest first, stripping `raw` and clipping `body` at `280` characters (`bodyTruncated: true`). Use `get_item` for full records. Unknown `source` or `kind` returns an empty list. Read-only.
 
 <ParamField path="source" type="string">
-  Filter by source ID, such as `campus-moodle`, `campus-ed`, `campus-canvas`, `gmail`, or a manifest ID.
+  Source ID (`campus-moodle`, `campus-ed`, `campus-canvas`, `gmail`, or a manifest ID).
 </ParamField>
 
 <ParamField path="kind" type="string">
-  Filter by item kind, such as `course`, `assessment`, or `thread`.
+  Item kind (`course`, `assessment`, `thread`, and similar).
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  Maximum number of items to return, from `1` to `100`.
+  Maximum items (`1` to `100`).
 </ParamField>
 
-Returns an array of item summaries without `raw`.
+### `get_item`
 
-### get_item
-
-Return one normalized item with its full body, facets, and raw source payload, or `null` if not found. Read-only.
+Returns one normalized item with its full body, facets, and `raw` payload, or `null` if not found. Read-only.
 
 <ParamField path="source" type="string" required>
   Source ID.
@@ -436,14 +434,12 @@ Return one normalized item with its full body, facets, and raw source payload, o
   Item ID within that source.
 </ParamField>
 
-Returns the full item record or `null`.
+### `list_upcoming`
 
-### list_upcoming
-
-List active items with due dates from now until `days` ahead, ordered by due date then title. Overdue lookback is `30` days (unlike `90` days on the door's `upcoming` tool). Read-only.
+Lists active items with due dates from now until `days` ahead, ordered by due date then title. Overdue lookback is `30` days (versus `90` days on `upcoming`). Read-only.
 
 <ParamField path="days" type="integer" default="14">
-  Lookahead window in days, from `1` to `365`.
+  Lookahead window (`1` to `365`).
 </ParamField>
 
 <ParamField path="includeOverdue" type="boolean" default="false">
@@ -451,193 +447,168 @@ List active items with due dates from now until `days` ahead, ordered by due dat
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  Maximum number of items to return, from `1` to `100`.
+  Maximum items (`1` to `100`).
 </ParamField>
 
-Returns an array of `{ source, itemId, title, dueAt, url?, facetType, capability }` objects.
+Returns `{ source, itemId, title, dueAt, url?, facetType, capability }[]`.
 
-### list_changes
+### `list_changes`
 
-List change events newest first. Clips `before` and `after` values at `160` characters. Read-only.
+Lists change events newest first with `before` and `after` clipped at `160` characters. Read-only.
 
 <ParamField path="since" type="string">
-  ISO 8601 UTC timestamp such as `2026-07-01T00:00:00Z`. Non-UTC formats match nothing because timestamps compare as UTC strings.
+  ISO 8601 UTC timestamp such as `2026-07-01T00:00:00Z`. Non-UTC formats will not match because comparisons run on UTC strings.
 </ParamField>
 
 <ParamField path="limit" type="integer" default="20">
-  Maximum number of events to return, from `1` to `100`.
+  Maximum events (`1` to `100`).
 </ParamField>
 
-Returns an array of change events (`type`, `source`, `itemId`, `kind`, `title`, `url`, `topic`, `field`, optional clipped `before` and `after`, `createdAt`).
+### `list_relations`
 
-### list_relations
-
-List confirmed cross-source item relations, newest first. Read-only.
+Lists confirmed cross-source item links newest first. Read-only.
 
 <ParamField path="type" type="string">
-  Filter by relation type, such as `same-course`.
+  Optional relation type filter (such as `same-course`).
 </ParamField>
 
-Returns an array of `{ id, type, fromSource, fromItemId, toSource, toItemId, metadata, confirmedAt }` objects.
+### `link_items`
 
-### link_items
-
-Confirm a relation between two existing items, such as the same course in two systems. Both items must exist, or the call fails naming the missing item(s). For `same-course`, pair order is normalized so duplicates merge without double entries. **Writes Unicorn state**.
+Confirms a relation between two existing items (both must exist). For `same-course`, pair order is normalized to prevent duplicates. **Writes Unicorn state**.
 
 <ParamField path="type" type="string" default="same-course">
   Relation type.
 </ParamField>
 
 <ParamField path="fromSource" type="string" required>
-  Source ID of the first item.
+  First item's source ID.
 </ParamField>
 
 <ParamField path="fromItemId" type="string" required>
-  Item ID of the first item.
+  First item's ID.
 </ParamField>
 
 <ParamField path="toSource" type="string" required>
-  Source ID of the second item.
+  Second item's source ID.
 </ParamField>
 
 <ParamField path="toItemId" type="string" required>
-  Item ID of the second item.
+  Second item's ID.
 </ParamField>
 
 <ParamField path="metadata" type="object" default="{}">
-  Optional metadata object attached to the link.
+  Optional metadata object.
 </ParamField>
 
-Returns the saved relation record.
+### `list_plugin_manifests`
 
-### list_plugin_manifests
+Lists all installed source manifests (`id`, `enabled`, `manifest`, `createdAt`, `updatedAt`). No parameters. Read-only.
 
-List all installed declarative source manifests (`id`, `enabled`, `manifest`, `createdAt`, `updatedAt`). Takes no inputs. Read-only.
+### `put_plugin_manifest`
 
-### put_plugin_manifest
-
-Validate and install or update a declarative source manifest. See [Manifests](/unicorn/manifests). **Writes Unicorn state**.
+Validates and installs or updates a source manifest. See [Manifest format](/unicorn/manifests). **Writes Unicorn state**.
 
 <ParamField path="manifest" type="object" required>
   Manifest JSON document.
 </ParamField>
 
 <ParamField path="enabled" type="boolean" default="true">
-  Whether the manifest runs on hourly sync cycles.
+  Whether the manifest runs on hourly syncs.
 </ParamField>
 
-Returns the stored manifest record, or a validation error.
+### `get_sync_status`
 
-### get_sync_status
+Returns the most recent sync summary (`at`, skipped flag, per-source pull/create/update/unchanged/event counts, `lastError`, labeled count, digest outcome, and archived count). No parameters. Read-only.
 
-Summarize the most recent sync cycle: when it ran (`at`), whether sync was skipped, per-source pull/create/update/unchanged/event counts and `lastError`, labeled count, digest outcome, and archived count. Returns a message explaining how to start the scheduler or run `/sync` if no cycle has run yet. Takes no inputs. Read-only.
+### `list_corrections`
 
-### list_corrections
+Reads saved verbatim `remember` corrections newest last. No parameters. Read-only. Returns `updatedAt`, `tokens`, `tokenCap` (`4000`), and `content`.
 
-Read the saved verbatim `remember` corrections newest last. Cannot edit or delete notes. Takes no inputs. Read-only.
+### `describe_schema`
 
-Returns `updatedAt`, `tokens` (estimated token count), `tokenCap` (`4000`), and `content`.
+Returns the five read-only SQL views (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), each with its `columns` and one `example` row (or `null` when empty). No parameters. Read-only.
 
-### describe_schema
+### `define_tool`
 
-Return the five read-only views a custom tool may query (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), each with its `columns` array and one `example` row (or `null` if the view is empty). Takes no inputs. Read-only.
-
-### define_tool
-
-Create or update a custom read-only SQL tool (up to `20` tools; updating an existing tool by name is allowed at the cap). Runs all safety guards and validates the query against the database schema before saving. See [Custom tools](/unicorn/custom-tools). **Writes Unicorn state**.
+Creates or updates a custom read-only SQL tool (max `20`, updating an existing name works at the cap). Validates syntax, safety guards, and live view columns before saving. **Writes Unicorn state**.
 
 <ParamField path="name" type="string" required>
-  Tool name, from `3` to `40` characters (`a-z`, `0-9`, `_`, starting with a letter). Cannot reuse a built-in door tool name.
+  `3` to `40` characters (`a-z`, `0-9`, `_`, starting with a letter). Cannot reuse a built-in tool name.
 </ParamField>
 
 <ParamField path="description" type="string" required>
-  Tool description, up to `500` characters.
+  Up to `500` characters.
 </ParamField>
 
 <ParamField path="inputSchema" type="object" required>
-  Map of up to `10` input parameter definitions, each with `type` (`string`, `number`, `integer`, or `boolean`) and optional `description` (up to `500` characters), `enum` (allowed string or number values), and `default`.
+  Up to `10` inputs, each with `type` (`string`, `number`, `integer`, `boolean`) and optional `description` (max `500` chars), `enum`, and `default`.
 </ParamField>
 
 <ParamField path="sql" type="string" required>
-  One read-only `SELECT` or `WITH` statement over the five views, up to `4,000` characters, using named `:param` placeholders declared in `inputSchema`.
+  One read-only `SELECT` or `WITH` query over the five views (max `4,000` chars) with named `:param` placeholders declared in `inputSchema`.
 </ParamField>
 
-Returns `{ tool }` on success, or an error quoting the offending SQL fragment with a fix hint.
+### `list_tools`
 
-### list_tools
+Lists all saved custom tools ordered by name (up to `20`). No parameters. Read-only.
 
-List every saved custom tool ordered by name (up to `20`). Takes no inputs. Read-only.
+### `delete_tool`
 
-Returns `{ tools }`.
-
-### delete_tool
-
-Delete a custom tool by name. **Writes Unicorn state**.
+Deletes a custom tool by name. **Writes Unicorn state**.
 
 <ParamField path="name" type="string" required>
-  Name of the custom tool to remove.
+  Tool name to remove.
 </ParamField>
 
-Returns `{ deleted }` (`true` if removed, `false` if not found).
+Returns `{ deleted: boolean }`.
 
-### browse_tools
+### `browse_tools`
 
-List tools available in the shared library (`TuuHub/unicorn-tools` by default, cached for `10` minutes). Read-only.
+Lists community tools from `TuuHub/unicorn-tools` (cached `10` minutes). Read-only.
 
 <ParamField path="query" type="string">
-  Case-insensitive substring filter matched against tool names and descriptions.
+  Case-insensitive substring filter on names and descriptions.
 </ParamField>
 
-Returns `{ repo, tools }`.
+### `install_tool`
 
-### install_tool
-
-Fetch a tool from the shared library by name and install it through the exact same validation guards and schema check as `define_tool`. **Writes Unicorn state**.
+Fetches a tool from the shared library and installs it through the same validation and schema checks as `define_tool`. **Writes Unicorn state**.
 
 <ParamField path="name" type="string" required>
-  Tool name listed in the shared library's `index.json`.
+  Tool name in the library's `index.json`.
 </ParamField>
 
-Returns `{ tool }`.
+### `publish_tool`
 
-### publish_tool
-
-Prepare a pull request payload for one of your defined custom tools against the shared library. Unicorn never writes to GitHub itself; your agent runs the returned commands on your machine with your GitHub login. Read-only.
+Prepares a pull request payload (`tools/<name>.json`, `indexEntry`, and `ghCommands`) for one of your custom tools. Your agent runs those commands locally under your GitHub login. Read-only.
 
 <ParamField path="name" type="string" required>
   Name of an existing custom tool.
 </ParamField>
 
-Returns `path` (`tools/<name>.json`), formatted JSON `content`, `indexEntry`, and `ghCommands`.
-
 ## Change types
-
-Each change event carries one of eight current event types:
 
 | Type | Meaning |
 | --- | --- |
-| `item.added` | A new item appeared. |
-| `item.archived` | An item moved to the archive. |
-| `item.restored` | An archived item came back. |
-| `deadline.changed` | A due date moved. |
-| `state.changed` | A status changed, such as a submission state or an answered thread. |
-| `grade.changed` | A grade was released or changed. |
-| `content.changed` | The text of an item changed. |
-| `notice.posted` | A staff notice or announcement was posted. |
+| `item.added` | New item appeared |
+| `item.archived` | Item moved to archive |
+| `item.restored` | Archived item returned |
+| `deadline.changed` | Due date moved |
+| `state.changed` | Status changed (submission state, answered thread) |
+| `grade.changed` | Grade released or updated |
+| `content.changed` | Item body or details edited |
+| `notice.posted` | Staff notice or announcement posted |
 
-Earlier history migrated from pre-memory-layer releases may carry the legacy event types `item.created`, `item.updated`, or `capability.changed`. They remain intact and still work as filters in `changes_since`.
+Migrated history from older releases may contain `item.created`, `item.updated`, or `capability.changed`. They remain readable and filterable in `changes_since`.
 
 ## Buckets
 
-Every filed item belongs to one of five bucket patterns:
-
-| Bucket | What goes in it |
+| Bucket | Contents |
 | --- | --- |
-| `course/<CODE>/<assignment-slug>` | One bucket per assessment (`assessment`, `assignment`, or `quiz`) holding its spec, staff answers, and matching discussion threads (slug capped at 48 characters). |
-| `course/<CODE>/general` | Course items not tied to a single assignment, such as lectures, exam logistics, general notices, and single-course emails. |
-| `life/events` | Clubs, seminars, and career events. |
-| `life/admin` | Enrolment, fees, timetables, and official notices. |
-| `life/other` | Anything else outside your courses. |
+| `course/<CODE>/<assignment-slug>` | One bucket per assessment (`assessment`, `assignment`, or `quiz`) holding its spec, staff answers, and matching threads (slug capped at 48 chars) |
+| `course/<CODE>/general` | Lectures, exam logistics, general notices, and single-course emails |
+| `life/events` | Clubs, seminars, and career events |
+| `life/admin` | Enrolment, fees, timetables, and official notices |
+| `life/other` | Everything else outside your courses |
 
-Assessments own their buckets, and a forum thread joins an assignment bucket on ingest when its category matches one single assessment title. Both placements run inside sync with zero AI calls. Items without clear structural signals stay `unlabeled` for the `triage` playbook (see [Playbooks](/unicorn/playbooks)), your agent via `label_items`, or manual regrouping on `/panel/units`; Unicorn never guesses a course.
-
+Assessments create their own buckets, and forum threads whose category matches one assessment title join during sync. Items without structural signals stay `unlabeled` for the `triage` playbook, `label_items`, or manual regrouping in `/panel/units`.

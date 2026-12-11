@@ -1,73 +1,73 @@
 ---
 title: "Security"
-description: "How Unicorn isolates data across self-deployed and hosted modes, enforces read-only cloud sync, screens memory writes, and lets you revoke access."
+description: "Data custody across deployment modes, encryption, read-only sync boundaries, SQL and memory guards, and access revocation."
 icon: shield-check
 ---
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Unicorn runs zero AI models and sends zero data to model providers on its own. Your connected AI client's provider receives only what your agent reads during a turn, under that provider's terms.
+Unicorn runs no AI models and never sends your data to any model provider on its own. Your connected AI app only receives the records it requests during a chat turn, governed by that provider's terms.
 
 <UnicornTrustStages />
 
 ## Custody by mode
 
-- **Local CLI (`unicorn`):** Credentials and files stay on your machine. Live actions talk straight to Moodle, Ed Discussion, and OnTrack.
-- **Self-deployed Cloudflare Worker:** Runs in your own Cloudflare account with zero operator in the middle. You control every secret and database row.
-- **Hosted multi-tenant server:** An operator runs the Node.js server. Each student's data lives in a separate SQLite file (`tenants/<id>.sqlite`) encrypted with a per-student key derived from `UNICORN_SECRET`. Queries cannot cross file boundaries. Students who want zero third-party custody should self-deploy.
+- **Standalone local CLIs (`moodle`, `edstem`, `ontrack`):** Credentials and files never leave your computer. Commands talk straight to campus servers.
+- **Self-deployed Cloudflare Worker:** Runs inside your own Cloudflare account with no operator in the middle. You control every secret and database row.
+- **Hosted multi-tenant server:** An operator runs the Node.js server. Each student's data lives in a separate SQLite file (`tenants/<id>.sqlite`) encrypted with a per-student key derived from `UNICORN_SECRET`. Queries cannot cross file boundaries. Students who want no third-party custody should [self-deploy on Cloudflare](/unicorn/deploy).
 
 ## Where cloud data lives
 
 | Data | Self-deployed Worker | Hosted server |
 | --- | --- | --- |
-| Courses, threads, deadlines, grades, change history, briefs, plans, memory stores, 30-day activity log | Your Cloudflare D1 database | Your isolated file `tenants/<id>.sqlite` |
-| Source credentials uploaded with `npx wrangler secret put` | Cloudflare Worker secrets (write-only; never readable back) | Not applicable |
-| Source credentials saved in `/settings` | Encrypted in D1 using a key derived from `ADMIN_TOKEN` | Encrypted in `tenants/<id>.sqlite` using a per-student key derived from `UNICORN_SECRET` |
+| Courses, threads, deadlines, grades, changes, briefs, plans, notes, memory, 30-day activity log | Your Cloudflare D1 database | Your isolated file `tenants/<id>.sqlite` |
+| Source credentials uploaded via `npx wrangler secret put` | Cloudflare Worker secrets (write-only, never readable back) | Not applicable |
+| Source credentials saved in `/settings` | Encrypted in D1 with a key derived from `ADMIN_TOKEN` | Encrypted in `tenants/<id>.sqlite` with a per-student key derived from `UNICORN_SECRET` |
 | Gmail refresh token | Stored in D1 (revoke anytime at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)) | Stored in your tenant SQLite file |
 | Connected OAuth apps | Cloudflare KV namespace | `control.sqlite` on the hosted server |
 
-## Mechanical safeguards
+## Built-in safeguards
 
-1. **Read-only cloud boundary:** Cloud sync, `/mcp`, widgets, and `/panel` never write to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Cloud writes touch Unicorn's own state (`briefs`, `plans`, `bucket` labels, `memory`, settings, manifests, and custom SQL tools) alone.
-2. **Manifest secret isolation:** Custom manifests may reference only secrets prefixed with `PLUGIN_SECRET_`. No manifest can read `ADMIN_TOKEN`, `MCP_TOKEN`, `ED_API_TOKEN`, or `MOODLE_SESSION`.
-3. **Outbound SSRF guard:** Self-deployed Workers block outbound requests to private and loopback network addresses across both OAuth metadata fetches and custom manifests. Hosted servers disable URL-based client metadata fetches (DCR only).
-4. **SQL query validation:** Custom SQL tools pass a tokenizer guard enforcing one `SELECT` or `WITH` statement over the five read-only views (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), at most 6 view references, named `:param` binds, a parenthesis-depth check protecting `LIMIT 200`, and a schema check at save time. `activity_log`, credentials, and tokens stay unreachable.
-5. **Memory injection screening and sticky undo:** Memory writes reject prompt-injection phrases and invisible or bidirectional Unicode characters. Every memory change keeps a history with who made it and why; undoing an entry in `/panel/memory` marks it rejected so agents cannot re-add it for 30 days. Habit suggestions and imported memory wait for your yes before they become memory.
-6. **Okta lockout protection:** Opt-in Worker-side Okta sign-in runs in its own scheduled step, caps at 6 sign-ins per day, and halts on rejected or unsupported outcomes under a credential hash until you change the saved credential.
-7. **Scoped email sign-in:** Optional Cloudflare Access "Continue with email" covers `/login/access` alone, leaving `/mcp` and OAuth untouched.
+1. **Read-only campus boundary:** Cloud sync, `/mcp`, widgets, and `/panel` never write to Ed Discussion, Moodle, Canvas, or Gmail. Cloud writes only modify Unicorn's own state (briefs, plans, notes, bucket labels, memory, settings, manifests, and custom tools).
+2. **Manifest secret isolation:** Custom manifests can only reference Worker secrets prefixed with `PLUGIN_SECRET_`. No manifest can access `ADMIN_TOKEN`, `MCP_TOKEN`, `ED_API_TOKEN`, or `MOODLE_SESSION`.
+3. **Outbound SSRF protection:** Self-deployed Workers block outbound fetches to private and loopback network addresses across both OAuth metadata lookups and custom manifests. Hosted servers disable URL-based client metadata fetches (dynamic registration only), and demo mode (`UNICORN_DEMO=1`) blocks all outbound fetches.
+4. **SQL query validation:** Custom SQL tools pass a tokenizer check enforcing one `SELECT` or `WITH` statement over five read-only views (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), at most 6 view or CTE references, named `:param` binds, a parenthesis-depth check enforcing `LIMIT 200`, and schema verification before save. `activity_log`, credentials, and tokens are unreachable.
+5. **Memory screening and sticky undo:** Memory writes reject prompt-injection phrases and invisible or bidirectional Unicode characters. Every edit logs who made it and why. Undoing a change in `/panel/memory` blocks agents from re-adding that line for 30 days. Habit suggestions and imported memory require your explicit confirmation before entering memory.
+6. **Okta lockout protection:** Opt-in Worker-side Okta sign-in runs in its own step before sync, caps at 6 sign-ins per day, and stops retrying under a rejected credential hash until you update the saved credentials.
+7. **Scoped email sign-in:** Optional Cloudflare Access **Continue with email** covers `/login/access` only, leaving `/mcp` and OAuth unaffected.
 
-## Endpoints and credentials
+## Endpoints and authentication
 
-| Path | Accepted credential (Self-deployed) | Accepted credential (Hosted) |
+| Endpoint | Self-deployed Worker | Hosted server |
 | --- | --- | --- |
-| `/mcp` | `MCP_TOKEN` or OAuth approval (1-hour access token, 30-day max grant) | OAuth approval or rotatable Personal Access Token (`uni_<tenant>_<mac>`) |
+| `/mcp` | `MCP_TOKEN` or OAuth (1-hour access token, 30-day max grant) | OAuth or rotatable Personal Access Token (`uni_<tenant>_<mac>`) |
 | `/mcp/admin` | `ADMIN_TOKEN` bearer only (OAuth rejected) | Disabled |
-| `/panel`, `/settings`, browser OAuth approval | `ADMIN_TOKEN` (user `unicorn`) or Cloudflare Access email sign-in | Account email and password session |
+| `/panel`, `/settings`, OAuth approval | `ADMIN_TOKEN` (username `unicorn`) or Cloudflare Access email sign-in | Account email and password session |
 | `/schedule`, `/sync`, `/probe` | `ADMIN_TOKEN` bearer only | Managed by server loop |
-| `/health` | Public (readiness flags and version only; zero personal data) | Public (readiness flags and version only) |
+| `/health` | Public (status flags and version only, no personal data) | Public (status flags and version only) |
 
 ## Rotating tokens and revoking access
 
-### Rotate tokens (self-deployed)
+### Rotate Worker tokens
 
-Replace `MCP_TOKEN` without affecting OAuth apps:
+Rotate `MCP_TOKEN` without affecting OAuth apps:
 
 ```bash
 npx wrangler secret put MCP_TOKEN
 ```
 
-Replace `ADMIN_TOKEN`:
+Rotate `ADMIN_TOKEN`:
 
 ```bash
 npx wrangler secret put ADMIN_TOKEN
 ```
 
 <Warning>
-  Replacing `ADMIN_TOKEN` changes the key that encrypts credentials pasted into `/settings`, making them unreadable until re-entered. Worker secrets set via `npx wrangler secret put` stay unaffected. On hosted servers, rotating `UNICORN_SECRET` affects every tenant's encrypted source credentials and personal access tokens.
+  Replacing `ADMIN_TOKEN` changes the key encrypting credentials saved in `/settings`, making them unreadable until re-entered. Worker secrets set with `npx wrangler secret put` are unaffected. On hosted servers, rotating `UNICORN_SECRET` invalidates every tenant's encrypted source credentials and personal access tokens.
 </Warning>
 
-### Revoke apps, sources, or a deployment
+### Revoke access
 
-- **One connected AI app:** Open `/panel/connect` and click **Revoke** next to the app. On hosted servers, rotate your Personal Access Token on `/panel/account`.
-- **One source:** Click **Disconnect** on the source card in `/settings` (plus `npx wrangler secret delete <NAME>` if set as a Worker secret), then revoke the token or session at the upstream platform.
+- **One AI app:** Open `/panel/connect` and click **Revoke** beside the app. On hosted servers, you can also rotate your Personal Access Token on `/panel/account`.
+- **One source:** Click **Disconnect** on the source card in `/settings` (and run `npx wrangler secret delete <NAME>` if stored as a Worker secret), then revoke the token or session on the campus platform.
 - **Entire deployment:** Delete the Worker, D1 database, and KV namespace in Cloudflare (or delete your account on `/panel/account` in hosted mode) and revoke upstream tokens.

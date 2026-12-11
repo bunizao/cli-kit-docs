@@ -1,34 +1,25 @@
 ---
 title: "Deploy Unicorn"
-description: "Deploy your single-user Unicorn memory layer to your free Cloudflare account, enable email sign-in if desired, and verify that hourly sync is running."
+description: "Deploy a personal Unicorn Worker on your free Cloudflare account, set up optional email sign-in, and confirm hourly sync is running."
 icon: rocket
 ---
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Deploy Unicorn once to your free Cloudflare account to add continuous hourly memory, lossless change tracking, shared plans, agent memory, and the web `/panel`. If you prefer to hand setup to a coding agent, follow [Set up with your agent](/unicorn/agent-setup). To run one server for multiple students, see [Hosted mode](/unicorn/hosted).
+Self-deploying puts Unicorn inside your own free Cloudflare account so nobody else holds your campus tokens or course data. If you want a coding agent to walk through this with you, use [Agent setup](/unicorn/agent-setup). To host one server for a group, see [Hosted mode](/unicorn/hosted).
 
 <UnicornTrustStages />
 
 ## Prerequisites
 
-- Node.js `22.19.0` or newer (`node --version`).
-- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account. The free plan covers one student with wide headroom.
-- `curl` (and `git` if deploying from a repository clone).
-- Optional source credentials. You can configure sources during setup or add any source later in `/settings` with no redeploy. See [Sources](/unicorn/sources).
+- Node.js `22.19.0` or newer (`node --version`)
+- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account (the free tier has plenty of headroom for one student)
+- `git` and `curl`
+- Optional source credentials (you can add or edit any source later in `/settings` without redeploying)
 
-## Install
+## Deploy
 
-From the `@tuuhub/unicorn` npm package (no repository clone needed):
-
-```bash
-npm install -g @tuuhub/unicorn
-unicorn setup
-```
-
-`unicorn setup` keeps the Worker project in `~/.local/share/unicorn/worker` (or `--dir`), so running it again after `npm update -g @tuuhub/unicorn` upgrades the same Worker and database.
-
-From a cloned source checkout:
+Clone the repository and run the setup script:
 
 ```bash
 git clone https://github.com/TuuHub/unicorn.git
@@ -36,65 +27,67 @@ cd unicorn
 npm run setup
 ```
 
-The linear installer runs these steps in order:
+<Note>
+  Or deploy without cloning: `npm install -g @tuuhub/unicorn && unicorn setup`. It keeps the Worker project in `~/.local/share/unicorn/worker` (or `--dir`), so running it again after `npm update -g @tuuhub/unicorn` upgrades the same Worker and database.
+</Note>
 
-1. Checks Node.js (`22.19.0` or newer) and installs dependencies when running from a clone.
-2. Opens your browser for Cloudflare sign-in.
+The setup script runs through these steps:
+
+1. Checks Node.js (`22.19.0` or newer) and runs `npm install`.
+2. Opens your browser to sign in to Cloudflare.
 3. Creates a Cloudflare D1 database named `unicorn` (or reuses an existing one) and writes its `database_id` into config.
 4. Applies remote database migrations.
-5. Captures your computer's IANA timezone (such as `Australia/Melbourne`, falling back to `UTC`) so the 07:00 daily digest and weekly plans follow your local calendar.
-6. Generates two random secrets (`ADMIN_TOKEN` and `MCP_TOKEN`) and uploads both as Worker secrets.
-7. Prompts for the built-in sources you want (Ed Discussion, Moodle, OnTrack, Canvas, Gmail) and stores provided credentials as Worker secrets.
-8. Deploys the Worker with outbound requests locked to public internet addresses and provisions the connected-apps store.
-9. Starts the hourly scheduler with `POST /schedule` when given your Worker URL, links your local CLI if installed, and prints connect instructions.
+5. Detects your machine's IANA timezone (such as `Australia/Melbourne`, falling back to `UTC`) for the `07:00` morning brief and weekly plans.
+6. Generates random `ADMIN_TOKEN` and `MCP_TOKEN` secrets and uploads them to your Worker.
+7. Prompts for the built-in sources you want (`ed`, `moodle`, `canvas`, `gmail`) and uploads provided credentials as Worker secrets.
+8. Deploys the Worker and sets up its OAuth client store.
+9. Starts the hourly scheduler with `POST /schedule` when given your Worker URL and prints client connection commands.
 
-Because the printed connect command includes your live `MCP_TOKEN` whenever a Worker URL is provided, treat terminal output as secret and keep it out of shared chats.
-
-<Warning>
-  Re-running `unicorn setup` or `npm run setup` reuses your existing `unicorn` database, yet generates fresh `ADMIN_TOKEN` and `MCP_TOKEN` secrets on every run. Clients using the old static `MCP_TOKEN` need the new value, and credentials pasted into `/settings` become unreadable until re-entered. To update code without rotating tokens, use [Upgrade](/unicorn/upgrade).
-</Warning>
-
-## Save your admin token
+Treat the terminal output as private when a Worker URL is provided, because the printed connect command includes your live `MCP_TOKEN`.
 
 <Warning>
-  Cloudflare never lets anyone read a Worker secret back after upload. Replace `ADMIN_TOKEN` right after initial setup with a long random string saved in your password manager before pasting any source credential into `/settings`.
+  Re-running `npm run setup` reuses your existing `unicorn` database, yet generates new `ADMIN_TOKEN` and `MCP_TOKEN` secrets every time. Static-token clients will stop authenticating, and credentials saved in `/settings` will become unreadable until re-entered. To update code later, follow [Upgrade](/unicorn/upgrade).
 </Warning>
+
+## Save an admin token you know
+
+Cloudflare never lets you read a Worker secret back after upload. Right after initial setup, replace `ADMIN_TOKEN` with a long random string saved in your password manager before pasting any credentials into `/settings`:
 
 ```bash
 npx wrangler secret put ADMIN_TOKEN
 ```
 
-Credentials entered in `/settings` encrypt under a key derived from `ADMIN_TOKEN`. Replacing `ADMIN_TOKEN` later makes those pasted credentials unreadable until you re-enter them; Worker secrets uploaded through `npx wrangler secret put` remain unaffected.
+Credentials entered in `/settings` are encrypted using a key derived from `ADMIN_TOKEN`. If you replace `ADMIN_TOKEN` later, re-enter any credentials saved in `/settings`. Worker secrets uploaded with `npx wrangler secret put` are unaffected.
 
-## Optional: "Continue with email" via Cloudflare Access
+## Optional: sign in with email (Cloudflare Access)
 
-After signing in to your panel once with `ADMIN_TOKEN`, you can turn on free one-time email sign-in codes:
+Once you sign in to `/panel` with `ADMIN_TOKEN`, you can turn on free one-time email sign-in codes:
 
-1. Open `https://<your-worker>.workers.dev/panel/deployment` and locate the **Continue with email** card.
-2. Enter your Cloudflare account email and paste a one-time Cloudflare API token generated from the card's prefilled link (permissions: Access Apps edit, Access Account Settings edit, Account Settings read).
-3. Unicorn creates or updates a Cloudflare Access application scoped to `/login/access` alone for that email and discards the API token without saving it.
+1. Open `https://<your-worker>.workers.dev/panel/deployment` and find **Continue with email**.
+2. Enter your Cloudflare account email and paste a one-time Cloudflare API token created from the prefilled link on that card (permissions: Access Apps edit, Access Account Settings edit, Account Settings read).
+3. Unicorn creates or updates a Cloudflare Access app scoped only to `/login/access` for your email and discards the API token without saving it.
 
-Your `/mcp` and OAuth endpoints stay untouched by Access, and `ADMIN_TOKEN` remains available as fallback (and still derives your credential encryption key, so keep it backed up).
+Your `/mcp` and OAuth endpoints stay unaffected. Keep `ADMIN_TOKEN` saved in your password manager as a fallback and because it still derives your `/settings` encryption key.
 
-## Check that it is running
+## Verify your deployment
 
-Open `https://<your-worker>.workers.dev/health` or run:
+Open `https://<your-worker>.workers.dev/health` or check it from the terminal:
 
 ```bash
 curl https://<your-worker>.workers.dev/health
 ```
 
-A healthy deployment returns HTTP `200` with `"status": "ready"`, `"database": true`, and `"scheduler": "running"`, plus the release it runs (`"version"`, `"memory"`, `"schema"`; see [Versions](/unicorn/upgrade#versions)). A failed database check returns HTTP `503` with `"status": "degraded"`.
+A healthy Worker returns HTTP `200` with `"status": "ready"`, `"database": true`, `"scheduler": "running"`, and version fields (`"version"`, `"memory"`, `"schema"`, covered in [Versions](/unicorn/upgrade#versions)). A database failure returns HTTP `503` with `"status": "degraded"`.
 
-Open `https://<your-worker>.workers.dev/` in your browser. It lands on `/panel`, where you sign in with username `unicorn` and your admin token (or **Continue with email** once enabled).
+Open `https://<your-worker>.workers.dev/` in your browser. It opens `/panel`, where you sign in with username `unicorn` and your admin token (or **Continue with email** once enabled).
 
 <Check>
-  The first sync runs 5 seconds after the scheduler starts, then every hour. Open `/panel/deployment` to inspect scheduler health and `/settings` to verify each source's status dot, item count, and last sync time.
+  The first sync runs 5 seconds after the scheduler starts, then every hour. Check `/panel/deployment` for scheduler health and `/settings` for each source's status dot, item count, and last sync time.
 </Check>
 
-## Non-interactive setup flags
+## Non-interactive setup
 
-Pass `--yes` (`-y`) alongside explicit flags or `SETUP_*` environment variables for unattended runs:
+Pass `--yes` (`-y`) with flags or `SETUP_*` environment variables for unattended deploys:
 
 ```bash
 npm run setup -- --yes \
@@ -103,37 +96,37 @@ npm run setup -- --yes \
   --timezone Australia/Melbourne
 ```
 
-| Flag | Environment variable | Meaning |
+| Flag | Environment variable | Purpose |
 | --- | --- | --- |
-| `--yes`, `-y` | `SETUP_YES` | Skip interactive prompts (`1`, `true`, `yes`, or `y`). |
-| `--sources <list>` | `SETUP_SOURCES` | Comma- or whitespace-separated subset of `ed`, `moodle`, `canvas`, `gmail`. |
-| `--worker-url <url>` | `SETUP_WORKER_URL` | Deployed Worker address used to start the scheduler and print connect commands. |
-| `--timezone <zone>` | `SETUP_TIMEZONE` | IANA timezone such as `Australia/Melbourne`. Defaults to the host timezone or `UTC`. |
+| `--yes`, `-y` | `SETUP_YES` | Skip prompts (`1`, `true`, `yes`, or `y`) |
+| `--sources <list>` | `SETUP_SOURCES` | Comma- or space-separated subset of `ed`, `moodle`, `canvas`, `gmail` |
+| `--worker-url <url>` | `SETUP_WORKER_URL` | Deployed Worker URL used to start the scheduler and print connect commands |
+| `--timezone <zone>` | `SETUP_TIMEZONE` | IANA timezone such as `Australia/Melbourne` (defaults to host timezone or `UTC`) |
 
-Source credential environment variables read during setup:
+Source credential environment variables read by the script:
 
 | Source | Environment variables | Notes |
 | --- | --- | --- |
-| Ed Discussion | `ED_API_TOKEN` | Stored as a Worker secret when non-empty. |
-| Canvas | `CANVAS_BASE_URL`, `PLUGIN_SECRET_CANVAS_TOKEN` | Both required; Canvas skips if either is absent. |
-| Gmail | `PLUGIN_SECRET_GOOGLE_CLIENT_ID`, `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` | Both required; finish Google consent in `/settings` after deploy. |
-| Moodle | None | Run `npm run moodle:push` in the Worker project after deploy, or configure Okta sign-in in `/settings`. |
+| Ed Discussion | `ED_API_TOKEN` | Uploaded as a Worker secret when set |
+| Canvas | `CANVAS_BASE_URL`, `PLUGIN_SECRET_CANVAS_TOKEN` | Both are required. Canvas is skipped if either is missing |
+| Gmail | `PLUGIN_SECRET_GOOGLE_CLIENT_ID`, `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` | Both are required. Finish Google OAuth in `/settings` after deploy |
+| Moodle | None | Run `npm run moodle:push` after deploy, or paste a session cookie / configure Okta in `/settings` |
 
-## What gets created
+## Removing Unicorn
 
-Three resources exist in your Cloudflare account:
+Setup creates three resources in your Cloudflare account:
 
-1. One Worker named `unicorn` (with its hourly scheduler state).
-2. One D1 database named `unicorn`.
-3. One KV namespace for connected OAuth apps.
+1. One Worker named `unicorn` (with its hourly scheduler state)
+2. One D1 database named `unicorn`
+3. One KV namespace for connected OAuth apps
 
-Deleting those three resources in your Cloudflare dashboard removes Unicorn from Cloudflare.
+Deleting those three resources in the Cloudflare dashboard removes Unicorn from your account.
 
 <Columns cols={2}>
   <Card title="Sources" icon="database" href="/unicorn/sources">
-    Connect Ed Discussion, Moodle, OnTrack, Canvas, Gmail, and feeds.
+    Connect Ed Discussion, Moodle, Canvas, Gmail, and custom feeds.
   </Card>
   <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
-    Add Unicorn to Claude Code, claude.ai, ChatGPT, Cursor, or Cowork.
+    Add Unicorn to Claude, ChatGPT, Claude Code, Cursor, or Cowork.
   </Card>
 </Columns>

@@ -1,28 +1,30 @@
 ---
 title: "Daily use"
-description: "Check daily briefs, course updates, deadlines, search results, shared plans, standing rules, and sync status by asking your AI agent in plain language."
+description: "Ask your AI assistant in plain language for morning briefs, recent changes, deadlines, course views, notes, plans, and memory updates."
 icon: calendar-check
 ---
 
-You ask your AI agent in plain language, and it chooses the matching Unicorn tool. The prompts on this page are examples you can copy or adapt, not strict syntax, and the full list of parameters and outputs lives in the [tool reference](/unicorn/reference/tools).
+Talk to your AI assistant in normal language and it picks the right Unicorn tool. The prompts below are starting points, not fixed syntax. For exact parameters and return fields, see the [tool reference](/unicorn/reference/tools).
 
-| What you want to do | Example prompt | Tool |
+| What you want | Example prompt | Tool |
 | --- | --- | --- |
 | Read unread briefs and the daily digest | `Check my unread briefs in unicorn.` | `get_briefs` |
-| See what changed since your last read | `What changed across my units since yesterday afternoon?` | `changes_since` |
+| See what changed since last time | `What changed across my units since yesterday afternoon?` | `changes_since` |
 | Check upcoming and overdue deadlines | `List everything due in the next 14 days.` | `upcoming` |
-| Inspect one course across systems | `Give me the full breakdown for UNIT across Moodle, Ed, and Gmail.` | `course` |
-| View non-course events and notices | `Show non-course events and admin notices.` | `life` |
-| Search active items across sources | `Search all items for late-submission penalties in UNIT.` | `search_items` |
-| Save or open a checklist plan | `Build a weekly plan for this week and save it in unicorn.` | `get_plan`, `save_plan` |
-| Read or update your shared memory | `Remember that weekly lab quizzes in UNIT are ungraded.` | `get_memory`, `memory`, `remember` |
+| Inspect one course across platforms | `Give me the full breakdown for UNIT across Moodle, Ed, and Gmail.` | `course` |
+| View non-course notices and events | `Show non-course events and admin notices.` | `life` |
+| Search across active items | `Search all items for late-submission penalties in UNIT.` | `search_items` |
+| Open or update a checklist plan | `Build a weekly plan for this week and save it in unicorn.` | `get_plan`, `save_plan` |
+| Read or write shared notes | `Check my unicorn notebook for anything I left for you.` | `notebook`, `write_note` |
+| Update shared memory or rules | `Remember that weekly lab quizzes in UNIT are ungraded.` | `get_memory`, `memory`, `remember` |
+| Read or adjust Unicorn settings | `Set my semester start date and grade scale in unicorn.` | `get_settings`, `update_settings` |
 | Check sync status and errors | `Check unicorn status and tell me if any source failed to sync.` | `status` |
 
-## Morning check-in and the daily digest
+## Morning briefs and daily digest
 
 ### Briefs
 
-Briefs are durable notes Unicorn or your agent leaves in your inbox, such as the daily digest or playbook outputs.
+Briefs are notes that Unicorn or your agents leave in your inbox, including the morning digest and playbook summaries.
 
 ```text
 Check my unread briefs in unicorn.
@@ -32,33 +34,33 @@ Check my unread briefs in unicorn.
 Show all briefs from this week, including ones I already read.
 ```
 
-`get_briefs` returns unread briefs newest first by default (up to 20 at a time, max 100) along with the total unread count. Ask for already-read briefs to see older entries too.
+`get_briefs` returns unread briefs newest first (20 by default, max 100) along with the unread count. Ask for read briefs to browse older ones.
 
-After showing unread briefs, your agent calls `ack_briefs` to mark them read. Marking a brief read never deletes it, and `/panel/briefs` lists read briefs with a **Mark unread** control. Retention prunes briefs after your configured window (180 days by default).
+After showing unread briefs, your assistant calls `ack_briefs` to mark them read. Marking a brief read never deletes it, and you can mark any brief unread again in `/panel/briefs`. Briefs are pruned after your retention window (180 days by default).
 
-With the Claude Code plugin installed, up to 5 unread brief titles print at the start of a session before you type anything. This startup check times out after 3 seconds without blocking your session if Unicorn does not respond.
+With the Claude Code plugin installed, up to 5 unread brief titles appear at the start of every session. If Unicorn does not answer within 3 seconds, the check stops silently without slowing down your terminal.
 
-### The daily digest
+### Daily digest
 
-Once a day, at or after 07:00 in your configured timezone (default `Australia/Melbourne` if unchanged), Unicorn writes a digest when any section has items. If all three sections are empty, Unicorn skips writing a digest for that day.
+Once a day at or after `07:00` in your configured timezone (default `Australia/Melbourne` if unchanged), Unicorn writes a digest if there is anything to report. Quiet mornings are skipped.
 
-The digest contains up to three sections, each capped at 20 items:
+The digest has up to three sections, each capped at 20 items:
 
-| Section | What it lists |
+| Section | Contents |
 | --- | --- |
-| Due soon | Deadlines in the next 7 days, formatted in your local timezone |
-| Notices | New announcements and staff notices since the previous digest (or the last 24 hours if no previous digest exists) |
-| Changes | Deadlines that moved, grades that were released, and content that was updated since the previous digest (or the last 24 hours if none) |
+| Due soon | Deadlines in the next 7 days in your local timezone |
+| Notices | New announcements and staff notices since the previous digest (or the last 24 hours on the first run) |
+| Changes | Moved deadlines, released grades, and updated items since the previous digest (or the last 24 hours on the first run) |
 
-The digest is generated with no AI model. It is a plain, deterministic report of what your sources showed, so ask your agent if you want it summarized or prioritized.
+No AI model writes the digest. It reports raw updates from your sources, so ask your assistant if you want it summarized or prioritized.
 
-To change your timezone, update **Timezone** on `/settings`. The digest uses the new timezone on the next run, or from the next day if today's digest has already been written.
+Change your timezone anytime in `/panel/settings`. The new timezone applies on the next run, or the next morning if today's digest is already written.
 
-## Track changes and upcoming deadlines
+## Changes and deadlines
 
 ### Recent changes
 
-Ask what changed since a time you name, within a course, or for a specific kind of update.
+Ask what changed since a specific day, inside one course, or for one kind of update:
 
 ```text
 What changed across my units since yesterday afternoon?
@@ -68,9 +70,9 @@ What changed across my units since yesterday afternoon?
 Show any grade releases or deadline shifts in UNIT.
 ```
 
-Behind these prompts is `changes_since`. Every change has a sequential position number (`cursor`). Your agent remembers the last position it read and requests only newer changes next time, so nothing is repeated or skipped.
+`changes_since` assigns every change an increasing cursor number. Your assistant tracks the last cursor it saw and fetches only newer changes next time, avoiding repeats and gaps.
 
-With no prior position, `changes_since` returns the latest 20 changes. When paging forward from a position, it returns up to 100 changes by default (up to 500 per request). You can filter by course code or by change type. The eight change types are documented in [change types](/unicorn/reference/tools#change-types).
+Without a cursor, `changes_since` returns the latest 20 changes. Paging forward from a cursor returns up to 100 changes by default (max 500), with optional filters by course code or change type. See [change types](/unicorn/reference/tools#change-types).
 
 ### Upcoming and overdue deadlines
 
@@ -82,42 +84,42 @@ List everything due in the next 14 days.
 What is due in UNIT over the next 30 days, including overdue work?
 ```
 
-`upcoming` looks 14 days ahead by default and up to 180 days ahead, returning up to 200 items ordered by due date across all sources or filtered to one course. It excludes overdue items by default, and looks back 90 days when you ask for overdue work.
+`upcoming` looks 14 days ahead by default (up to 180 days) and returns up to 200 items ordered by due date across all sources or one course. Overdue items are hidden unless requested, in which case Unicorn looks back 90 days.
 
-## Inspect courses, life items, and search
+## Courses, life items, and search
 
-### Course view across systems
+### One course across platforms
 
 ```text
 Give me the full breakdown for UNIT across Moodle, Ed, and Gmail.
 ```
 
-`course` joins what Ed, Moodle, Canvas, and Gmail know about one course and sorts items into per-assignment buckets (ordered by due date) plus a general bucket. Bucket shapes are listed in [buckets](/unicorn/reference/tools#buckets).
+`course` pulls together what Ed, Moodle, Canvas, and Gmail have for one Unit, grouped into per-assignment buckets (ordered by due date) plus a general bucket. See [buckets](/unicorn/reference/tools#buckets).
 
-- Multiple matches: If the same course code exists in more than one offering and Unicorn cannot determine a single active one, it returns all matches and asks which one you mean with zero guesswork.
-- Unlabeled items: Course-related items that lack clear structural placement appear as unlabeled (up to 50 newest). Your agent can file them with `label_items`, the `triage` playbook files them on demand or on a schedule, or you can move them on `/panel/units`. See [Playbooks](/unicorn/playbooks).
+- **Multiple matches:** If a course code matches more than one offering and Unicorn cannot narrow it to a single active one, it returns every match and asks which you mean.
+- **Unlabeled items:** Course items without a clear assignment match appear under unlabeled (up to 50 newest). Your assistant can file them with `label_items`, the `triage` playbook can sort them on a schedule, or you can move them yourself in `/panel/units`.
 
 ### Non-course items
 
-Non-course items such as events and admin notices live under `life`, which groups them into three buckets (`life/events`, `life/admin`, and `life/other`) plus up to 50 unlabeled non-course items.
+Clubs, enrolment notices, and general campus mail live under `life`, grouped into `life/events`, `life/admin`, and `life/other` plus up to 50 unlabeled items.
 
 ```text
 Show non-course events and admin notices.
 ```
 
-### Search across active items
+### Search
 
 ```text
 Search all items for late-submission penalties in UNIT.
 ```
 
-`search_items` searches the titles and bodies of all active items across every source, supporting both full-text search and substring matching. You can narrow results by item kind (such as `assessment` or `thread`), course, or a starting date/time (`since`), returning up to 20 results by default (max 100).
+`search_items` searches titles and bodies of all active items across every source using both full-text search and substring matching. Filter by item kind (such as `assessment` or `thread`), course code, or a starting timestamp (`since`). Returns up to 20 results by default (max 100).
 
-## Save plans and standing rules
+## Shared plans and memory
 
 ### Shared checklists
 
-A plan is a Markdown checklist saved in Unicorn (up to 20,000 characters). Because it lives in Unicorn outside any single chat, you can start it in Claude Code and check off items from your phone, `/panel/plans`, or another client.
+Plans are Markdown checklists stored in Unicorn (up to 20,000 characters). Start one in Claude Code and check off tasks later from your phone, ChatGPT, or `/panel/plans`.
 
 ```text
 Build a weekly plan for this week and save it in unicorn.
@@ -131,18 +133,18 @@ Open this week's plan.
 Break down Assignment 2 in UNIT and save it as an assignment plan.
 ```
 
-`get_plan` and `save_plan` support two plan kinds:
+`get_plan` and `save_plan` handle two kinds of plans:
 
 | Plan kind | Key format | Example |
 | --- | --- | --- |
 | Weekly plan (`weekly`) | ISO week in your local timezone | `2026-W39` |
 | Assignment plan (`assignment`) | Item identifier (`<source>:<itemId>`) | One specific assignment |
 
-Plans use GitHub task syntax (`- [ ]` for open items and `- [x]` for completed items). Saving a plan replaces its full content, so your agent reads the current plan first before making edits. In clients that display [widgets](/unicorn/widgets), ticking an item in the plan card saves the change back to Unicorn for every device.
+Plans use standard Markdown checkboxes (`- [ ]` and `- [x]`). Because saving replaces the whole checklist, your assistant reads the current plan before modifying it. In clients that support [widgets](/unicorn/widgets), ticking a checkbox inside the Plan card saves back to Unicorn right away.
 
-### Shared memory across every AI app
+### Shared memory
 
-Your agents share one memory through `get_memory`, `memory`, `memory_search`, and `remember`. Each fact is one entry with an id. Every new chat session opens with your profile, standing rules, this term, and your notes, so telling ChatGPT once teaches Claude and Cursor too.
+Your assistants share one [memory](/unicorn/memory) through `get_memory`, `memory`, `memory_search`, and `remember`. Every new session loads your profile, standing rules, current Units, and top notes, so telling ChatGPT once teaches Claude and Cursor too.
 
 ```text
 Remember that weekly lab quizzes in UNIT are ungraded.
@@ -156,14 +158,14 @@ Update my unicorn profile: I work Tuesday and Thursday evenings, no study after 
 Review my unicorn notes and drop follow-ups that are already resolved.
 ```
 
-- **Edit or undo in your browser:** Open `/panel/memory` to edit any entry, see its history, and review every agent edit with its stated reason.
-- **Undo that sticks:** Undo a wrong entry and Unicorn restores what was there, then refuses to let any agent write that line back for 30 days.
-- **Stale facts get flagged:** A note linked to a synced item shows MAY BE STALE when that item changes, and the write gate refuses prompt-injection text from untrusted forum posts. See [Memory](/unicorn/memory).
+- Edit any entry or inspect its history and reason in `/panel/memory`.
+- Undo a wrong edit and Unicorn restores the prior value, then blocks agents from adding that line back for 30 days.
+- Notes linked to a synced item show `MAY BE STALE` when that item changes, and incoming writes are screened against prompt injection from forum posts.
 
-## Check sync health and review activity
+## Sync status and activity log
 
 ```text
 Check unicorn status and tell me if any source failed to sync.
 ```
 
-`status` reports each source, its active item count, when it last synced, its last error (if any), whether the hourly scheduler is running, the latest change position, and your configured timezone. Open `/panel/activity` in your browser to inspect every AI client call and sync cycle from the last 30 days, or see [Troubleshooting](/unicorn/troubleshooting) if a source reports an error.
+`status` reports every source, its active item count, last sync time, any error, scheduler state, latest change cursor, and timezone. Open `/panel/activity` to see every MCP tool call and sync cycle from the last 30 days, or check [Troubleshooting](/unicorn/troubleshooting) if a source is failing.

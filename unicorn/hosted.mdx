@@ -1,28 +1,28 @@
 ---
 title: "Hosted mode"
-description: "Run one multi-tenant Unicorn server for multiple students from the same codebase, with one isolated SQLite file per account."
+description: "Run one multi-tenant Unicorn server on Node.js or Docker with one SQLite file per student, or launch an isolated per-visitor demo."
 icon: server
 ---
 
-Unicorn runs in two cloud deployment modes from the exact same codebase. Self-deploy puts one single-user deployment on a student's free Cloudflare account. Hosted mode runs one Node.js server that serves multiple students with email sign-up and pop-up OAuth, so students can try Unicorn without creating a Cloudflare account first.
+Unicorn runs in two modes from the same codebase. Self-deploy puts one personal Worker on a student's Cloudflare account. Hosted mode runs a Node.js server you operate for a class, friends, or a public demo so students can sign up in a browser without creating a Cloudflare account.
 
 | | Self-deploy (Cloudflare) | Hosted (your server) |
 | --- | --- | --- |
-| Who it serves | One student, their own Cloudflare account | Many students, one operator instance |
-| Student setup | `unicorn setup` (or `npm run setup`) | Sign up, add sources, click Connect |
-| Data isolation | Separate Cloudflare database per user | One SQLite file per student (`tenants/<id>.sqlite`) |
+| Who it serves | One student on their own Cloudflare account | Many students on one server |
+| Student onboarding | Clone repo and run `npm run setup` | Sign up, paste tokens, connect an AI client |
+| Data isolation | Separate Cloudflare D1 database per user | One SQLite file per student (`tenants/<id>.sqlite`) |
 | Client sign-in | OAuth (DCR and CIMD) or static `MCP_TOKEN` | Pop-up OAuth (DCR) or rotatable Personal Access Token (`uni_<tenant>_<mac>`) |
 | Admin MCP (`/mcp/admin`) | Available behind `ADMIN_TOKEN` | Disabled |
 
 ## Requirements
 
-- Node.js `22.19` or newer (for built-in SQLite with full-text search), or Docker.
-- A domain with HTTPS. OAuth connectors (Claude, ChatGPT) require HTTPS, and session cookies enforce `__Host-` and `Secure`.
+- Node.js `22.19` or newer (for built-in `node:sqlite` with FTS5), or Docker
+- A domain with HTTPS (required by Claude and ChatGPT OAuth connectors, and by `__Host-` / `Secure` session cookies)
 
 ## Run with Docker and Caddy
 
 <Steps>
-  <Step title="Clone and create environment config">
+  <Step title="Clone and configure .env">
     ```bash
     git clone https://github.com/TuuHub/unicorn.git
     cd unicorn/deploy
@@ -35,14 +35,14 @@ Unicorn runs in two cloud deployment modes from the exact same codebase. Self-de
     EOT
     ```
 
-    Set `UNICORN_SIGNUP` to `open`, `invite` (requiring `UNICORN_SIGNUP_CODE`), or `closed`.
+    Set `UNICORN_SIGNUP` to `open`, `invite` (requires `UNICORN_SIGNUP_CODE`), or `closed`.
   </Step>
-  <Step title="Start the stack">
+  <Step title="Start the containers">
     ```bash
     docker compose up -d
     ```
 
-    Caddy provisions TLS for `UNICORN_DOMAIN` and proxies requests to the Node server. Data persists in the `unicorn-data` volume (`control.sqlite` plus `tenants/<id>.sqlite`).
+    Caddy provisions TLS for `UNICORN_DOMAIN` and proxies traffic to the Node server. Data persists in the `unicorn-data` volume (`control.sqlite` plus `tenants/<id>.sqlite`).
   </Step>
 </Steps>
 
@@ -58,36 +58,59 @@ UNICORN_TRUST_PROXY=1 \
 node dist/server.mjs
 ```
 
-Place any TLS-terminating reverse proxy in front of port `8787`. For local development, run `npm run server:dev` and open `http://localhost:8787`.
+Put a TLS-terminating reverse proxy in front of port `8787`. For local development, run `npm run server:dev` and open `http://localhost:8787`.
 
-## Configuration variables
+## Environment variables
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `UNICORN_PUBLIC_URL` | Required | Public HTTPS address students and MCP clients use; derives OAuth issuer and links |
-| `UNICORN_SECRET` | Required | At least 32 characters; derives each student's encryption key and personal access token |
-| `UNICORN_DATA_DIR` | `./data` | Directory holding `control.sqlite` and `tenants/<id>.sqlite` |
-| `UNICORN_MIGRATIONS` | `./migrations` | Path to SQL migrations applied per tenant |
+| `UNICORN_PUBLIC_URL` | Required | Public HTTPS address used to derive OAuth issuer and links |
+| `UNICORN_SECRET` | Required | At least 32 characters. Derives each student's encryption key and personal access token |
+| `UNICORN_DATA_DIR` | `./data` | Directory storing `control.sqlite` and `tenants/<id>.sqlite` |
+| `UNICORN_MIGRATIONS` | `./migrations` | Directory of SQL migrations applied per tenant |
+| `UNICORN_WEB_DIR` | `./dist/web` | Built Next.js panel assets (served when `panel/index.html` exists) |
 | `PORT` | `8787` | Internal listen port |
-| `UNICORN_OPERATOR` | `"the operator of this instance"` | Operator name shown on sign-in and account custody notices |
-| `UNICORN_SIGNUP` | `open` | Account creation mode: `open`, `invite`, or `closed` |
+| `UNICORN_OPERATOR` | `"the operator of this instance"` | Operator name shown on sign-in and custody notices |
+| `UNICORN_SIGNUP` | `open` | `open`, `invite`, or `closed` (forced `closed` in demo mode) |
+| `UNICORN_SIGNUP_CODE` | None | Invite code required when `UNICORN_SIGNUP=invite` |
+| `UNICORN_MAX_ACCOUNTS` | Unlimited | Closes sign-up once this many accounts exist |
+| `UNICORN_MAX_OPEN_TENANTS` | `64` (`32` in demo) | LRU limit on simultaneously open tenant SQLite handles |
+| `UNICORN_TRUST_PROXY` | Off | Set to `1` behind a proxy so rate limits read `CF-Connecting-IP` or `X-Forwarded-For` |
+| `MOODLE_BASE_URL`, `CANVAS_BASE_URL` | Built-in default | Default institution hosts (each student can override under Sources) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | None | Enables Connect Gmail. Add `<UNICORN_PUBLIC_URL>/settings/oauth/callback` as a redirect URI |
 
-## Pushing a local session to a hosted server
+## Per-visitor demo mode
 
-Students using a hosted instance can push a Moodle session captured on their machine with their personal access token (copied from `/panel/account`):
+Set `UNICORN_DEMO=1` to run a public showcase like [try-unicorn.tuuhub.com](https://try-unicorn.tuuhub.com/login?next=%2Fpanel). Every visitor gets their own seeded sample semester in an isolated SQLite file, outbound fetches are blocked, and expired copies are garbage-collected on a schedule.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `UNICORN_DEMO` | Off | Set to `1` to enable per-visitor demo mode |
+| `UNICORN_DEMO_TOKEN` | `unicorn-demo` | Pre-filled token shown on `/login` |
+| `UNICORN_DEMO_TTL_HOURS` | `24` | Hours before a visitor's demo copy expires and is deleted |
+| `UNICORN_DEMO_MAX` | `500` | Maximum concurrent demo copies (oldest evicted when full) |
+| `UNICORN_DEMO_PER_IP` | `12` | Maximum new demo copies per IP per hour |
+| `UNICORN_DEMO_MCP_PER_MIN` | `60` | Maximum `/mcp` tool calls per demo copy per minute |
+
+A ready-to-use Docker setup lives in `deploy/demo/` in the Unicorn repository.
+
+## Pushing a Moodle session to a hosted server
+
+Students on a hosted server can paste a `MoodleSession` cookie in `/settings` or push one from their laptop using the Personal Access Token copied from `/panel/account`:
 
 ```bash
-npm install -g @tuuhub/unicorn
-cd "$(npm root -g)/@tuuhub/unicorn"
+okta login https://moodle.example.edu
 npm run moodle:push -- --hosted https://unicorn.example.com --token <your-pat>
 ```
 
-## Isolation, backups, and secret rotation
+## Operating notes
 
-- **Structural tenant isolation:** Every student's items, events, memory, plans, and credentials live in a dedicated SQLite file (`tenants/<id>.sqlite`) keyed by a per-student secret derived from `UNICORN_SECRET`. Queries and custom SQL views cannot cross file boundaries.
-- **Backups:** Back up the `unicorn-data` volume (or `UNICORN_DATA_DIR`) together with `.env` (`UNICORN_SECRET`). Database files without the matching `UNICORN_SECRET` cannot decrypt stored source credentials.
-- **Secret rotation warning:** Rotating `UNICORN_SECRET` makes every tenant's stored source credentials unreadable until re-entered and invalidates every personal access token.
+- **Tenant isolation:** Every student's items, events, memory, notes, plans, and credentials live in a separate SQLite file (`tenants/<id>.sqlite`) encrypted under a per-student key derived from `UNICORN_SECRET`. Queries cannot cross file boundaries.
+- **Backups:** Back up `UNICORN_DATA_DIR` (or the `unicorn-data` volume) together with `.env`. Without the matching `UNICORN_SECRET`, backed-up tenant files cannot decrypt stored source credentials.
+- **Secret rotation:** Changing `UNICORN_SECRET` makes every student's saved source credentials unreadable until re-entered and invalidates all personal access tokens.
+- **Account deletion:** Deleting an account under **Account → Delete** removes the student's SQLite file, sessions, and OAuth grants.
+- **Scale and logs:** Each tenant sync makes a handful of HTTP calls per hour, so one small VM handles hundreds of students. Logs write one JSON line per event with counts only, never titles or message bodies.
 
 <Warning>
-  Hosted operators hold encrypted source credentials on behalf of their students. Students who want zero third-party custody should follow [Deploy Unicorn](/unicorn/deploy) on their own free Cloudflare account.
+  In hosted mode, the server operator holds encrypted source credentials on behalf of students. Students who want no third-party custody should [self-deploy on Cloudflare](/unicorn/deploy).
 </Warning>

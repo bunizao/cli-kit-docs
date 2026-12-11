@@ -1,30 +1,32 @@
 ---
 title: "Set up with your agent"
-description: "A prompt and step-by-step instructions a coding agent follows to deploy Unicorn, guide you through adding sources, and connect an MCP client."
+description: "A copy-paste prompt and step-by-step runbook for a coding agent to deploy Unicorn on Cloudflare and connect your AI client."
 sidebarTitle: "Agent setup"
 icon: bot
 ---
 
-Paste this prompt into a coding agent with terminal access, such as Claude Code or Codex:
+Paste this into Claude Code, Codex, or another coding agent with terminal access:
 
 ```text
 Read https://unicorn.tuuhub.com/docs/unicorn/agent-setup.md and set up unicorn for me.
 ```
 
-If the user wants the local CLI only with zero Cloudflare deployment, follow [Unified CLI](/unicorn/cli) (`npm install -g @tuuhub/unicorn`, then `unicorn auth login moodle`, `ed` or `ontrack`, then `unicorn skills generate`) and stop there. The steps below deploy the personal Cloudflare memory layer. Steps marked **(you)** happen in the user's own browser or terminal without the agent, and the agent pauses for browser approval during Cloudflare sign-in and client authorization. The agent never sees passwords, tokens, cookies, or API keys.
+If the user only wants live terminal commands without a cloud deployment, install the CLI (`npm install -g @tuuhub/unicorn`, then `unicorn auth login`) from [CLI](/unicorn/cli) and stop there.
 
-## Agent guardrails
+The steps below deploy Unicorn to the user's free Cloudflare account. Steps marked **(you)** happen in the user's own browser or terminal so the agent never sees passwords, tokens, cookies, or API keys.
 
-- Never ask the user for a password, token, cookie, or API key, and never place one in a command, file, or chat message. The user enters every credential in their own browser or terminal prompt.
-- On a first install without `--worker-url`, the non-interactive installer does not print the MCP token. If `--worker-url` is passed (or the installer runs in interactive mode) and prints a connect command containing an MCP token, never repeat that token in chat or save it anywhere. Prefer the browser approval flow in step 6, which requires no token.
-- Run commands one step at a time, report what each step did, and stop to ask if a step fails. Never work around or automate the browser sign-in.
-- Never run `npm run setup` a second time on an already-configured deployment. Every run generates and uploads a new admin token and MCP token, which breaks existing token-based client connections and makes any source credentials already saved on `/settings` unreadable.
+## Agent rules
 
-## 1. Verify prerequisites and gather setup choices
+- Never ask the user for a password, token, cookie, or API key, and never put one in a command, file, or chat message.
+- On a first install without `--worker-url`, the non-interactive installer does not print `MCP_TOKEN`. If a command ever prints a token anyway, do not repeat it in chat or save it to disk. Use browser OAuth in step 6 instead.
+- Run one step at a time, report what happened, and stop to ask if a command fails. Never automate browser sign-in screens.
+- Never run `npm run setup` a second time on an existing deployment. Every run generates fresh `ADMIN_TOKEN` and `MCP_TOKEN` secrets, which breaks token-based clients and makes credentials saved in `/settings` unreadable.
 
-The machine needs Node.js `22.19` or newer (the installer checks the version and runs `npm install` with the bundled `npm`), Git, and curl. The user also needs a free Cloudflare account; if they do not have one, ask them to sign up at `https://dash.cloudflare.com/sign-up` and wait.
+## 1. Check prerequisites and ask two questions
 
-Check the installed CLI tools:
+The machine needs Node.js `22.19` or newer, Git, and `curl`. The user also needs a free Cloudflare account. If they do not have one, ask them to sign up at `https://dash.cloudflare.com/sign-up` and wait.
+
+Verify local tools:
 
 ```bash
 node --version
@@ -32,98 +34,96 @@ git --version
 curl --version
 ```
 
-Before running the installer, ask the user two questions:
+Ask the user:
 
-1. Which sources they use: any subset of `ed`, `moodle`, `canvas`, and `gmail` (including none; sources can be added later from `/settings` without redeploying).
-2. Their IANA timezone (for example `Australia/Melbourne`): the daily digest is generated once local time reaches `07:00` in this timezone. If the user is unsure, omit `--timezone` so the installer uses the machine's local timezone (falling back to `UTC`).
+1. Which sources they want to connect: any combination of `ed`, `moodle`, `canvas`, and `gmail`. They can pick none now and add sources later in `/settings` without redeploying.
+2. Their IANA timezone (for example `Australia/Melbourne`). Unicorn writes the daily brief once local time reaches `07:00` in this timezone. If they are unsure, omit `--timezone` so the installer uses the machine's timezone (falling back to `UTC`).
 
-## 2. Clone the repository and run the installer
-
-Clone Unicorn and enter the directory:
+## 2. Clone the repository and run setup
 
 ```bash
 git clone https://github.com/TuuHub/unicorn.git
 cd unicorn
 ```
 
-Run the non-interactive installer with the user's answers from step 1:
+Run the non-interactive installer with the user's choices:
 
 ```bash
 npm run setup -- --yes --sources ed,canvas --timezone Australia/Melbourne
 ```
 
-Adjust the flags before running:
+Flag rules for a first install:
 
 - Omit `--sources` if the user chose no sources.
 - Omit `--timezone` if the user wants the machine's local timezone.
-- Omit `--worker-url` during a first install because the Worker address is not known until deployment finishes. Omitting `--worker-url` with `--yes` prevents post-deploy prompts, skips automatic scheduler startup (handled in step 4), and avoids printing an MCP token in terminal output.
+- Omit `--worker-url` on a first install because the Worker URL is not known yet. Leaving it out with `--yes` skips interactive prompts, skips scheduler startup (handled in step 4), and avoids printing `MCP_TOKEN`.
 
-The installer runs through these steps in sequence:
+The installer runs through five steps:
 
-1. Verifies Node.js `>= 22.19` and runs `npm install`.
-2. Opens a browser window for Cloudflare sign-in. Ask the user to sign in and approve it, and wait for them to finish.
-3. Creates the database, applies migrations, stores the chosen timezone, and generates random admin and MCP tokens.
-4. Processes `--sources` without prompting before deploying: for `ed`, `canvas`, and `gmail`, if the corresponding environment variables are not already set, it skips them with a note to configure them in `/settings` after deploy; for `moodle`, it prints a note to run `npm run moodle:push` after deploy and continues.
+1. Checks Node.js `>= 22.19` and runs `npm install`.
+2. Opens a browser window for Cloudflare sign-in. Wait for the user to approve it.
+3. Creates the D1 database, applies migrations, stores the timezone, and uploads random `ADMIN_TOKEN` and `MCP_TOKEN` secrets.
+4. Processes `--sources` without prompting: skips `ed`, `canvas`, and `gmail` if their environment variables are not set (noting they can be added in `/settings`), and notes `npm run moodle:push` for `moodle`.
 5. Deploys the Worker.
 
-The installer's final line says generated tokens can be retrieved from the Cloudflare dashboard, which Cloudflare does not allow for Worker secrets. Ignore that note and proceed to step 3 so the user sets an admin token they know.
+Ignore the installer's final note about retrieving generated tokens from the Cloudflare dashboard, because Cloudflare does not allow reading Worker secrets back. Step 3 sets an admin token the user controls.
 
-Copy the deployed Worker URL from the deploy output, such as `https://unicorn.<subdomain>.workers.dev`, and substitute it wherever steps 4 through 6 show `https://<your-worker>.workers.dev`.
+Copy the deployed Worker URL from the output (such as `https://unicorn.<subdomain>.workers.dev`) and substitute it for `https://<your-worker>.workers.dev` in steps 4 through 6.
 
-## 3. Set your admin token (you)
+## 3. Set the admin token (you)
 
-Because the installer uploads a random admin token without printing it, and Cloudflare cannot display Worker secrets after they are stored, ask the user to run this command in their own terminal, paste a long random value when prompted, and save it in a password manager:
+Ask the user to run this command in their own terminal, paste a long random value, and save it in a password manager:
 
 ```bash
 npx wrangler secret put ADMIN_TOKEN
 ```
 
 <Warning>
-Complete this step before step 4. Source credentials saved through `/settings` are encrypted with a key derived from the admin token, so replacing the admin token later makes earlier saved credentials unreadable and forces the user to re-enter them.
+  Finish this step before step 4. Source credentials saved in `/settings` are encrypted with a key derived from `ADMIN_TOKEN`. Changing `ADMIN_TOKEN` later makes those saved credentials unreadable until the user enters them again.
 </Warning>
 
-## 4. Start the scheduler, add sources, and inspect `/panel` (you)
+## 4. Start the scheduler and add sources (you)
 
-Ask the user to open `https://<your-worker>.workers.dev/` (which lands on `/panel`) in their browser and sign in with username `unicorn` and the admin token from step 3. Then ask them to complete these actions:
+Ask the user to open `https://<your-worker>.workers.dev/` in a browser, which opens `/panel`, and sign in with username `unicorn` and the admin token from step 3. Then ask them to:
 
-1. Open `/panel/deployment` and click **Start scheduler** if stopped (optional: turn on **Continue with email** via Cloudflare Access here so future sign-ins use one-time email codes).
-2. Open `/settings` (**Setup → Sources**) and add each source they chose from the catalog (point them to [Sources](/unicorn/sources) for field details):
-   - Ed Discussion, Moodle (cookie paste, pushed session, or conditional Okta + TOTP), OnTrack, or Canvas: fill in the card, click **Save**, then click **Test connection** to confirm the status dot turns green.
-   - Gmail: set `PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`, reload `/settings`, and click **Connect Gmail**.
+1. Open `/panel/deployment` and click **Start scheduler** if it is stopped. Optionally turn on **Continue with email** via Cloudflare Access here so future sign-ins use one-time email codes.
+2. Open `/settings` (**Setup → Sources**) and add each source from the catalog (see [Sources](/unicorn/sources) for exact fields):
+   - Ed Discussion, Moodle (cookie paste, pushed session, or Okta + TOTP), or Canvas: fill in the card, click **Save**, then click **Test connection** to confirm the status dot turns green.
+   - Gmail: upload `PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`, reload `/settings`, and click **Connect Gmail**.
 3. Click **Sync now** to run the first sync.
 
-## 5. Verify deployment health
+## 5. Check deployment health
 
-Run the unauthenticated health check:
+Run the unauthenticated health endpoint:
 
 ```bash
 curl https://<your-worker>.workers.dev/health
 ```
 
-A healthy deployment returns HTTP `200` with `"status":"ready"`, `"database":true`, and `"scheduler":"running"`, plus `"version"`, `"memory"` and `"schema"` naming the release it runs. If `"scheduler"` is `"stopped"`, the user has not clicked **Start scheduler** yet. A failed database check returns HTTP `503` with `"status":"degraded"` and `"database":false`.
+A healthy deployment returns HTTP `200` with `"status":"ready"`, `"database":true`, `"scheduler":"running"`, and `"version"`, `"memory"`, and `"schema"` fields. If `"scheduler"` is `"stopped"`, the user still needs to click **Start scheduler**. A broken database check returns HTTP `503` with `"status":"degraded"` and `"database":false`.
 
 ## 6. Connect an MCP client
 
 ### Claude Code
 
-Add Unicorn using browser approval so no token passes through you:
+Add Unicorn with browser OAuth approval so no token passes through the agent:
 
 ```bash
 claude mcp add --transport http unicorn https://<your-worker>.workers.dev/mcp
 ```
 
-Then ask the user to run `/mcp` inside Claude Code, choose `unicorn`, sign in to the browser prompt with username `unicorn` and their admin token, and click **Approve** on the consent page. The consent page requests read-only access to Unicorn memory and Unicorn's own state, without writing to Ed, Moodle, Canvas, or Gmail.
+Ask the user to run `/mcp` inside Claude Code, pick `unicorn`, sign in with username `unicorn` and their admin token, and click **Approve**. Approval grants access to Unicorn's memory, notes, briefs, and plans without write access to Ed, Moodle, Canvas, or Gmail.
 
 ### claude.ai, Claude desktop, Cowork, and ChatGPT
 
-Give the user the MCP URL `https://<your-worker>.workers.dev/mcp` and point them to [Connect your agent](/unicorn/connect) so they can add it in the client's settings.
+Give the user `https://<your-worker>.workers.dev/mcp` and point them to [Connect your agent](/unicorn/connect).
 
-## 7. Confirm syncing works
+## 7. Verify syncing
 
-Ask the user to send this prompt to their connected client:
+Ask the user to send this prompt in their connected AI client:
 
 ```text
 Check unicorn's status.
 ```
 
-Confirm that each configured source shows a recent `last sync` timestamp with no error and that the scheduler reads `running`. If any source reports an error or the scheduler is `stopped`, point the user to [Troubleshooting](/unicorn/troubleshooting).
+Confirm that each added source has a recent `last sync` timestamp with no error and that the scheduler reads `running`. If anything shows an error, check [Troubleshooting](/unicorn/troubleshooting).
