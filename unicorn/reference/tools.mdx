@@ -13,14 +13,14 @@ unicorn exposes two separate MCP endpoints:
 
 | Connection | Endpoint | Authentication | Exposed surface | Purpose |
 | --- | --- | --- | --- | --- |
-| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 17 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
+| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 21 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
 | **Admin** | `https://<your-worker>.workers.dev/mcp/admin` | Admin token bearer only (self-deployed Workers only; disabled on hosted servers) | 17 operator tools | Inspecting data, managing source manifests, and defining or installing custom tools ([Custom tools](/unicorn/custom-tools#mount-the-admin-connection)) |
 
 ### Output, errors, and write scope
 
 - **Door tools** return complete plain text paired with structured data. A successful text result ends with a `Next:` follow-up line. When memory needs attention, a `Memory:` line comes first: an empty profile, an entry marked MAY BE STALE, a core section over 80% full, notes that need consolidating, or a dated follow-up older than 21 days. Failures return `Error (code): message` followed by a `Next:` hint line.
 - **Admin tools** return JSON text without `Memory:` or `Next:` lines. Failures return a JSON error object with a message (and, for custom-tool commands, an error code and fix hint).
-- **Write scope**: No tool on either connection writes to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Tools marked **Writes unicorn state** modify only data stored inside your deployment (briefs, plans, labels, memory, links, manifests, or custom tools). Every door call also logs to `activity_log` for 30 days.
+- **Write scope**: No tool on either connection writes to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Tools marked **Writes unicorn state** modify only data stored inside your deployment (briefs, plans, labels, memory, notes, settings, links, manifests, or custom tools). Every door call also logs to `activity_log` for 30 days.
 
 ## Door tools
 
@@ -186,6 +186,64 @@ Save or overwrite a plan. Replaces the entire content, so read with `get_plan` f
 
 Returns the saved `plan`.
 
+### notebook
+
+Read the notebook you and your agents share: notes, drafts, and messages you left for the agent. Without `id`, lists notes (pinned first, then newest) with their ids and opening lines. With `id`, returns the whole note. See [Notebook](/unicorn/notebook). Read-only. No widget.
+
+<ParamField path="id" type="string">
+  A note id (`n_...`) to read in full.
+</ParamField>
+
+<ParamField path="query" type="string">
+  Words to look for in titles, bodies and replies.
+</ParamField>
+
+<ParamField path="forAgent" type="boolean" default="false">
+  Only messages left for the agent that have no reply yet.
+</ParamField>
+
+<ParamField path="archived" type="boolean" default="false">
+  Look in the archive instead.
+</ParamField>
+
+<ParamField path="limit" type="number" default="20">
+  Up to `100` notes.
+</ParamField>
+
+### write_note
+
+Write in the shared notebook; you see the result on `/panel/notes`. An agent can never rewrite or archive a note you wrote. **Writes unicorn state**. No widget.
+
+<ParamField path="action" type="string" required>
+  - `add` `{ title?, body }`: a note of the agent's own
+  - `append` `{ id, text }`: add to any note, signed with the agent's name
+  - `reply` `{ id, reply }`: answer a message you left for the agent, which closes it
+  - `edit` `{ id, title?, body? }` and `archive` `{ id }`: only notes the agent wrote
+  - `pin` and `unpin` `{ id }`
+</ParamField>
+
+Bodies and appended text take up to `20,000` characters; titles `120`; replies `4,000`.
+
+### get_settings
+
+Read unicorn's settings section by section, with what each field means and accepts: `general` (time zone, grade scale, sync, retention), `sources`, `gmail`, `notifications`, `overview` (which cards, in what order), `term` (semester weeks, breaks, exams), `timetable`, and `widgets` (each card's options). Sign-ins, tokens and channel secrets are shown only as connected or configured. Read-only. No widget.
+
+<ParamField path="section" type="string">
+  One section id. Omit for all.
+</ParamField>
+
+### update_settings
+
+Change settings in two steps. Called with `changes` alone, it saves nothing and returns the plan (each setting, old and new value, warnings) and a token. Called again with the same `changes` and `confirm` set to that token, it saves. If a setting moved in between, the token no longer matches and the call returns the fresh plan. Every save returns the call that undoes it. Sign-ins, tokens and channel secrets cannot be set here. **Writes unicorn state**. No widget.
+
+<ParamField path="changes" type="object" required>
+  `{ section: { field: value } }`, for example `{ "general": { "timezone": "Australia/Melbourne" } }`. Only the fields named change.
+</ParamField>
+
+<ParamField path="confirm" type="string">
+  The token from the plan you agreed to. Omit to get the plan.
+</ParamField>
+
 ### get_memory
 
 Read live memory entries with their ids: the core (`user`, `corrections`, `term`) and `notes`. Entries marked MAY BE STALE rest on a synced item that changed since. Read-only. No widget.
@@ -310,7 +368,7 @@ Returns `name`, `instructions`, `data`, and `corrections`.
 
 ### Your own tools
 
-Up to `20` user-defined read-only tools appear on `/mcp` alongside the 17 built-in tools. See [Custom tools](/unicorn/custom-tools).
+Up to `20` user-defined read-only tools appear on `/mcp` alongside the 21 built-in tools. See [Custom tools](/unicorn/custom-tools).
 
 ## Prompts
 

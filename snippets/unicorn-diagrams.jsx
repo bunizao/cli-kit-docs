@@ -805,7 +805,7 @@ export const UnicornBigPicture = ({ initialMode = "overview" }) => {
       id: "write",
       label: "Your AI writes back",
       trace: "Claude saves a plan and a note.",
-      text: "An agent can write only to unicorn's own state: memory, plans, briefs, and, through the settings tools, unicorn's settings. Nothing an agent does writes to Moodle, Ed Discussion or OnTrack.",
+      text: "An agent can write only to unicorn's own state: memory, plans, notes, briefs, and, after you agree to its plan, unicorn's settings. Nothing an agent does writes to Moodle, Ed Discussion or OnTrack.",
     },
     {
       id: "correct",

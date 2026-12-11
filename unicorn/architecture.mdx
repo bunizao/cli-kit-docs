@@ -17,7 +17,7 @@ Three rules hold everywhere in this picture:
 
 1. **No model inside.** The sync, change tracking, Unit matching, digests and memory ranking are plain code. Your own AI does the planning, writing and answering.
 2. **One door for every AI app.** Claude, ChatGPT, Cursor and Claude Code all use the same `/mcp` tools and open with the same memory, so what one app learns the next one knows.
-3. **Writes stay inside unicorn, and your word wins.** Agents write only to memory, plans, briefs and settings. Nothing writes to Moodle, Ed Discussion or OnTrack from the cloud. A deadline you hide or an edit you undo holds for the panel, your AI and your reminders alike.
+3. **Writes stay inside unicorn, and your word wins.** Agents write only to memory, plans, notes, briefs and settings. Nothing writes to Moodle, Ed Discussion or OnTrack from the cloud. A deadline you hide or an edit you undo holds for the panel, your AI and your reminders alike.
 
 ## One catalog, two localities, four faces
 
@@ -67,11 +67,9 @@ The read path was tested, not guessed: with 187 notes and 16 questions answerabl
 
 ## Your agent configures unicorn
 
-<Note>
-  Agent settings are in review and arrive with the next release.
-</Note>
+unicorn is meant to be driven from your AI, so your agent can read and change every setting, not only data. `get_settings` lists each section (timezone, grade scale, sync, retention, sources, Gmail filters, notifications, the Overview board, and the semester calendar, timetable and widget options) with what each field accepts. `update_settings` never saves on the first call: it returns a plan (old value, new value, warnings such as "a shorter retention deletes history") and a token, and saves only when called again with that token. Every save returns the call that undoes it. Sign-ins, tokens and connected apps are never readable or writable this way; the agent is pointed to the panel instead. A timetable link can be set but is never read back, because it carries a private token.
 
-unicorn is meant to be driven from your AI, so your agent can read and change every setting, not only data. `get_settings` lists each section (timezone, grade scale, sync, retention, sources, Gmail filters, notifications, the Overview board, and the semester calendar, timetable and widget options) with what each field accepts. `update_settings` never saves on the first call: it returns a plan (old value, new value, warnings such as "a shorter retention deletes history") and a token, and saves only when called again with that token. Every save returns the call that undoes it. Sign-ins, tokens and connected apps are never readable or writable this way; the agent is pointed to the panel instead.
+The same idea runs the other way: you can leave your agent a message in the shared [notebook](/unicorn/notebook), and the next session in any app opens with it.
 
 ## Progressive deployment and trust boundaries
 

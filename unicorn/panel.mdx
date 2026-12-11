@@ -14,7 +14,7 @@ The panel never calls an AI model and never writes to your campus sources. Empty
 
 | Path | What you can inspect or do |
 | --- | --- |
-| `/panel` | Overview cards: Due soon, What changed, Units, From your agents, This week's plan, Grades, Agent activity, Your profile and Recent calls. Press **Customize** to drag, resize, hide or restore cards. |
+| `/panel` | Overview cards: Due soon, What changed, Units, From your agents, This week's plan, Grades, Agent activity, Your profile, Recent calls, Clock, Semester week, Calendar, Notes, Classes and Focus. Press **Customize** to drag, resize, hide or restore cards and set each card's options. |
 | `/panel/changes` | Every change event newest first, filtered by type and Unit, showing `before -> after` diffs for moved deadlines, grades, and status transitions. |
 | `/panel/due` | Deadlines: overdue items first, grouped by week (14, 30, or 60 days) per Unit, with an `.ics` calendar download. Mark an item done or hidden; your mark holds for your agents and reminders too. Every hidden item stays listed with who hid it (you or a habit) and the way back. |
 | `/panel/units` and `/panel/units/<code>` | One card per Unit. Each Unit page groups items by assignment bucket alongside deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket; your placement stays locked across future syncs and triage runs. |
@@ -28,6 +28,7 @@ The panel never calls an AI model and never writes to your campus sources. Empty
 | Path | What you can inspect or do |
 | --- | --- |
 | `/panel/activity` | Filterable, paginated 30-day audit log recording every MCP tool call (client logo, tool name, arguments, duration, error) and every source sync. Credentials never enter the log, and long bodies record character counts only. |
+| `/panel/notes` | The [notebook](/unicorn/notebook) you share with your agents. Mark a note **For my agent** to leave a message; the agent's reply shows under it. |
 | `/panel/memory` | Every memory entry with its unit, importance, expiry, author and use count. Edit an entry, open its **History**, and undo any change; a line you undo stays refused for 30 days. Entries marked MAY BE STALE have a **Still true** button. A search box ranks entries the way agents do. Habit suggestions wait here for **Keep** or **Not true**. |
 | `/panel/playbooks` | Description of each built-in playbook, Ask chips to trigger it, suggested schedule, and last generated brief. |
 

@@ -96,6 +96,7 @@
             "pages": [
               "unicorn/daily-use",
               "unicorn/memory",
+              "unicorn/notebook",
               "unicorn/panel",
               "unicorn/playbooks",
               "unicorn/widgets",
