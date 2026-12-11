@@ -34,7 +34,7 @@ Each client surfaces playbooks through its native mechanism:
 
 | Playbook | What it does | Output written back | Suggested schedule (local) |
 | --- | --- | --- | --- |
-| `onboard` | Summarises your current-term Units and asks at most four questions to populate your profile. | Updates `user` memory store | Cold start (`term` brief) |
+| `onboard` | Fills memory from what the agent already knows about you, your current-term Units and at most four questions. | Entries for you to review on the Memory page (`import_memory`) and one brief | Cold start (`term` brief) |
 | `catch-up` | Reviews everything you missed after time away and prioritizes what to tackle first. | Summary response or `catch-up` brief | On demand after a break |
 | `weekly-plan` | Builds a dated 7-day checklist across course and life deadlines using a 14-day lookahead. | Weekly plan (`save_plan`) and `weekly-plan` brief | Monday `07:30` |
 | `decompose-assignment` | Splits unsubmitted assessments due within 21 days into 3 to 7 dated tasks with hour estimates. | Assignment plan and `assignment-plan` brief per assessment | Daily `08:00` |
@@ -48,7 +48,7 @@ All nine playbooks respect your memory: your profile, notes, term, and standing 
 
 ### onboard
 
-Triggered on a cold start when unicorn detects your current-term Units and files a `term` brief. Your agent lists the active Units it found, asks at most four focused questions (degree/stage, weekly work or rest blocks, preferred plan style, and any quirks per Unit), and writes your answers into `user` memory.
+Triggered on a cold start when unicorn detects your current-term Units and files a `term` brief. Your agent first answers what it can from what it already knows about you, lists the active Units it found, and asks at most four focused questions only for the gaps (degree/stage, weekly work or rest blocks, preferred plan style, and any quirks per Unit). Everything goes to the Memory page for you to keep or skip; nothing becomes memory without your yes.
 
 ### catch-up
 

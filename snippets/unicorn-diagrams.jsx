@@ -653,7 +653,7 @@ export const UnicornMemoryLoop = ({ initialMode = "overview" }) => {
       id: "import",
       label: "Imports from another AI",
       trace: "Paste what ChatGPT already knows about you.",
-      text: "On day one, the assistant you already use answers eight questions or exports what it remembers. unicorn checks every line, holds back secrets and guesses, and you keep only what is true. (In review for the next release.)",
+      text: "On day one, the assistant you already use answers eight questions or exports what it remembers. unicorn checks every line, holds back secrets and guesses, and you keep only what is true.",
     },
     {
       id: "veto",

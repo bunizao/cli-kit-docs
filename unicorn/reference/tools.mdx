@@ -13,7 +13,7 @@ unicorn exposes two separate MCP endpoints:
 
 | Connection | Endpoint | Authentication | Exposed surface | Purpose |
 | --- | --- | --- | --- | --- |
-| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 21 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
+| **Door** | `https://<your-host>/mcp` | OAuth browser approval, static `MCP_TOKEN`, or hosted Personal Access Token | 22 built-in tools, up to 20 custom read-only tools, 9 prompts, `SOUL.md` + memory snapshot, and 6 widgets | Daily agent use |
 | **Admin** | `https://<your-worker>.workers.dev/mcp/admin` | Admin token bearer only (self-deployed Workers only; disabled on hosted servers) | 17 operator tools | Inspecting data, managing source manifests, and defining or installing custom tools ([Custom tools](/unicorn/custom-tools#mount-the-admin-connection)) |
 
 ### Output, errors, and write scope
@@ -328,6 +328,22 @@ Search memory before answering about a unit, a person, a decision, or a past fol
   Up to `30` results.
 </ParamField>
 
+### import_memory
+
+Send what the agent already knows about you (from its own saved memory, past chats or your answers) for you to check on the Memory page. Nothing becomes memory until you keep it there. Every entry runs through the same checks as a pasted import: secrets, ID numbers and instructions to a model are blocked; guesses, sensitive details and near-duplicates wait unticked with the reason. **Writes unicorn state** (the review inbox only). No widget.
+
+<ParamField path="source" type="string" required>
+  Where the facts come from, such as `Claude`, `ChatGPT`, or `the user`.
+</ParamField>
+
+<ParamField path="entries" type="object[]" required>
+  One fact per entry: `{ kind, text, course?, date?, expires?, confidence? }`. `kind` is `profile`, `goal` or `preference` (your profile), `rule` (your rules), `course`, `staff`, `project` or `followup` (notes), or `instructions` (your custom instructions, word for word). `confidence` is `stated` (default) or `inferred`.
+</ParamField>
+
+<ParamField path="complete" type="boolean">
+  `false` when more entries follow in another call.
+</ParamField>
+
 ### remember
 
 Save a standing rule or correction word for word, with the date, into `corrections`. When `corrections` is full, its oldest rule moves to `notes` at importance 5 and the reply says so. Refuses lines you undid in the panel. **Writes unicorn state**. No widget.
@@ -368,7 +384,7 @@ Returns `name`, `instructions`, `data`, and `corrections`.
 
 ### Your own tools
 
-Up to `20` user-defined read-only tools appear on `/mcp` alongside the 21 built-in tools. See [Custom tools](/unicorn/custom-tools).
+Up to `20` user-defined read-only tools appear on `/mcp` alongside the 22 built-in tools. See [Custom tools](/unicorn/custom-tools).
 
 ## Prompts
 

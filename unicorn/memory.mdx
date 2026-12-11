@@ -22,13 +22,13 @@ Entries live in two tiers:
 | Core | `user` (You) | 1,400 characters | Your agent or you | Degree, year, goals this term, how you like to work, language |
 | Core | `corrections` (Rules) | 1,400 characters | Your agent (`remember`) or you | Standing rules, word for word: "UNIT weekly quizzes are a hurdle, not a mark" |
 | Core | `term` | 1,000 characters | unicorn only | This term's units, rebuilt from your synced courses |
-| Notes | `notes` | Up to 200 entries | Your agent or you | Follow-ups, decisions, who you study with, conventions per unit, teaching staff |
+| Notes | `notes` | Up to 200 entries | Your agent or you | Follow-ups, decisions, who you study with, conventions per unit, each unit's teaching staff and their work contacts |
 
 The core is small and goes into every session in full. Notes have no character cap. When a full Rules section needs room, its oldest rule moves to Notes at importance 5 instead of being dropped.
 
 ## How a session reads memory
 
-1. **Session start.** When an app connects, unicorn sends its operating instructions (`SOUL.md`), your local date and time, and a snapshot of memory: the core in full and every note while they fit in about 6,000 tokens, which a term of notes does. Past that budget, importance-5 notes come first, then follow-ups that have not expired, then notes about units with something due this week. Clients that cut long instructions short call `get_memory` with `snapshot: true` and get the same text.
+1. **Session start.** When an app connects, unicorn sends its operating instructions (`SOUL.md`), your local date and time, [your own instructions](#your-own-instructions), and a snapshot of memory: the core in full and every note while they fit in about 6,000 tokens, which a term of notes does. Past that budget, importance-5 notes come first, then follow-ups that have not expired, then notes about units with something due this week. Clients that cut long instructions short call `get_memory` with `snapshot: true` and get the same text.
 2. **Search on demand.** `memory_search` scores every note as 0.72 relevance + 0.14 recency + 0.14 importance and returns the parts of the score. Matching is by words, so your agent passes other phrasings too: a question in Chinese finds a note written in English when the agent adds the English keywords. No model and no embeddings run inside unicorn.
 3. **Unit lookups.** Asking about a unit with `course` lists every note about it, even when the unit has nothing synced.
 
@@ -53,17 +53,17 @@ You also teach unicorn by what you do in the panel: hiding the same kind of fake
 
 ## Start from what your other AI knows
 
-<Note>
-  Memory import is in review and arrives with the next release.
-</Note>
+A new memory is empty, but the assistant you already use knows you. Right after setup, the Overview offers a prompt to open in ChatGPT, Claude or Gemini: "eight questions" for a quick start, or "everything it remembers" for a full export. Paste the reply on the Memory page. An agent connected to unicorn can also send what it knows with `import_memory`, and the `onboard` playbook does this for you. unicorn reads it even when it is messy, blocks secrets, ID numbers and instructions to a model, and leaves guesses, sensitive details and near-duplicates unticked with the reason. The review is grouped by subject (Instructions, You, Rules, each unit, Teaching staff, Notes). You tick, edit or move each entry, then keep them in one click. Each kept entry has a history and an undo like any other.
 
-A new memory is empty, but the assistant you already use knows you. Right after setup, the Overview offers a prompt to open in ChatGPT, Claude or Gemini: "eight questions" for a quick start, or "everything it remembers" for a full export. Paste the reply on the Memory page. unicorn reads it even when it is messy, blocks secrets, ID numbers and instructions to a model, and leaves guesses, sensitive details and near-duplicates unticked with the reason. You tick, edit or move each entry, then keep them in one click. Each kept entry has a history and an undo like any other.
+## Your own instructions
+
+Write how you want every agent to work with you in one block of up to 3,000 characters, the first topic on the Memory page. unicorn screens it and puts it word for word into every session's instructions, right after its own rules and before your memory. If the reply you import includes your other AI's custom instructions, keeping them adds them here.
 
 ## You stay in charge
 
 <UnicornCollaborationLoop />
 
-- **History for every entry.** Open `/panel/memory` to see every entry with its unit, importance, expiry, author and how often agents used it, plus every change with the agent's stated reason.
+- **History for every entry.** Open `/panel/memory` to see memory by topic (your instructions, you, rules, each unit, teaching staff, notes), each line showing its first entry, count and last change. Open a topic to see every entry with its unit, importance, expiry, author and how often agents used it, plus every change with the agent's stated reason. Topics with a stale entry start open.
 - **Undo that sticks.** Undo brings a deleted entry back as itself, with its id, links and tags, or reverts an edit field by field. A line you undo is marked rejected: for 30 days every snapshot warns connected agents, and `memory` and `remember` refuse to write it back. Undoing the undo clears the rejection.
 - **Fresh after your edits.** If you edit memory in the panel, sessions already open get a reminder to reload it before trusting their snapshot.
 - **Nudges only when needed.** A tool result carries a `Memory:` line only when there is something to do: your profile is empty, an entry may be stale, a core section is over 80% full, notes need consolidating, or a dated follow-up is more than 21 days old.
