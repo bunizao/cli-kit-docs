@@ -1,16 +1,16 @@
 ---
 title: "Custom tools"
-description: "Define read-only query tools in unicorn, install shared tools from the community library, or publish tools you created."
+description: "Define read-only query tools in Unicorn, install shared tools from the community library, or publish tools you created."
 icon: wrench
 ---
 
-A custom tool is a saved, read-only database query with a name, a short description, and a flat list of inputs. Once saved, it appears alongside unicorn's built-in tools on your normal connection so you can ask questions such as what labs are next in `UNIT` or what slipped in the last week.
+A custom tool is a saved, read-only database query with a name, a short description, and a flat list of inputs. Once saved, it appears alongside Unicorn's built-in tools on your normal connection so you can ask questions such as what labs are next in `UNIT` or what slipped in the last week.
 
-Custom tools never run arbitrary code. Before saving a tool, unicorn parses and validates the query against the database schema, rejecting any statement that could modify data or read private tables.
+Custom tools never run arbitrary code. Before saving a tool, Unicorn parses and validates the query against the database schema, rejecting any statement that could modify data or read private tables.
 
 ## Mount the admin connection
 
-Defining, updating, deleting, browsing, installing, and publishing custom tools use unicorn's separate admin endpoint at `https://<your-worker>.workers.dev/mcp/admin` on self-deployed Workers. Hosted multi-tenant servers disable `/mcp/admin`.
+Defining, updating, deleting, browsing, installing, and publishing custom tools use Unicorn's separate admin endpoint at `https://<your-worker>.workers.dev/mcp/admin` on self-deployed Workers. Hosted multi-tenant servers disable `/mcp/admin`.
 
 This endpoint accepts `ADMIN_TOKEN` as a bearer token only. Browser approval (OAuth) cannot reach `/mcp/admin`, so you cannot add it to claude.ai or ChatGPT. Use a terminal client such as Claude Code:
 
@@ -37,14 +37,14 @@ Using unicorn-admin, define a tool called next_lab. It takes a course code and a
 (default 5) and returns the next upcoming items for that course, soonest first.
 ```
 
-Once saved, the tool is available on your normal unicorn connection (`/mcp`). Ask for it by name or by what it does:
+Once saved, the tool is available on your normal Unicorn connection (`/mcp`). Ask for it by name or by what it does:
 
 ```text
 What's next in UNIT? Use next_lab.
 ```
 
 <Note>
-  unicorn reads your saved custom tools fresh on every request, without pushing a tool-list update to open client sessions. If your client caches its tool list at startup, start a new session or reconnect to see an added, updated, or deleted tool.
+  Unicorn reads your saved custom tools fresh on every request, without pushing a tool-list update to open client sessions. If your client caches its tool list at startup, start a new session or reconnect to see an added, updated, or deleted tool.
 </Note>
 
 To update an existing tool, ask your agent to define it again under the same name. To see all saved custom tools, ask your agent to call `list_tools`. To remove a tool, ask your agent to delete it (`delete_tool`).
@@ -80,11 +80,11 @@ Ask your agent to publish one of your defined tools with `publish_tool`:
 Using unicorn-admin, publish next_lab to the shared library.
 ```
 
-unicorn prepares the tool JSON file, the `index.json` entry, and the exact `git` and `gh` commands to open a pull request. unicorn has no GitHub credentials and never writes to GitHub itself: your agent runs the commands from your computer using your own GitHub login, and you review the pull request.
+Unicorn prepares the tool JSON file, the `index.json` entry, and the exact `git` and `gh` commands to open a pull request. Unicorn has no GitHub credentials and never writes to GitHub itself: your agent runs the commands from your computer using your own GitHub login, and you review the pull request.
 
 ## What a tool can read
 
-Custom tools can read five read-only views of your unicorn data:
+Custom tools can read five read-only views of your Unicorn data:
 
 | View | Contents |
 | --- | --- |
@@ -101,11 +101,11 @@ A custom tool cannot read credentials, settings, the 30-day activity log, or int
 | Rule | Limit and behavior |
 | --- | --- |
 | Number of tools | Up to 20 custom tools. Updating an existing tool by redefining the same name is allowed even when you are already at 20 tools. |
-| Name | 3 to 40 characters using lowercase letters, digits, and underscores, starting with a letter. Cannot reuse any of the 22 built-in unicorn tool names. |
+| Name | 3 to 40 characters using lowercase letters, digits, and underscores, starting with a letter. Cannot reuse any of the 22 built-in Unicorn tool names. |
 | Description | Required, up to 500 characters. |
 | Query | One `SELECT` or `WITH` statement (an optional single trailing semicolon is allowed), up to 4,000 characters, referencing only the five allowed views or common table expressions (CTEs) defined in the same statement (up to 6 view or CTE references total). |
 | Query parameters | Must use named parameters (`:param`) declared in the tool's inputs; positional `?` parameters are rejected. |
 | Disallowed SQL | Write, schema, and recursion keywords (`INSERT`, `UPDATE`, `DELETE`, `REPLACE`, `CREATE`, `DROP`, `ALTER`, `VACUUM`, `REINDEX`, `ATTACH`, `DETACH`, `PRAGMA`, `RECURSIVE`), internal database tables, and extension or pragma functions are rejected. |
-| Schema check before save | unicorn verifies the query against the real view columns before saving, so syntax errors or unknown columns fail on save. Every rejection quotes the offending SQL fragment and explains how to fix it so your agent can retry. |
+| Schema check before save | Unicorn verifies the query against the real view columns before saving, so syntax errors or unknown columns fail on save. Every rejection quotes the offending SQL fragment and explains how to fix it so your agent can retry. |
 | Inputs | Up to 10 inputs. Each parameter name starts with a letter and uses lowercase letters, digits, and underscores. Each input has type `string`, `number`, `integer`, or `boolean`, with an optional description (up to 500 characters), list of allowed values (strings or numbers), and default value. |
 | Result | Up to 200 rows or about 50 KB of output, whichever comes first, with long cell values clipped at 200 characters. When output is cut, the response notes whether it hit the 200-row cap or the ~50 KB cap and suggests narrowing the query. |

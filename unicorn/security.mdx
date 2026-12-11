@@ -1,12 +1,12 @@
 ---
 title: "Security"
-description: "How unicorn isolates data across self-deployed and hosted modes, enforces read-only cloud sync, screens memory writes, and lets you revoke access."
+description: "How Unicorn isolates data across self-deployed and hosted modes, enforces read-only cloud sync, screens memory writes, and lets you revoke access."
 icon: shield-check
 ---
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-unicorn runs zero AI models and sends zero data to model providers on its own. Your connected AI client's provider receives only what your agent reads during a turn, under that provider's terms.
+Unicorn runs zero AI models and sends zero data to model providers on its own. Your connected AI client's provider receives only what your agent reads during a turn, under that provider's terms.
 
 <UnicornTrustStages />
 
@@ -28,7 +28,7 @@ unicorn runs zero AI models and sends zero data to model providers on its own. Y
 
 ## Mechanical safeguards
 
-1. **Read-only cloud boundary:** Cloud sync, `/mcp`, widgets, and `/panel` never write to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Cloud writes touch unicorn's own state (`briefs`, `plans`, `bucket` labels, `memory`, settings, manifests, and custom SQL tools) alone.
+1. **Read-only cloud boundary:** Cloud sync, `/mcp`, widgets, and `/panel` never write to Ed Discussion, Moodle, OnTrack, Canvas, or Gmail. Cloud writes touch Unicorn's own state (`briefs`, `plans`, `bucket` labels, `memory`, settings, manifests, and custom SQL tools) alone.
 2. **Manifest secret isolation:** Custom manifests may reference only secrets prefixed with `PLUGIN_SECRET_`. No manifest can read `ADMIN_TOKEN`, `MCP_TOKEN`, `ED_API_TOKEN`, or `MOODLE_SESSION`.
 3. **Outbound SSRF guard:** Self-deployed Workers block outbound requests to private and loopback network addresses across both OAuth metadata fetches and custom manifests. Hosted servers disable URL-based client metadata fetches (DCR only).
 4. **SQL query validation:** Custom SQL tools pass a tokenizer guard enforcing one `SELECT` or `WITH` statement over the five read-only views (`v_items`, `v_upcoming`, `v_changes`, `v_courses`, `v_buckets`), at most 6 view references, named `:param` binds, a parenthesis-depth check protecting `LIMIT 200`, and a schema check at save time. `activity_log`, credentials, and tokens stay unreachable.

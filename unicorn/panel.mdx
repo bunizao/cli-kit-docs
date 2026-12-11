@@ -4,7 +4,7 @@ description: "Inspect deadlines and changes, review every AI client call, check 
 icon: panel-left
 ---
 
-Opening your unicorn deployment in a browser lands on `/panel`. The panel is an inspection and correction surface: ink on white, with a side rail grouped into your week, your units and your agent. Color appears only for signals that need you, such as overdue or broken.
+Opening your Unicorn deployment in a browser lands on `/panel`. The panel is an inspection and correction surface: ink on white, with a side rail grouped into your week, your units and your agent. Color appears only for signals that need you, such as overdue or broken.
 
 The panel never calls an AI model and never writes to your campus sources. Empty states that your agent should fill (such as a blank weekly plan or empty profile) offer an **Ask chip** that opens a prefilled prompt in Claude or ChatGPT or copies it to your clipboard.
 
@@ -19,7 +19,7 @@ The panel never calls an AI model and never writes to your campus sources. Empty
 | `/panel/due` | Deadlines: overdue items first, grouped by week (14, 30, or 60 days) per Unit, with an `.ics` calendar download. Mark an item done or hidden; your mark holds for your agents and reminders too. Every hidden item stays listed with who hid it (you or a habit) and the way back. |
 | `/panel/units` and `/panel/units/<code>` | One card per Unit. Each Unit page groups items by assignment bucket alongside deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket; your placement stays locked across future syncs and triage runs. |
 | `/panel/briefs` | Rendered Markdown briefs (unread and read, with read timestamps) and **Mark read / Mark unread** controls. |
-| `/panel/plans` | Weekly plans (with week navigation) and assignment plans. Tick or untick items in place; unicorn verifies the line still matches what you saw before saving so concurrent agent edits never collide. |
+| `/panel/plans` | Weekly plans (with week navigation) and assignment plans. Tick or untick items in place; Unicorn verifies the line still matches what you saw before saving so concurrent agent edits never collide. |
 | `/panel/grades` | Your marks per Unit, with grade-scale bands. |
 | `/panel/search` | Full-text search across active item titles and bodies. |
 

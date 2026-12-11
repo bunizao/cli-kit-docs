@@ -1,12 +1,12 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "unicorn",
-  "description": "unicorn: one campus CLI for Moodle, Ed Discussion, and OnTrack with an optional zero-LLM memory layer, plus the standalone moodle-cli, edstem-cli, and ontrack tools.",
+  "name": "Unicorn",
+  "description": "Unicorn: one campus CLI for Moodle, Ed Discussion, and OnTrack with an optional zero-LLM memory layer, plus the standalone moodle-cli, edstem-cli, and ontrack tools.",
   "colors": {
-    "primary": "#121212",
-    "light": "#F5F4EF",
-    "dark": "#121212"
+    "primary": "#0A0A0A",
+    "light": "#FAFAFA",
+    "dark": "#0A0A0A"
   },
   "logo": {
     "light": "/logo/light.svg",
@@ -18,11 +18,15 @@
   },
   "fonts": {
     "heading": {
-      "family": "Geist",
-      "weight": 600
+      "family": "Instrument Sans",
+      "weight": 600,
+      "source": "https://unicorn.tuuhub.com/docs/fonts/InstrumentSans-Variable.woff2",
+      "format": "woff2"
     },
     "body": {
-      "family": "Geist"
+      "family": "Instrument Sans",
+      "source": "https://unicorn.tuuhub.com/docs/fonts/InstrumentSans-Variable.woff2",
+      "format": "woff2"
     }
   },
   "appearance": {
@@ -31,7 +35,11 @@
   "navbar": {
     "links": [
       {
-        "label": "unicorn",
+        "label": "Quickstart",
+        "href": "/quickstart"
+      },
+      {
+        "label": "Unicorn",
         "href": "https://unicorn.tuuhub.com"
       },
       {
@@ -45,8 +53,8 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Quickstart",
-      "href": "/quickstart"
+      "label": "Try the demo",
+      "href": "https://unicorn-demo.bunizao.workers.dev/panel"
     }
   },
   "footer": {
@@ -77,7 +85,7 @@
         ]
       },
       {
-        "tab": "unicorn",
+        "tab": "Unicorn",
         "groups": [
           {
             "group": "Get started",
@@ -343,8 +351,8 @@
   },
   "background": {
     "color": {
-      "light": "#F5F4EF",
-      "dark": "#08080A"
+      "light": "#FFFFFF",
+      "dark": "#0A0A0A"
     }
   },
   "redirects": [
