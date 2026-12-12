@@ -13,7 +13,7 @@ Tell ChatGPT on your phone that you study with Sam on Thursday evenings. Open Cl
 
 ## How memory is organized
 
-Each fact is one entry with a stable ID like `m_3f2a91c0`. An entry can also store its Unit, an expiry date, search tags, and a link to a synced campus item. Agents don't rate how important a note is. If one must always be in your agent's context, pin it on the Memory page.
+Each fact is one entry with a stable ID like `m_3f2a91c0`. An entry can also store its Unit, an expiry date, and links to synced campus items. Agents don't rate how important a note is. If one must always be in your agent's context, pin it on the Memory page.
 
 Entries sit in two tiers:
 
@@ -36,7 +36,7 @@ The core stays compact so every session loads it in full. Notes have no characte
 
 Agents record facts as they learn them through one guarded path:
 
-- **Targeted updates:** `memory` adds, edits, removes, merges, or supersedes entries by ID in one batch with an optional reason. Superseding preserves the previous fact with the date it stopped being true, so past context stays traceable.
+- **Targeted updates:** `memory` adds, edits, removes, confirms, or merges entries by ID in one batch with an optional reason. Every edit keeps the earlier version in the entry's history, so past context stays traceable.
 - **Duplicate checks:** After an add, Unicorn returns any similar existing entries so your agent can merge them instead of creating duplicates.
 - **Injection screening:** Because forum posts and emails come from other people, Unicorn rejects writes that contain instruction-like text or hidden Unicode characters and returns the reason.
 - **Verbatim rules:** When you say `"remember..."` or correct an agent's behavior, `remember` records your exact wording with the date.
@@ -71,7 +71,7 @@ The first section on `/panel/memory` holds your own instructions (up to 3,000 ch
 
 `/panel/memory` groups entries into Instructions, You, Rules, each Unit, Teaching staff, and Notes, showing entry counts and latest edits. Open any topic to inspect each entry's unit, pin, expiry, author, use count, and change history with the agent's stated reason. Topics containing stale notes start open.
 
-Undoing a delete restores the entry with its original ID, links, and tags, and undoing an edit reverts each field. Unicorn records the rejected line so every snapshot warns connected agents for 30 days, and `memory` and `remember` refuse to write it back during that window. Undoing the undo clears the block.
+Undoing a delete restores the entry with its original ID and links, and undoing an edit reverts each field. Unicorn records the rejected line so every snapshot warns connected agents for 30 days, and `memory` and `remember` refuse to write it back during that window. Undoing the undo clears the block.
 
 After you edit memory in `/panel/memory`, active agent sessions get a nudge to reload before trusting their startup snapshot. Tool responses add a `Memory:` footer only when action is needed: an empty profile, a stale entry, a core section over 80% full, notes ready to consolidate, or a dated follow-up older than 21 days.
 
