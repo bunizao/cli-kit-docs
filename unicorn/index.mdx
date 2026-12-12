@@ -39,7 +39,7 @@ You can also check off tasks in `/panel/plans`, edit shared notes in `/panel/not
 
 ## Pairing with local CLIs
 
-Unicorn's cloud server stays read-only on campus platforms. When you need live terminal commands, file downloads, or assignment submissions from your laptop, pair it with the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index). A unified `@tuuhub/unicorn` CLI is planned to combine all three (see [CLI](/unicorn/cli)).
+Unicorn's cloud server stays read-only on campus platforms. When you need live terminal commands, file downloads, or assignment submissions from your laptop, pair it with the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index). The `@tuuhub/unicorn` CLI combines all three in one command and manages your Worker too (see [CLI](/unicorn/cli)).
 
 ## Ways to start
 
@@ -48,7 +48,7 @@ Unicorn's cloud server stays read-only on campus platforms. When you need live t
 | Live demo | Open [try-unicorn.tuuhub.com](https://try-unicorn.tuuhub.com/login?next=%2Fpanel) | Trying `/panel`, memory, notes, and MCP on a sample semester for 24 hours. |
 | Self-deploy on Cloudflare | Clone `TuuHub/unicorn` and run `npm run setup` (or use [Agent setup](/unicorn/agent-setup)) | Keeping every token and database row inside your own free Cloudflare account. |
 | Hosted server | Sign up on a hosted instance, or run `deploy/docker-compose.yml` for a group | Using Unicorn without a Cloudflare account, with one SQLite file per student. |
-| Local CLIs | `npm install -g moodle-cli edstem-cli ontrack` | Running live commands, downloads, and uploads from your terminal. |
+| Local CLI | `npm install -g @tuuhub/unicorn` | Running live commands, downloads, and uploads from your terminal. |
 
 ## Guides
 
@@ -90,7 +90,7 @@ Unicorn's cloud server stays read-only on campus platforms. When you need live t
     Create read-only SQL tools over your synced campus data.
   </Card>
   <Card title="CLI" icon="terminal" href="/unicorn/cli">
-    Shipped standalone CLIs today and the planned unified unicorn CLI.
+    One command for Moodle, Ed Discussion, OnTrack and your Worker.
   </Card>
   <Card title="Architecture" icon="layers" href="/unicorn/architecture">
     Data model, execution locality, storage design, and trust boundaries.
