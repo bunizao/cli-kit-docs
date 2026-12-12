@@ -13,7 +13,7 @@ Tell ChatGPT on your phone that you study with Sam on Thursday evenings. Open Cl
 
 ## How memory is organized
 
-Each fact is one entry with a stable ID like `m_3f2a91c0`. An entry can also store its Unit, an importance score from `1` (trivia) to `5` (never forget), an expiry date, search tags, and a link to a synced campus item.
+Each fact is one entry with a stable ID like `m_3f2a91c0`. An entry can also store its Unit, an expiry date, and links to synced campus items. Agents don't rate how important a note is. If one must always be in your agent's context, pin it on the Memory page.
 
 Entries sit in two tiers:
 
@@ -24,19 +24,19 @@ Entries sit in two tiers:
 | Core | `term` | 1,000 chars | Unicorn only | This term's Units, rebuilt from your synced courses |
 | Notes | `notes` | Up to 200 entries | Agent or you | Follow-ups, decisions, study partners, unit conventions, teaching staff and contacts |
 
-The core stays compact so every session loads it in full. Notes have no character cap. When Rules fills up, Unicorn moves the oldest rule into Notes at importance `5` instead of dropping it.
+The core stays compact so every session loads it in full. Notes have no character cap. When Rules fills up, Unicorn moves the oldest rule into Notes, pinned, instead of dropping it.
 
 ## How sessions read memory
 
-1. **Session start:** When an app connects, Unicorn sends `SOUL.md`, your local date and time, [your custom instructions](#your-own-instructions), and a memory snapshot. The snapshot includes the full core plus every note that fits within roughly 6,000 tokens (usually an entire semester of notes). Beyond that budget, Unicorn prioritizes importance-5 notes, active follow-ups, and notes tied to Units with deadlines this week. Clients that truncate startup instructions call `get_memory` with `snapshot: true` to fetch the same block.
-2. **On-demand search:** `memory_search` ranks notes by `0.72` relevance + `0.14` recency + `0.14` importance using keyword matching, with no embeddings or models inside Unicorn. When your prompt is in another language, your assistant can pass English keywords alongside it so cross-language notes still match.
+1. **Session start:** When an app connects, Unicorn sends `SOUL.md`, your local date and time, [your custom instructions](#your-own-instructions), and a memory snapshot. The snapshot includes the full core plus every note that fits within roughly 6,000 tokens (usually an entire semester of notes). Beyond that budget, Unicorn prioritizes notes you pinned, active follow-ups, and notes tied to Units with deadlines this week. Clients that truncate startup instructions call `get_memory` with `snapshot: true` to fetch the same block.
+2. **On-demand search:** `memory_search` ranks notes by `0.72` relevance + `0.14` recency + `0.14` use (how often agents found the note; a pin counts in full) using keyword matching, with no embeddings or models inside Unicorn. When your prompt is in another language, your assistant can pass English keywords alongside it so cross-language notes still match.
 3. **Unit lookups:** Calling `course` returns every note tagged with that Unit, even if nothing has synced for it yet.
 
 ## How agents write memory
 
 Agents record facts as they learn them through one guarded path:
 
-- **Targeted updates:** `memory` adds, edits, removes, merges, or supersedes entries by ID in one batch with an optional reason. Superseding preserves the previous fact with the date it stopped being true, so past context stays traceable.
+- **Targeted updates:** `memory` adds, edits, removes, confirms, or merges entries by ID in one batch with an optional reason. Every edit keeps the earlier version in the entry's history, so past context stays traceable.
 - **Duplicate checks:** After an add, Unicorn returns any similar existing entries so your agent can merge them instead of creating duplicates.
 - **Injection screening:** Because forum posts and emails come from other people, Unicorn rejects writes that contain instruction-like text or hidden Unicode characters and returns the reason.
 - **Verbatim rules:** When you say `"remember..."` or correct an agent's behavior, `remember` records your exact wording with the date.
@@ -47,7 +47,7 @@ Because Unicorn holds your synced campus data alongside your memory, it knows wh
 
 Your assistant checks the item and updates or confirms the note. On `/panel/memory`, you can also click **Still true** yourself.
 
-Run the `consolidate` playbook occasionally to merge similar notes, retire expired follow-ups, re-check stale entries, and adjust importance in one undoable batch.
+Run the `consolidate` playbook occasionally to merge similar notes, retire expired follow-ups, re-check stale entries, and retire notes nobody uses in one undoable batch.
 
 ## Habits learned from your panel actions
 
@@ -69,9 +69,9 @@ The first section on `/panel/memory` holds your own instructions (up to 3,000 ch
 
 <UnicornCollaborationLoop />
 
-`/panel/memory` groups entries into Instructions, You, Rules, each Unit, Teaching staff, and Notes, showing entry counts and latest edits. Open any topic to inspect each entry's unit, importance, expiry, author, use count, and change history with the agent's stated reason. Topics containing stale notes start open.
+`/panel/memory` groups entries into Instructions, You, Rules, each Unit, Teaching staff, and Notes, showing entry counts and latest edits. Open any topic to inspect each entry's unit, pin, expiry, author, use count, and change history with the agent's stated reason. Topics containing stale notes start open.
 
-Undoing a delete restores the entry with its original ID, links, and tags, and undoing an edit reverts each field. Unicorn records the rejected line so every snapshot warns connected agents for 30 days, and `memory` and `remember` refuse to write it back during that window. Undoing the undo clears the block.
+Undoing a delete restores the entry with its original ID and links, and undoing an edit reverts each field. Unicorn records the rejected line so every snapshot warns connected agents for 30 days, and `memory` and `remember` refuse to write it back during that window. Undoing the undo clears the block.
 
 After you edit memory in `/panel/memory`, active agent sessions get a nudge to reload before trusting their startup snapshot. Tool responses add a `Memory:` footer only when action is needed: an empty profile, a stale entry, a core section over 80% full, notes ready to consolidate, or a dated follow-up older than 21 days.
 

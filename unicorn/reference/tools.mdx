@@ -276,7 +276,7 @@ Returns `memory` and `undoneByUser` (lines undone in `/panel/memory` within 30 d
 
 ### `memory`
 
-Applies atomic add, edit, remove, confirm, merge, or supersede operations on memory entries. `term` is managed by Unicorn only. Enforces injection screening, hidden-Unicode checks, section limits, optimistic concurrency, and 30-day undo blocks. Every change logs the agent's reason and can be undone in `/panel/memory`. **Writes Unicorn state**.
+Applies atomic add, edit, remove, confirm, or merge operations on memory entries. `term` is managed by Unicorn only. Enforces injection screening, hidden-Unicode checks, section limits, optimistic concurrency, and 30-day undo blocks. Every change logs the agent's reason and can be undone in `/panel/memory`. **Writes Unicorn state**.
 
 <ParamField path="target" type="string" required>
   `user` (`1,400` chars), `notes` (up to `200` entries), or `corrections` (`1,400` chars, prefer `remember` for new rules).
@@ -284,14 +284,13 @@ Applies atomic add, edit, remove, confirm, merge, or supersede operations on mem
 
 <ParamField path="operations" type="object[]" required>
   `1` to `100` operations:
-  - `add` `{ content, course?, importance?, expires?, evidence?, evidences?, tags? }`
-  - `patch` `{ id, content?, course?, importance?, expires?, evidence?, tags? }`
+  - `add` `{ content, course?, expires?, evidence? }`
+  - `patch` `{ id, content?, course?, expires?, evidence? }`: also for a fact that changed; the panel keeps every earlier version
   - `remove` `{ id }`
   - `confirm` `{ id }`: marks entry still valid and clears `MAY BE STALE`
-  - `merge` `{ id, drop_ids, content? }`: combines duplicates while keeping links and tags
-  - `supersede` `{ id, content }`: replaces an outdated fact and keeps the previous one in history
+  - `merge` `{ id, drop_ids, content? }`: combines duplicates while keeping their links
 
-  IDs look like `m_3f2a91c0`. `importance` ranges from `1` to `5`. `expires` uses `YYYY-MM-DD`. `evidence` takes `<source>:<item_id>`.
+  IDs look like `m_3f2a91c0`. There is no importance score: only you can pin a note, in the panel. `expires` uses `YYYY-MM-DD`. `evidence` takes `<source>:<item_id>`, or a list of them.
 </ParamField>
 
 <ParamField path="reason" type="string">
@@ -306,7 +305,7 @@ Returns modified entries, section size, and any similar existing entries after a
 
 ### `memory_search`
 
-Ranks memory entries by `0.72` relevance + `0.14` recency + `0.14` importance and returns each score component. Keyword-based, so pass alternate phrasings or translations in `queries`. Read-only.
+Ranks memory entries by `0.72` relevance + `0.14` recency + `0.14` use (how often agents found the entry; a pin counts in full) and returns each score component. Keyword-based, so pass alternate phrasings or translations in `queries`. Read-only.
 
 <ParamField path="query" type="string" required>
   Query text (up to `200` characters). Empty string with `course` lists that Unit's entries.
@@ -346,7 +345,7 @@ Queues facts an agent already knows about you for review on `/panel/memory`. Not
 
 ### `remember`
 
-Saves a verbatim standing rule with the current date into `corrections`. When `corrections` fills up, the oldest rule moves to `notes` at importance `5`. Rejects lines undone within the last 30 days. **Writes Unicorn state**.
+Saves a verbatim standing rule with the current date into `corrections`. When `corrections` fills up, the oldest rule moves to `notes`, pinned. Rejects lines undone within the last 30 days. **Writes Unicorn state**.
 
 <ParamField path="text" type="string" required>
   Rule text (`1` to `500` characters).
