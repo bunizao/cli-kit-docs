@@ -23,7 +23,9 @@ That felt frugal on tokens. Then we tested it against **187 notes** and **16 que
 
 A full semester of atomic student facts fits inside 6,000 tokens. Saving a few hundred input tokens by truncating at 2,200 characters threw away a quarter of the answers.
 
-We changed memory v5 to load core sections (`user` 1,400 chars, `corrections` 1,400 chars, `term` 1,000 chars) in full plus all up to 200 `notes` whole whenever they fit inside ~6,000 tokens. Past that budget, Unicorn sorts by importance-5 facts, active follow-ups, and notes tied to Units with deadlines this week. On-demand `memory_search` ranks notes by `0.72 * relevance + 0.14 * recency + 0.14 * importance` using keyword matching across English and CJK, letting the connected model pass alternate phrasings or translated keywords in `queries` with no embeddings.
+We changed memory v5 to load core sections (`user` 1,400 chars, `corrections` 1,400 chars, `term` 1,000 chars) in full plus all up to 200 `notes` whole whenever they fit inside ~6,000 tokens. Past that budget, Unicorn puts notes you pinned first, then active follow-ups, then notes tied to Units with deadlines this week. On-demand `memory_search` ranks notes by `0.72 * relevance + 0.14 * recency + 0.14 * use` (how often agents found the note; a pin counts in full) using keyword matching across English and CJK, letting the connected model pass alternate phrasings or translated keywords in `queries` with no embeddings.
+
+Agents don't rate importance. Unicorn used to take a `1` to `5` score with every write, as Generative Agents does, but the scores crept upward and didn't agree between sessions or models. Ranking now uses signals Unicorn can observe, and the one judgement left is yours: pinning a note in the panel.
 
 ## Testing the write path across 644 real MCP sessions
 

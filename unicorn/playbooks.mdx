@@ -41,7 +41,7 @@ How each client exposes playbooks:
 | `exam-prep` | Pulls exam logistics, dates, weights, and staff notices for one Unit into a revision plan | Assignment/exam plan and `exam-prep` brief | Before exams |
 | `forum-brief` | Summarizes new staff notices and edited threads since the last brief, grouped by Unit | `forum-brief` brief with trailing cursor | Daily `18:00` |
 | `triage` | Files unlabeled mail and free-text items into buckets without touching manual moves | `label_items` batch plus `triage` brief if review is needed | Daily `07:15` |
-| `consolidate` | Merges duplicate notes, retires expired follow-ups and finished Units, checks stale entries, and adjusts importance | One undoable batch per memory section plus a short brief | On demand, or past ~40 notes |
+| `consolidate` | Merges duplicate notes, retires expired follow-ups and finished Units, checks stale entries, and retires notes nobody uses | One undoable batch per memory section plus a short brief | On demand, or past ~40 notes |
 | `learn-habits` | Reviews panel actions (hidden deadlines, completed items, plan check-offs) and proposes recurring habits | Suggestions on `/panel/memory` waiting for your approval | Every 1 to 2 weeks |
 
 Every playbook reads your profile, standing rules, current Units, and notes. A rule like `"No study after 21:00 on Tuesdays"` shapes generated plans.
@@ -76,7 +76,7 @@ Files up to 100 unlabeled items into `course/<CODE>/<assignment-slug>`, `course/
 
 ### consolidate
 
-Reviews your notes to merge near-duplicates, retire completed follow-ups and past-term Units, re-check items marked `MAY BE STALE`, and adjust importance ratings in one undoable batch.
+Reviews your notes to merge near-duplicates, retire completed follow-ups and past-term Units, re-check items marked `MAY BE STALE`, and retire old notes no agent has used and you haven't pinned, in one undoable batch.
 
 ### learn-habits
 

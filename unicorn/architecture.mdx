@@ -74,9 +74,9 @@ Unicorn's memory borrows proven patterns from modern agent memory systems and ad
 
 | Pattern | How Unicorn implements it | Inspiration |
 | --- | --- | --- |
-| Atomic entries | One fact per entry with stable ID, Unit, importance `1` to `5`, optional expiry, and tags | Saved memories in ChatGPT and Claude |
+| Atomic entries | One fact per entry with stable ID, Unit, optional expiry, tags, and a pin only you set | Saved memories in ChatGPT and Claude |
 | Pinned core + searched archive | Profile, rules, and term load every session. Up to 200 notes load whole while under ~6,000 tokens, then rank by priority | MemGPT (Letta) |
-| Scored keyword retrieval | `memory_search` scores `0.72` relevance + `0.14` recency + `0.14` importance across English and CJK with no embeddings | Generative Agents (Park et al.) |
+| Scored keyword retrieval | `memory_search` scores `0.72` relevance + `0.14` recency + `0.14` use across English and CJK with no embeddings | Generative Agents (Park et al.) |
 | Write-time deduplication | Every add returns similar entries so your connected model can merge them | mem0 |
 | Bi-temporal history | Superseding keeps the old fact with the date it stopped holding | Zep |
 | Source-backed staleness | Any note linked to a synced item flags `MAY BE STALE` when that item's deadline, grade, content, or status changes | Built into Unicorn because it owns the synced data |
