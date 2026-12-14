@@ -25,7 +25,7 @@ Three rules hold across every part of the system:
 
 Live campus operations and long-term history have different requirements, so they run in different places:
 
-- **On your computer (standalone CLIs today, unified `@tuuhub/unicorn` CLI planned):** `moodle-cli`, `edstem-cli`, and `ontrack` handle live queries, file downloads, and assignment uploads (`submit`, `download`). Your files and local browser sessions talk to Moodle, Ed Discussion, or OnTrack without crossing a cloud server.
+- **On your computer (the `@tuuhub/unicorn` CLI, or the standalone CLIs):** `unicorn`, `moodle-cli`, `edstem-cli`, and `ontrack` handle live queries, file downloads, and assignment uploads (`submit`, `download`). Your files and local browser sessions talk to Moodle, Ed Discussion, or OnTrack without crossing a cloud server.
 - **In your cloud deployment (Cloudflare Worker or hosted Node server):** Hourly sync pulls Ed Discussion, Moodle, Canvas, scoped Gmail, and custom feeds into SQLite, records changes in order, runs morning digests and notifications, and serves `/mcp` and `/panel`.
 
 <UnicornSystemFlow initialMode="local" />

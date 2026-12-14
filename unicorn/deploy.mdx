@@ -28,7 +28,7 @@ npm run setup
 ```
 
 <Note>
-  A standalone `unicorn setup` command that works without cloning is planned with the `@tuuhub/unicorn` CLI. Today, deploy from a repository clone with `npm run setup`.
+  Or deploy without cloning: `npm install -g @tuuhub/unicorn && unicorn setup`. It keeps the Worker project in `~/.local/share/unicorn/worker` (or `--dir`), so running it again after `npm update -g @tuuhub/unicorn` upgrades the same Worker and database.
 </Note>
 
 The setup script runs through these steps:
