@@ -6,7 +6,7 @@ icon: shield-check
 
 import { UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Unicorn runs no AI models and never sends your data to any model provider on its own. Your connected AI app only receives the records it requests during a chat turn, governed by that provider's terms.
+Unicorn runs no AI models of its own. Your connected AI app only receives the records it requests during a chat turn, governed by that provider's terms. The one exception is opt-in: if you add a Gemini key for [forum reading](/unicorn/forum-reading), Unicorn sends new forum posts and staff replies to Google's Gemini after each sync. Without that key, Unicorn sends nothing to any model provider on its own.
 
 <UnicornTrustStages />
 
@@ -25,6 +25,8 @@ Unicorn runs no AI models and never sends your data to any model provider on its
 | Source credentials saved in `/settings` | Encrypted in D1 with a key derived from `ADMIN_TOKEN` | Encrypted in `tenants/<id>.sqlite` with a per-student key derived from `UNICORN_SECRET` |
 | Gmail refresh token | Stored in D1 (revoke anytime at [myaccount.google.com/permissions](https://myaccount.google.com/permissions)) | Stored in your tenant SQLite file |
 | Connected OAuth apps | Cloudflare KV namespace | `control.sqlite` on the hosted server |
+| Gemini key for [forum reading](/unicorn/forum-reading) | Encrypted in D1 with a key derived from `ADMIN_TOKEN` | Not available |
+| Forum posts and staff replies sent for judging | Sent to Google's Gemini only while a Gemini key is set | Not sent |
 
 ## Built-in safeguards
 
