@@ -7,7 +7,7 @@ mode: "wide"
 
 import { UnicornBigPicture, UnicornSystemFlow, UnicornDataComposer, UnicornMemoryLoop, UnicornTrustStages } from "/snippets/unicorn-diagrams.jsx";
 
-Unicorn pairs hourly read-only cloud sync with local campus CLIs without running an AI model of its own. Every reasoning step happens in the AI client you already use.
+Unicorn pairs hourly read-only cloud sync with local campus CLIs without running an AI model of its own. Every reasoning step happens in the AI client you already use, except the opt-in [forum reading](/unicorn/forum-reading), which asks Google's Gemini about new forum posts when you add a Gemini key.
 
 ## The whole system
 
@@ -15,7 +15,7 @@ Unicorn pairs hourly read-only cloud sync with local campus CLIs without running
 
 Three rules hold across every part of the system:
 
-1. **No AI inside Unicorn.** Syncing, change diffing, Unit matching, morning digests, notifications, and memory ranking run as plain code. Your own AI client handles planning, summaries, and Q&A.
+1. **No AI inside Unicorn.** Syncing, change diffing, Unit matching, morning digests, notifications, and memory ranking run as plain code. Your own AI client handles planning, summaries, and Q&A. With a Gemini key, forum reading adds Gemini's judgment of each post, always labelled as such.
 2. **One `/mcp` endpoint for every AI app.** Claude, ChatGPT, Cursor, and Claude Code connect to the same tools and start with the same memory, so a fact learned in one app carries over to the rest.
 3. **Campus writes stay local, and your word wins.** Cloud tools only modify Unicorn's own tables (memory, plans, notes, briefs, bucket labels, and settings). Nothing in the cloud writes to Moodle, Ed Discussion, Canvas, or Gmail. Anything you hide, move, or undo in `/panel` holds across your AI apps and reminders.
 
