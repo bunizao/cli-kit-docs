@@ -106,6 +106,7 @@
               "unicorn/memory",
               "unicorn/notebook",
               "unicorn/panel",
+              "unicorn/forum-reading",
               "unicorn/playbooks",
               "unicorn/widgets",
               "unicorn/custom-tools"
