@@ -1,110 +1,65 @@
 ---
 title: "Unicorn"
-description: "Sync your courses, deadlines, grades, and campus email every hour so your AI assistant remembers what changed across chats."
+description: "Sign in to Moodle, Ed Discussion and OnTrack once, and let the AI app you already use read them and act on them for you."
 icon: sparkles
 mode: "wide"
 ---
 
-import { UnicornBigPicture, UnicornMemoryLoop, UnicornCollaborationLoop } from "/snippets/unicorn-diagrams.jsx";
+Your university runs on several websites, and your AI app can't open any of them. Unicorn signs in to Moodle, Ed Discussion and OnTrack as you, and gives them to Claude, ChatGPT or any other app that supports MCP as one set of pages.
 
-Unicorn pulls your courses, deadlines, forum posts, grades, and campus email once an hour, tracks what changed, and exposes that history over MCP to any AI assistant you already use. It runs no AI model of its own. Claude, ChatGPT, Claude Code, or Cursor does the thinking, while Unicorn keeps the timeline, notes, and memory in sync across every chat and device.
+It runs on your own free Cloudflare account. It has no AI model of its own: your app does the thinking.
 
-<Card title="Try the live demo" icon="play" href="https://try-unicorn.tuuhub.com/login?next=%2Fpanel" horizontal>
-  Open an isolated sample semester for 24 hours. Browse courses and grades, edit memory or notes, and undo an agent change with nothing to install.
-</Card>
+## What you get
 
-<UnicornBigPicture />
+- **One place to ask.** "What's due this week?" covers all three sites. "What does this assignment want?" reads the brief, its PDF and what staff have said on the forum since.
+- **News without looking for it.** Unicorn checks the sites every hour. Your phone hears about new assessments, moved deadlines, marks and staff posts, and your agent can ask what changed since last time.
+- **Things done for you.** Your agent can hand in work, post and reply on the forum, and message your tutor. Anything handed in for marking or posted on a forum asks you first, until you decide otherwise.
+- **One page about you.** How you like to be helped, your goals, this week's plan and your notes. Every app you connect reads the same page, and you can edit it or take back any change.
 
-## What Unicorn handles
+## What you can ask
 
-Unicorn connects read-only to Ed Discussion, Moodle, Canvas, scoped Gmail, and custom RSS or JSON feeds. Every hour it checks for new posts, moved deadlines, grade updates, and staff notices, then groups items by Unit based on your enrolments. At `07:00` in your timezone it writes a morning brief (skipping quiet days) and can send alerts over browser push, ntfy, Telegram, Discord, or email.
+| Ask your agent | What happens |
+| --- | --- |
+| "What's due this week?" | It lists the open work from every site, soonest first. |
+| "What did I miss since Friday?" | It lists new posts from staff, moved deadlines, edited briefs and new marks. |
+| "What does Assignment 2 in UNIT want?" | It reads the brief, the attached files and the related forum threads. |
+| "Plan my week, and keep Sunday free." | It writes the plan on your page, where your other apps see it too. |
+| "Ask on the forum whether we can use a library for part B." | It writes the post, and you say yes before it goes up. |
 
-Across chats, Unicorn keeps your context intact:
-
-- Tell ChatGPT on your phone that you do not study on Tuesday nights, and Claude on your laptop already knows the next morning. When a deadline or forum thread moves, Unicorn flags linked notes as `MAY BE STALE`.
-- Keep longer markdown drafts and weekly checklists in the shared notebook and plans so both you and your AI assistants can read and update them.
-- In Claude and ChatGPT, tool calls render interactive cards for briefs, deadlines, courses, changes, plans, and connections (falling back to plain text everywhere else). Nine built-in playbooks cover weekly planning, catching up, assignment breakdowns, exam prep, and forum summaries.
-
-<UnicornMemoryLoop />
-
-## Stay in control (`/panel`)
-
-Open your Unicorn URL in a browser to see what your AI assistants read and write.
-
-<UnicornCollaborationLoop />
-
-Every MCP tool call and hourly sync is logged for 30 days in `/panel/activity` with the client name, arguments, timing, and errors (never credentials). In `/panel/memory`, every fact shows who wrote it, when, and why. Click **Undo** on a wrong edit and Unicorn restores the old value, nudges active sessions to reload, and blocks agents from re-adding that line for 30 days.
-
-You can also check off tasks in `/panel/plans`, edit shared notes in `/panel/notes`, or drag a misfiled item into another bucket in `/panel/units` where manual placements stay locked across future syncs. Where a plan or profile is blank, the panel offers a one-click prompt to open in Claude or ChatGPT.
-
-## Pairing with local CLIs
-
-Unicorn's cloud server stays read-only on campus platforms. When you need live terminal commands, file downloads, or assignment submissions from your laptop, pair it with the standalone [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index), and [OnTrack CLI](/ontrack/index). A unified `@tuuhub/unicorn` CLI is planned to combine all three (see [CLI](/unicorn/cli)).
-
-## Ways to start
-
-| Option | How to start | Best for |
-| --- | --- | --- |
-| Live demo | Open [try-unicorn.tuuhub.com](https://try-unicorn.tuuhub.com/login?next=%2Fpanel) | Trying `/panel`, memory, notes, and MCP on a sample semester for 24 hours. |
-| Self-deploy on Cloudflare | Clone `TuuHub/unicorn` and run `npm run setup` (or use [Agent setup](/unicorn/agent-setup)) | Keeping every token and database row inside your own free Cloudflare account. |
-| Hosted server | Sign up on a hosted instance, or run `deploy/docker-compose.yml` for a group | Using Unicorn without a Cloudflare account, with one SQLite file per student. |
-| Local CLIs | `npm install -g moodle-cli edstem-cli ontrack` | Running live commands, downloads, and uploads from your terminal. |
-
-## Guides
+## Get started
 
 <Columns cols={2}>
-  <Card title="Set up with your agent" icon="bot" href="/unicorn/agent-setup">
-    Give Claude Code or Codex one prompt to deploy Unicorn and walk you through setup.
+  <Card title="Set up Unicorn" icon="rocket" href="/unicorn/deploy">
+    One command puts it on your own Cloudflare account.
   </Card>
-  <Card title="Deploy on Cloudflare" icon="rocket" href="/unicorn/deploy">
-    Deploy a personal instance on a free Cloudflare account.
+  <Card title="Let your agent set it up" icon="bot" href="/unicorn/agent-setup">
+    Give Claude Code or Codex one line and approve the sign-ins.
   </Card>
-  <Card title="Hosted mode" icon="server" href="/unicorn/hosted">
-    Run one multi-tenant Node server or per-visitor demo instance.
+  <Card title="Sign in to your sites" icon="key-round" href="/unicorn/sources">
+    What Moodle, Ed Discussion and OnTrack each need.
   </Card>
-  <Card title="Sources" icon="database" href="/unicorn/sources">
-    Connect Ed Discussion, Moodle, Canvas, Gmail, and custom feeds.
-  </Card>
-  <Card title="Connect your agent" icon="plug" href="/unicorn/connect">
-    Add Unicorn to Claude, ChatGPT, Claude Code, Cursor, or Cowork.
-  </Card>
-  <Card title="Daily use" icon="calendar-check" href="/unicorn/daily-use">
-    What to ask your AI assistant for briefs, changes, deadlines, and plans.
-  </Card>
-  <Card title="Memory" icon="brain" href="/unicorn/memory">
-    How Unicorn stores facts across AI apps, flags stale notes, and handles undo.
-  </Card>
-  <Card title="Notebook" icon="notebook-pen" href="/unicorn/notebook">
-    Shared markdown notes between you and your agents, plus agent wake-up messages.
-  </Card>
-  <Card title="Web panel" icon="panel-left" href="/unicorn/panel">
-    Overview widgets, grades, notifications, 30-day activity log, and calendar export.
-  </Card>
-  <Card title="Playbooks" icon="list-checks" href="/unicorn/playbooks">
-    All nine built-in workflows on demand or on a schedule.
-  </Card>
-  <Card title="Widgets" icon="layout-dashboard" href="/unicorn/widgets">
-    Six interactive cards in Claude and ChatGPT with plain-text fallback.
-  </Card>
-  <Card title="Custom tools" icon="wrench" href="/unicorn/custom-tools">
-    Create read-only SQL tools over your synced campus data.
-  </Card>
-  <Card title="CLI" icon="terminal" href="/unicorn/cli">
-    Shipped standalone CLIs today and the planned unified unicorn CLI.
-  </Card>
-  <Card title="Architecture" icon="layers" href="/unicorn/architecture">
-    Data model, execution locality, storage design, and trust boundaries.
-  </Card>
-  <Card title="Security" icon="shield-check" href="/unicorn/security">
-    Credential custody, encryption, network guards, and access revocation.
-  </Card>
-  <Card title="Troubleshooting" icon="life-buoy" href="/unicorn/troubleshooting">
-    Fixes for sync errors, expired sessions, memory rejections, and OAuth limits.
-  </Card>
-  <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
-    Every MCP tool, prompt, admin tool, change event, and bucket.
-  </Card>
-  <Card title="Manifest format" icon="file-json" href="/unicorn/manifests">
-    Schema for adding JSON, RSS, Atom, and remote MCP sources.
+  <Card title="Connect your AI app" icon="plug" href="/unicorn/connect">
+    Claude, ChatGPT, Claude Code, Gemini CLI, Cursor and others.
   </Card>
 </Columns>
+
+## Use it
+
+<Columns cols={2}>
+  <Card title="Daily use" icon="calendar-check" href="/unicorn/daily-use">
+    What to ask, and what comes back.
+  </Card>
+  <Card title="Your page" icon="notebook-pen" href="/unicorn/your-page">
+    Preferences, goals, the week's plan and notes, shared by every app.
+  </Card>
+  <Card title="Permissions" icon="shield" href="/unicorn/permissions">
+    What your agent may do as you, and what it did.
+  </Card>
+  <Card title="The panel" icon="panel-left" href="/unicorn/panel">
+    Deadlines, grades, notifications and your timetable in the browser.
+  </Card>
+</Columns>
+
+## Without a server
+
+The command-line tools Unicorn is built on also work alone, on your own computer: [Moodle CLI](/moodle/index), [Ed Discussion CLI](/edstem/index) and [OnTrack CLI](/ontrack/index). Use them if you work in a terminal and don't need hourly checks, notifications or your phone.

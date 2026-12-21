@@ -1,55 +1,50 @@
 ---
-title: "Web panel"
-description: "Browse deadlines, grades, notes, memory history, notifications, and the 30-day activity log in your browser."
+title: "The panel"
+description: "What each page of the panel is for: overview, deadlines, units, grades, notifications and settings."
 icon: panel-left
 ---
 
-Opening your Unicorn URL in a browser lands on `/panel`. Everything your AI assistants read and write is visible here, organized into Campus, Agents, and Setup.
+Open `https://<your-worker>.workers.dev/panel` on any device. Press `⌘K` or `Ctrl K` to jump to a page, a unit or a deadline.
 
-The panel runs no AI models and never writes to campus platforms. Where a section is empty (like a blank weekly plan or empty profile), an **Ask chip** opens a ready-made prompt in Claude or ChatGPT or copies it to your clipboard.
-
-## Campus
-
-| Path | What you can do |
+| Page | What it is for |
 | --- | --- |
-| `/panel` | Overview dashboard with customizable cards: Due soon, What changed, Units, From your agents, This week's plan, Grades, Agent activity, Your profile, Recent calls, Clock, Semester week, Calendar, Notes, Classes, and Focus. Click **Customize** to drag, resize, hide, restore, or configure cards. |
-| `/panel/changes` | Chronological feed of every change event, filterable by type and Unit, showing `before -> after` diffs for deadlines, grades, and statuses. |
-| `/panel/due` | Deadlines with overdue work first, grouped by week (14, 30, or 60 days) per Unit, plus `.ics` calendar export. Mark an item done or hidden and that state carries over to agents and reminders. Hidden items stay listed with who hid them (you or a habit) and an undo button. |
-| `/panel/units` and `/panel/units/<code>` | One view per Unit grouping assessments, deadlines, changes, grades with grade-scale bands, and inline Ed thread reading. Use the **group picker** on any item to move it to another bucket. Manual placements stay locked across future syncs and triage runs. |
-| `/panel/briefs` | Rendered Markdown briefs (unread and read, with read timestamps) and **Mark read / Mark unread** buttons. |
-| `/panel/plans` | Weekly plans (with week switcher) and assignment plans. Tick checkboxes in place. Unicorn verifies the line still matches what you loaded before saving so concurrent agent edits never overwrite each other. |
-| `/panel/grades` | Marks and feedback per Unit with your configured grade-scale bands. |
-| `/panel/search` | Full-text search across active item titles and bodies. |
+| Overview | What is due, what changed, this week's plan and your timetable. **Customize** moves, resizes and hides the parts. |
+| Deadlines | Everything with a due date, by week. |
+| Your page | Your [preferences, goals, plan and notes](/unicorn/your-page). |
+| Units | One page per unit: assessments, staff posts and marks from every site it uses. |
+| Grades | Your marks, and the mark you still need for each grade. |
+| Activity | [What your agents did](/unicorn/permissions), and what waits for your yes. |
+| Permissions | What your agents may do. |
+| Connect | Your [sites](/unicorn/sources) and [apps](/unicorn/connect). |
 
-## Agents
+## Fix a deadline that is wrong
 
-| Path | What you can do |
+On **Deadlines**, mark something as done or hide it. Hidden and done items send no reminders. You can bring them back from the bottom of the same page.
+
+To put your deadlines in a calendar, download them from the same page as an `.ics` file. It is a copy, so download it again when dates change.
+
+## Your timetable
+
+On **Overview**, add your class timetable to the classes widget. Paste the calendar link your timetable system gives you, or choose an `.ics` file. Unicorn checks a link twice a day.
+
+## Notifications
+
+Open **Settings**, then **Notifications**, and turn on at least one place to reach you:
+
+| Where | What you need |
 | --- | --- |
-| `/panel/activity` | Filterable, paginated 30-day log of every MCP tool call (client logo, tool name, arguments, duration, errors) and every hourly sync. Credentials are never logged, and long bodies store character counts only. |
-| `/panel/notes` | Shared [notebook](/unicorn/notebook) between you and your agents. Mark any note **For my agent** to leave a message and read replies underneath. |
-| `/panel/memory` | [Memory](/unicorn/memory) organized by topic: Instructions, You, Rules, each Unit, Teaching staff, and Notes. Inspect entry metadata, search with the same ranking agents use, import memory from another AI, approve or reject habit suggestions, confirm stale entries with **Still true**, or open **History** to undo any change (blocking agents from re-adding that line for 30 days). |
-| `/panel/playbooks` | All nine built-in playbooks with Ask chips, suggested schedules, and the last brief each produced. |
+| This browser | One switch. On an iPhone, add the panel to your Home Screen first. |
+| ntfy | The free ntfy app, no account |
+| Telegram | A bot of your own |
+| Discord | A webhook in a channel of your server |
+| Email | A Resend account and a domain you verified there |
 
-## Setup
+Unicorn can tell you about new deadlines, moved deadlines, grades, staff posts and sign-ins that stopped working. It also reminds you before a deadline you haven't submitted: 2 days and 1 day before, unless you change it. During quiet hours, 23:00 to 08:00 at the start, messages wait.
 
-| Path | What you can do |
-| --- | --- |
-| `/panel/settings` | Add sources from the catalog (Ed Discussion, Moodle with conditional Okta sign-in, Canvas, Gmail, and custom manifests), test connections, and configure timezone, semester dates, timetable link, grade scale, and retention window. |
-| `/panel/notifications` | Configure five notification channels (Browser Web Push, ntfy, Telegram, Discord, Email), quiet hours, deadline reminder thresholds, and the **Notes from your agent** alert toggle. |
-| `/panel/connect` | Copy-ready setup snippets for Claude, Claude Code, ChatGPT, Codex, Cursor, Gemini, Copilot, VS Code, Windsurf, Zed, Cline, Perplexity, and Raycast, plus wake-up targets and connected-app revocation. Self-deployed Workers also show the admin MCP command. |
-| `/panel/deployment` or `/panel/account` | On self-deployed Workers, **Deployment** shows database and scheduler status (with a **Start** button), secret flags, Cloudflare Access email sign-in setup, and upgrade commands. On hosted servers, **Account** handles sign-out, personal access token rotation, custody notice, export, and account deletion. |
-| `/panel/export` | Export memory, plans, read and unread briefs, and recent activity as one JSON file. |
+Everything found in one check comes as one message.
 
-## Signing in
+## Settings
 
-- **Self-deployed Cloudflare Worker:** Sign in with username `unicorn` and your admin token, or enable **Continue with email** in `/panel/deployment` for free one-time email codes via Cloudflare Access. Both paths issue the same browser session cookie, and email sign-in covers `/login/access` only without affecting `/mcp`.
-- **Hosted server:** Sign in with your email and password.
-
-<Columns cols={2}>
-  <Card title="Memory" icon="brain" href="/unicorn/memory">
-    How memory entries, staleness flags, habit suggestions, and sticky undo work.
-  </Card>
-  <Card title="Hosted mode" icon="server" href="/unicorn/hosted">
-    Compare self-deployed Cloudflare Workers with running a hosted server.
-  </Card>
-</Columns>
+- **Preferences**: theme, time zone, grade scale, the hourly check, and how long to keep old posts and deadlines (180 days at the start).
+- **Notifications**: the section above.
+- **Deployment**: signing in with email, parts that are missing, and **Export**, which downloads your page, activity and settings as one file.
