@@ -4,6 +4,10 @@ description: "Why we skipped vector search and background extractors, and how tw
 icon: brain
 ---
 
+<Note>
+  This describes the memory in Unicorn 0.1, which has since been replaced by [one page you can edit](/unicorn/your-page). The experiments still apply to anyone building agent memory. [Design philosophy](/developers/design-philosophy) says why we changed it.
+</Note>
+
 Every standard agent memory design looks the same: chunk chat logs, embed them into a vector store, run a background LLM at session end to extract facts, and inject top-k matches into the next chat.
 
 Because Unicorn runs no AI models inside the server, none of that was on the table. Memory had to live in plain SQLite, read and written by whatever AI client you already connect over MCP.

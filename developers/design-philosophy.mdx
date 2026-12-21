@@ -1,87 +1,89 @@
 ---
 title: "Design philosophy"
-description: "How we started with an embedded AI agent inside Unicorn, hit the limits of that design, and rebuilt around a deterministic memory layer."
+description: "How Unicorn went from an AI agent in the cloud, to a memory layer, to a sign-in and a tree of pages for the agent you already have."
 icon: compass
 ---
 
-Unicorn did not start as a model-free MCP server. Migrations `0001` through `0011` tell the earlier story: a resident AI agent running inside the Cloudflare Worker (`AgentSession`), a Telegram bot inbox, user-supplied model API keys, background triage jobs, and scheduled memory consolidation.
+Unicorn has been three different products. Each one did less than the one before it, because the agents people already use kept getting better at the part we had built.
 
-On paper, an always-on campus assistant living in the cloud sounded right. In daily use, it broke down in three ways.
+## Version one: an agent of our own
 
-First, you paid for two AI stacks. Students already paid for Claude, ChatGPT, or a coding agent, yet Unicorn asked for another API key, another billing dashboard, and another model configuration. Second, scheduled background LLM runs were brittle. A small model drift or provider timeout at 3 AM silently dropped triage jobs or rewrote notes in weird formats. Third, your actual work never stayed inside one Telegram thread. You wrote code in Claude Code or Cursor, checked deadlines on your phone in Claude or ChatGPT, and ended up with context split across bots that could not see each other.
+The first Unicorn ran an AI agent inside the Worker. It read your units on a schedule, sorted what it found, and talked to you through a Telegram bot. You brought your own model API key.
 
-In migration `0012`, we ripped the resident agent and model calls out of the Worker. Everything Unicorn runs today grew out of that reversal.
+It failed in daily use for three reasons:
 
-## Move reasoning out to the client you already pay for
+- **Two bills.** Students already paid for Claude or ChatGPT, and Unicorn asked for another key and another model setting.
+- **Nobody watching.** A provider timeout at three in the morning dropped a job, and a change in a model rewrote notes in a new format.
+- **The wrong place.** Work happened in a coding agent on a laptop and a chat app on a phone. The bot was a third place that knew about neither.
 
-Syncing courses, diffing deadlines, matching Units, filing obvious buckets, writing the 07:00 digest, sending alerts, and ranking memory are all plain TypeScript and SQL. No model runs inside Unicorn.
+So we took every model call out. Unicorn has run without a model since.
 
-Your own AI client does the thinking. When Claude, ChatGPT, Codex, or Cursor ships a better model, Unicorn benefits with no code change and no second bill. Every connected app opens the same `/mcp` endpoint, so telling ChatGPT on your phone that Tuesday nights are off-limits means Claude Code on your laptop knows the next morning.
+## Version two: a memory layer
 
-## Keep campus writes on your laptop
+The second Unicorn served data and memory to whichever agent you connected. It copied every site into one database, compared each hour with the last, and offered tools on top: overviews, briefs, digests, playbooks, saved SQL queries, and a memory with recall, pins and a review inbox.
 
-Early on, we considered proxying everything through the cloud Worker: reads, file downloads, assignment submissions, and forum replies. One URL for everything felt tidy.
+Then we measured it. We gave the same questions to an agent with Unicorn, and to an agent with a plain connector for each site and a file for notes. On most questions the second agent did as well. It could combine three sources and plan a week without our help. What it couldn't do was sign in by itself, notice something while it wasn't running, or read what you had told a different app.
 
-The tradeoff was terrible. Submitting a 40 MB PDF through Cloudflare meant streaming local coursework through a remote proxy and handing a cloud endpoint write access to university grades. Worse, an MCP tool that can submit work or post to a class forum turns any prompt injection inside a student forum thread into a real-world risk.
+Two of the essays below come from that version. [Memory without vectors](/developers/memory-without-vectors) and [Safe agent writes](/developers/safe-agent-writes) describe systems we have since removed. What we learned from building them still holds.
 
-We drew a hard line by locality instead:
+## Version three: only what an agent can't do
 
-```text
-Your computer (moodle, edstem, ontrack CLIs)
-  └── Live reads, file downloads, assignment uploads
-      Talks to campus servers from your machine. Local files never leave your laptop.
+The current Unicorn starts from that list.
 
-Your cloud instance (Cloudflare Worker or Node server)
-  └── Hourly read-only sync, change ledger, digests, memory, /mcp, /panel
-      Never writes to Moodle, Ed Discussion, Canvas, or Gmail.
-```
+| An agent can't | So Unicorn |
+| --- | --- |
+| Hold your university sign-in | Signs in to each site as you, and renews it |
+| Notice something while it isn't running | Checks every hour, tells your phone, and can wake your agent |
+| Know what you told another app | Keeps one page about you that every app reads |
+| Prove that you said yes | Checks your permissions on the server, and asks you |
 
-Cloud tools only mutate Unicorn's own tables (briefs, plans, notes, bucket labels, memory, and settings). A bad prompt or hostile forum post cannot touch your grades or post under your name.
+Summaries, study plans, explanations and priorities belong to your agent. When it gets better at them, you get the better version the same day.
 
-## Five primitives instead of flattening five platforms
+## One tree of pages instead of a hundred tools
 
-Multi-source aggregators usually fall into one of two bad schemas. Flatten Moodle gradebooks, Ed Discussion threads, Canvas modules, and Gmail into `{ title, body, date }` and you lose submission status, staff roles, and scores. Create bespoke tables per platform and every new source forces edits across the timeline, digest, search, and UI.
+Moodle, Ed Discussion and OnTrack have more than fifty operations between them. As one tool each, an agent carries all their descriptions in every chat and still has to learn how three sites fit together.
 
-Unicorn stores one generic `Item` with open typed facets, and binds chosen facet fields onto five small behavior primitives:
+Unicorn puts them in one tree instead. `/` lists your units, `/<unit>` shows a unit on every site it uses, and each page lists the pages under it. An agent that has never seen Unicorn finds its way by opening links, as you would. Four tools cover everything: `fetch`, `search`, `changes` and `act`. The [tool reference](/unicorn/reference/tools) lists every path.
 
-| Primitive | Meaning | What reads it |
-| --- | --- | --- |
-| `temporal` | A point in time | Deadline timelines, 07:00 digest lookahead, `deadline.changed` diffs |
-| `state` | A discrete status | Submission tracking, answered flags, `state.changed` diffs |
-| `relation` | A link to an item or Unit | Cross-source joins, reply threads, email course mentions |
-| `actor` | A person and role | Staff vs. student separation, `notice.posted` events |
-| `scalar` | A numeric value | Gradebook bands, scores, `grade.changed` diffs |
+Pages come from the site when they are opened. An answer about a deadline is what Moodle says now, not what a copy said an hour ago. The hourly copy exists to find changes and to fill the panel.
 
-Adding a new source or custom JSON manifest binds fields onto those five primitives without changing the kernel. Unbound fields remain stored for agents to read when needed, while noisy fields like thread view counts drop before diffing so opening a thread never creates fake change events.
+Links work as paths too. Paste an address from Moodle or Ed, and the agent opens the same page.
 
-## Make ambiguity loud and edits reversible
+## Permission is checked on the server
 
-Early prototypes tried to guess which Unit a vague email belonged to and file it on their own. When a guess was right, nobody noticed. When a guess put an extension notice in the wrong course during week 10, trust vanished.
+At first, `act` had a `confirm` argument. The agent called once to preview, asked you, and called again with `confirm: true`. That argument was the agent's word that you had agreed, and nothing checked it.
 
-Current Unicorn refuses silent guesswork. If two course offerings match a query, `course` returns `ambiguous: true` with every candidate and asks. Every bucket records who filed it (`structure`, `triage`, or `client`). Items without structural clues stay `unlabeled` until `triage` or you place them, and once you drag an item in `/panel/units`, its `client` placement stays locked across future syncs.
+Now your rules decide, and they live on your server:
 
-The same override rule holds on deadlines and memory. Hide a fake deadline in `/panel/due` and it stays hidden for your agents and reminders. Undo a memory edit in `/panel/memory` and Unicorn blocks every connected AI app from writing that line back for 30 days.
+1. The agent asks for an action.
+2. If your rule says to ask, Unicorn stores that exact action and asks you, in the chat when the app can show a question and on the panel when it can't.
+3. A yes runs the stored action. Whatever the agent sends afterwards can't change it.
 
-## Put boundaries in code, not prompts
+Each question costs you attention, so only what is hard to take back asks by default: handing in for marking, and posting where others can read it. Everything else happens at once and is listed under **Activity**.
 
-System prompts guide behavior, yet cannot hold a security boundary against untrusted forum text or a confused model. Every hard limit in Unicorn lives in code:
+## Files go around the model
 
-- Custom SQL tools pass a hand-rolled tokenizer restricted to five read-only views before saving.
-- Agent settings updates require a two-step preview and confirmation hash, and secrets stay outside the writable registry.
-- Custom manifests can reference only `PLUGIN_SECRET_*` bindings and cannot reach private or loopback IP addresses.
-- Memory writes pass prompt-injection and bidirectional-Unicode screening, and inferred habits wait in a review inbox until you click Keep.
+A model can't carry a report through a conversation. Chat apps cut off long tool results, and any real PDF is longer than that.
+
+Files travel over links that work once. To hand in a report, the agent asks for an upload link and sends the file from the computer that has it. In the other direction, PDF, Word and Excel files come back as text the agent can read, with a link to the original.
+
+## One page about you
+
+Memory in version two had types, confidence, expiry, pins, a review inbox and ranked recall. In the new one it is a page of text with five headings. It is small enough to read whole at the start of a chat, so nothing has to be ranked or recalled. You can read it in a minute, fix a line, or take back an agent's change.
+
+Agents may write there only what you said or agreed to. What a unit requires isn't kept there, because the unit's own page has it and stays current.
+
+## Assume the forum will try something
+
+Anyone in a unit can write a forum post, and your agent reads it with your sign-in in hand. Unicorn marks text that other people wrote and tells the agent to treat it as information only. That is an instruction, and instructions can fail.
+
+The limits that matter are in code. The questions, the permissions and the activity log don't depend on the agent having understood anything.
 
 <Columns cols={2}>
   <Card title="Persistent campus auth" icon="key-round" href="/developers/persistent-auth">
-    Moodle mobile tokens, pure-HTTP Okta IDX, OnTrack refresh revocation, and remote live-view browsers.
+    How sign-ins to Moodle and OnTrack stay alive without a browser.
   </Card>
-  <Card title="Memory without vectors" icon="brain" href="/developers/memory-without-vectors">
-    What a 187-note benchmark and 644 real MCP eval sessions overturned about reads, writes, and instructions.
-  </Card>
-  <Card title="Safe agent writes and SQL" icon="shield" href="/developers/safe-agent-writes">
-    Stateless plan-hash settings confirmations and a hand-rolled SQL tokenizer guard.
-  </Card>
-  <Card title="One codebase, two runtimes" icon="server" href="/developers/tenant-isolation">
-    Running unchanged Worker handlers on Node 22 SQLite with per-tenant files and a hardened public demo.
+  <Card title="Permissions" icon="shield" href="/unicorn/permissions">
+    What asks first, and how to change it.
   </Card>
 </Columns>

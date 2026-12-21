@@ -4,6 +4,10 @@ description: "Why we replaced server-side confirmation tables with stateless pla
 icon: shield
 ---
 
+<Note>
+  This describes settings and SQL tools in Unicorn 0.1, which have since been removed. [Permissions](/unicorn/permissions) covers how actions are checked now, and [Design philosophy](/developers/design-philosophy) says why we changed it.
+</Note>
+
 Keeping an AI assistant read-only feels safe, yet turns everyday requests into chores. Asking Claude to change your timezone, hide a dashboard card, or build a custom query for your next five labs should work in chat without opening four settings pages.
 
 Opening up writes and custom SQL brings two real hazards. A misheard prompt can shrink your retention window from 180 days to 7 and wipe a semester of archived items. A hostile forum post can try to smuggle `SELECT * FROM source_credentials` through a sloppy SQL filter.

@@ -1,49 +1,44 @@
 ---
 title: Unicorn docs
-description: Connect your AI assistant to campus courses and deadlines with Unicorn, or work directly from the terminal with standalone CLIs for Moodle, Ed Discussion, and OnTrack.
+description: Give the AI app you already use your Moodle, Ed Discussion and OnTrack with Unicorn, or work with the same sites from a terminal.
 icon: terminal
 ---
 
-Unicorn and its companion CLIs let you, teaching staff, and AI assistants read and work with campus platforms from the terminal, web apps, and editors.
+There are two ways to use these tools. Both reach only what your own account can see, and neither needs anything from your university's IT.
 
-- **[Unicorn](/unicorn/index)** syncs Ed Discussion, Moodle, Canvas, scoped Gmail, and custom feeds every hour so your AI assistant knows what changed, tracks deadlines across courses, and remembers your preferences across chats. You can [try the live demo](https://try-unicorn.tuuhub.com/login?next=%2Fpanel), deploy it on a free Cloudflare account, or run a hosted server.
-- **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)**, and **[OnTrack CLI](/ontrack/index)** run live commands on your computer, including file downloads and assignment submissions. They share one command layout, one JSON error format, and confirmation prompts before any write.
+- **[Unicorn](/unicorn/index)** signs in to Moodle, Ed Discussion and OnTrack once and gives them to Claude, ChatGPT or another AI app. It checks the sites every hour, sends news to your phone, and runs on your own free Cloudflare account.
+- **The command-line tools** work on your own computer, one per site: **[Moodle CLI](/moodle/index)**, **[Ed Discussion CLI](/edstem/index)** and **[OnTrack CLI](/ontrack/index)**. They share one command layout and one error format, and ask before they change anything.
 
-A unified `unicorn` CLI that combines all three local CLIs is in development. See [CLI status](/unicorn/cli) for what works today.
-
-| Tool | Status | Install or source | Platforms | Sign-in | Surfaces |
-| --- | --- | --- | --- | --- | --- |
-| [Unicorn](/unicorn/index) | Available | `TuuHub/unicorn` (`npm run setup`) | Ed, Moodle, Canvas, Gmail, feeds | Source tokens, browser session, or OAuth | Remote MCP, cards, `/panel`, notifications |
-| [Moodle CLI](/moodle/index) | Available | `moodle-cli` (`moodle`) | Moodle | Browser session | CLI, `SKILL.md`, local and remote MCP |
-| [Ed Discussion CLI](/edstem/index) | Available | `edstem-cli` (`edstem`, `edstem-mcp`) | Ed Discussion | Personal API token | CLI, `SKILL.md`, local and hosted MCP |
-| [OnTrack CLI](/ontrack/index) | Available | `ontrack` (`ontrack`) | OnTrack | Private browser sign-in | CLI, `SKILL.md` |
-| [Unified CLI](/unicorn/cli) | Planned | `@tuuhub/unicorn` (`unicorn`) | Moodle, Ed, OnTrack, Unicorn | Local sign-in plus cloud OAuth or token | Single CLI and `SKILL.md` |
-
-Every tool accesses only what your own account can see. `moodle` uses your browser session, `edstem` uses your personal API token, and `ontrack` signs in through a private browser session or Okta. Nothing creates a service account or asks for admin permissions from your university.
+| Tool | Sites | How you sign in | Where you use it |
+| --- | --- | --- | --- |
+| [Unicorn](/unicorn/index) | Moodle, Ed Discussion, OnTrack | Once per site, on a web page | Any AI app that supports MCP, and a web panel |
+| [Moodle CLI](/moodle/index) (`moodle`) | Moodle | Your browser session | Terminal, scripts, coding agents, its own MCP server |
+| [Ed Discussion CLI](/edstem/index) (`edstem`) | Ed Discussion | A personal API token | Terminal, scripts, coding agents, its own MCP server |
+| [OnTrack CLI](/ontrack/index) (`ontrack`) | OnTrack | A private browser window | Terminal, scripts, coding agents |
 
 <Columns cols={2}>
-  <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
-    Hourly campus sync, change history, shared notes, memory, and the web panel.
-  </Card>
   <Card title="Quickstart" icon="rocket" href="/quickstart">
-    Deploy Unicorn or install a standalone CLI in a few minutes.
+    Set up Unicorn, or install one command-line tool.
+  </Card>
+  <Card title="Which one to use" icon="split" href="/choose-a-surface">
+    Pick by where you work and what you want done.
+  </Card>
+  <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
+    What it does, what you can ask, and how to set it up.
   </Card>
   <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
-    Deadlines, grades, announcements, forums, downloads, and submissions.
+    Deadlines, grades, announcements, forums, downloads and submissions.
   </Card>
   <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
-    Threads, lessons, grades, files, and quiz slides with your Ed API token.
+    Threads, lessons, grades, files and quiz slides.
   </Card>
   <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
-    Tasks, task chats, downloads, and teaching roles from the terminal.
+    Tasks, task chats, downloads and teaching roles.
   </Card>
-  <Card title="Connect an AI app" icon="plug" href="/mcp/index">
-    Add Unicorn or a standalone MCP server to Claude, ChatGPT, Cursor, or Claude Code.
-  </Card>
-  <Card title="Architecture" icon="layers" href="/unicorn/architecture">
-    How sync, storage, execution locality, and trust boundaries fit together.
+  <Card title="MCP servers" icon="plug" href="/mcp/index">
+    Connect one site to an AI app without Unicorn.
   </Card>
   <Card title="Developers" icon="code" href="/developers/index">
-    JSON output, exit codes, scripting patterns, and MCP internals.
+    How Unicorn is built, JSON output, exit codes and scripting.
   </Card>
 </Columns>
