@@ -18,8 +18,10 @@ Opens one page and lists the pages under it.
 </ParamField>
 
 <ParamField path="options" type="object">
-  Passed on to the site. For example `{"days": 30}` for `/due`, `{"limit": 50}` for a forum, or `{"from": 20000}` for the next part of a long file.
+  Passed on to the site. For example `{"days": 30}` for `/due`, `{"limit": 50}` for a forum, or `{"from": 20000}` for the next part of a long file. `{"fresh": true}` reads the page's lists from the site now.
 </ParamField>
+
+Lists, such as deadlines, marks, tasks and threads, can be up to about an hour old. The top of the page says when they were read. Briefs, whole threads and files come from the site every time. When a site can't be read, the page shows the last list Unicorn has, with its date and the reason.
 
 ### Everything at once
 
@@ -59,7 +61,7 @@ PDF, Word and Excel files arrive as text, together with a link that downloads th
 
 ## `search`
 
-Finds activities, sections and forum subjects on Moodle. With a unit, it searches that unit's Ed forum too.
+Finds activities, sections and forum subjects on Moodle, and threads on Ed. With a unit, it searches that unit's whole Ed forum. Without one, it searches the threads Unicorn has kept: the newest of each unit since you signed in.
 
 <ParamField path="query" type="string" required>
   Words to look for.
