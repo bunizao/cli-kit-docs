@@ -26,7 +26,7 @@ Opens one page and lists the pages under it.
 | Path | Page |
 | --- | --- |
 | `/` | Your units, the sites each one uses, this week's deadlines and your page |
-| `/due` | Open work on every site, for 14 days unless `days` says otherwise |
+| `/due` | Open work on every site, for 14 days unless `days` says otherwise, and recent staff posts, because an extension is sometimes only in a post |
 | `/me` | [Your page](/unicorn/your-page), and who you are on each site |
 | `/calendar` | Moodle calendar events |
 | `/messages`, `/messages/<id>` | Moodle messages |
@@ -75,7 +75,7 @@ Finds activities, sections and forum subjects on Moodle. With a unit, it searche
 
 ## `changes`
 
-Lists what the hourly check found: new, moved and edited assessments, brief files, staff posts, marks, and replies to your threads. Each line has the path to open. It also says when each site was last read, and what you decided about actions that asked you.
+Lists what the hourly check found: new, moved and edited assessments, brief files, staff posts, marks, and replies to your threads. Each line has the path to open. A staff post shows when it was posted; anything else shows when the check saw it. It also says when each site was last read, and what you decided about actions that asked you.
 
 <ParamField path="cursor" type="string">
   The cursor from the last answer. Without it, the last 7 days. `"0"` lists everything.
