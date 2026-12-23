@@ -39,7 +39,7 @@ Lists, such as deadlines, marks, tasks and threads, can be up to about an hour o
 | --- | --- |
 | `/<unit>` | The unit on every site it uses |
 | `/<unit>/due` | What is due in it |
-| `/<unit>/grades` | Marks from every site |
+| `/<unit>/grades` | Marks from every site. The final result of a unit is not on these sites |
 | `/<unit>/moodle` | Sections, with `/sections/<number>`, `/grades` and `/news` under it |
 | `/<unit>/ed` | Forum threads, with `/threads/<number>`, `/lessons`, `/modules`, `/grades` and `/activity` under it |
 | `/<unit>/ontrack` | Tasks, with `/chats` and `/files` under it |
@@ -84,7 +84,7 @@ Lists what the hourly check found: new, moved and edited assessments, brief file
 </ParamField>
 
 <ParamField path="days" type="integer">
-  Without a cursor, how many days back, from `1` to `365`.
+  Without a cursor, how many days back, from `1` to `365`. Staff posts go by the day they were posted, so posts from before you connected Ed are included, the newest 30 of them.
 </ParamField>
 
 ## `act`
