@@ -103,7 +103,8 @@
               "unicorn/daily-use",
               "unicorn/your-page",
               "unicorn/permissions",
-              "unicorn/panel"
+              "unicorn/panel",
+              "unicorn/terminal"
             ]
           },
           {

@@ -9,19 +9,16 @@ icon: rocket
 
 - A free [Cloudflare account](https://dash.cloudflare.com/sign-up)
 - Node.js `22.19` or newer (`node --version`)
-- `git` and `curl`
 
 ## Run setup
 
 ```bash
-git clone https://github.com/TuuHub/unicorn.git
-cd unicorn
-npm run setup
+npx @tuuhub/unicorn setup
 ```
 
-A browser window opens for you to sign in to Cloudflare. The rest runs by itself. Setup creates the database, makes your panel password and an access token, deploys Unicorn and starts the hourly check.
+A browser window opens for you to sign in to Cloudflare. The rest runs by itself. Setup creates the database, makes your panel password and an access token, puts Unicorn on your account and starts the hourly check.
 
-When it finishes, it prints your panel's address, such as `https://unicorn.<you>.workers.dev/panel`, and where your password is. Both secrets are in `~/.unicorn-secrets` on your computer:
+When it finishes, it opens your panel, such as `https://unicorn.<you>.workers.dev/panel`, and prints your password. The password and the access token are also in `~/.unicorn-secrets` on your computer:
 
 | Name | What it is for |
 | --- | --- |
@@ -32,9 +29,13 @@ When it finishes, it prints your panel's address, such as `https://unicorn.<you>
   Put `ADMIN_TOKEN` in your password manager. Your saved sign-ins are encrypted with it. If you lose it and set a new one, you have to sign in to every site again.
 </Warning>
 
-Setup uses your computer's time zone. To choose another one, run `npm run setup -- --timezone Australia/Melbourne`. You can change it later in the panel's settings.
+| Option | What it does |
+| --- | --- |
+| `--timezone Australia/Melbourne` | Uses this time zone instead of your computer's. You can change it later in the panel's settings. |
+| `--account <id>` | Picks the Cloudflare account, if you have more than one. |
+| `--name my-unicorn` | Uses another name than `unicorn`, which is also part of the address. Give the same name when you update. |
 
-Running setup again is safe. It keeps your database, your secrets and your data.
+Running setup again is safe. It keeps your database, your password, your connected apps and your data.
 
 ## Finish on the panel
 
@@ -54,4 +55,4 @@ You can get a one-time code by email instead of typing `ADMIN_TOKEN`. In the pan
 
 ## Remove Unicorn
 
-In the Cloudflare dashboard, delete the Worker and the D1 database named `unicorn`, and the KV namespace that holds connected apps. Then delete `~/.unicorn-secrets`. To keep a copy of your page and activity, download it first from **Settings**, **Deployment**, **Export**.
+In the Cloudflare dashboard, delete the Worker and the D1 database named `unicorn`, and the KV namespace `unicorn-oauth-kv`, which holds connected apps. Then delete `~/.unicorn-secrets`. To keep a copy of your page and activity, download it first from **Settings**, **Deployment**, **Export**.

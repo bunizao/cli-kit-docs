@@ -5,23 +5,13 @@ sidebarTitle: "Update"
 icon: refresh-cw
 ---
 
-In the folder you cloned:
-
 ```bash
-git pull --autostash && npm run upgrade
+npx @tuuhub/unicorn@latest upgrade
 ```
 
-This updates the database first, then deploys. Your sign-ins, connected apps, page and settings stay.
+It works from any computer where you can sign in to your Cloudflare account. Your sign-ins, connected apps, page and settings stay. If you already have the newest version, it says so and changes nothing.
 
-`--autostash` keeps the one line setup changed in `wrangler.jsonc`, the id of your database. If Git reports a conflict there, keep your own `database_id` and take everything else from the new version.
-
-Check the result:
-
-```bash
-curl https://<your-worker>.workers.dev/health
-```
-
-`"status":"ready"` means the new version runs. `version` and `schema` say which one.
+If you set Unicorn up from a copy of the repository, use this command too. You don't need the copy any more.
 
 ## From Unicorn with memory and playbooks
 
@@ -45,18 +35,20 @@ What changed for you:
 
 ## Go back
 
-Updating the database only goes forward. Before a big update, save a copy:
+An update ends with the commands that undo it, for your account and that moment. The first one brings back the version you had:
 
 ```bash
-npx wrangler d1 export unicorn --remote --output backup.sql
+npx wrangler rollback <version-id> --name unicorn
 ```
 
-To return to the old version, load the copy into a new database and deploy the old code against it. Your current database stays as it is.
+That is usually enough, because an older version can read an updated database.
+
+If the update changed the database, there is a second one that puts the database back too:
 
 ```bash
-npx wrangler d1 create unicorn-rollback
-npx wrangler d1 execute unicorn-rollback --remote --file backup.sql
-git checkout <previous-commit>
+npx wrangler d1 time-travel restore unicorn --bookmark <bookmark>
 ```
 
-Set `database_name` to `unicorn-rollback` and `database_id` to the new id in `wrangler.jsonc`, then run `npx wrangler deploy`.
+<Warning>
+  This throws away everything Unicorn saved after the update. Cloudflare keeps the older state for 7 days on the free plan.
+</Warning>

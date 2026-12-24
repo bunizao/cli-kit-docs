@@ -55,17 +55,20 @@ Look at **Connect** on the panel first. A site with a problem says what is wrong
 ## Setup stopped
 
 - **Old Node.js.** Install `22.19` or newer.
-- **Cloudflare sign-in failed.** Run `npx wrangler login`, finish it in the browser, then run setup again.
-- **"Could not create the database."** The lines above it say why. A free account can have ten databases.
+- **"Not signed in to Cloudflare."** Run setup again and finish the sign-in in the browser within two minutes.
+- **"You have more than one Cloudflare account."** Add `--account` with one of the ids it lists.
+- **"has a Worker called unicorn that isn't Unicorn."** Something else on your account has that name. Add `--name my-unicorn`.
+- **"Couldn't make the database."** The lines below it say why. A free account can have ten databases.
+- **"register a workers.dev subdomain."** Your account is new. Open the link in the message, choose a name, then run setup again.
 
-Running `npm run setup` again is safe at any point.
+Running setup again is safe at any point.
 
 ## You lost your password
 
 If `~/.unicorn-secrets` is gone and you didn't save `ADMIN_TOKEN`, set a new one:
 
 ```bash
-npx wrangler secret put ADMIN_TOKEN
+npx wrangler secret put ADMIN_TOKEN --name unicorn
 ```
 
 Then sign in to your sites on **Connect** again, and set up your notification channels again. Your page, history and settings are still there.

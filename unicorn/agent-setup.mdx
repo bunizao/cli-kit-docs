@@ -24,8 +24,6 @@ The rest of this page is written for the agent. Steps marked **(user)** happen i
 
 ```bash
 node --version
-git --version
-curl --version
 ```
 
 Node.js must be `22.19` or newer. The user needs a free Cloudflare account. If they don't have one, send them to `https://dash.cloudflare.com/sign-up` and wait.
@@ -33,14 +31,14 @@ Node.js must be `22.19` or newer. The user needs a free Cloudflare account. If t
 ## 2. Run setup
 
 ```bash
-git clone https://github.com/TuuHub/unicorn.git
-cd unicorn
-npm run setup
+npx --yes @tuuhub/unicorn setup
 ```
 
-If Cloudflare isn't signed in on this computer, a browser window opens. Tell the user to approve it **(user)**. To set a time zone other than the computer's, add `-- --timezone <IANA name>`.
+It takes about a minute. If Cloudflare isn't signed in on this computer, a browser window opens. Tell the user to approve it **(user)**. To set a time zone other than the computer's, add `--timezone <IANA name>`.
 
-Setup ends with the panel's address. Running it again after a failure is safe.
+If the user has more than one Cloudflare account, setup lists them and stops. Ask which one, then add `--account <id>`.
+
+Setup ends with the panel's address and where the password is. Running it again after a failure is safe.
 
 ## 3. Check that it runs
 
