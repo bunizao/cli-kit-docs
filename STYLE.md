@@ -6,7 +6,7 @@ Assume the reader is competent and busy. These rules are not optional.
 ## Ground truth
 
 - Document the released versions only: moodle-cli 0.12.0, edstem-cli 0.8.4, ontrack 0.4.0, @bunizao/cli-kit 0.7.1.
-- Unicorn has no captured command tree. Its pages follow the source repository at commit 1f8c84b (migrations through 0031). Check every name, path, setting and limit against that source. Write the name with a capital U, and `unicorn` only for the command, the repository or the Worker.
+- Unicorn has no captured command tree. Its pages follow the source repository at commit b036c30 (migrations through 0032). Check every name, path, setting and limit against that source. Write the name with a capital U, and `unicorn` only for the command, the repository or the Worker.
 - The captured command trees (`data/*.commands.json`), the captured `--help` text for every command
   (`data/*.help-all.txt`) and the MCP tool catalogs (`data/*.mcp-tools.json`) are authoritative.
   Real course examples in captures are replaced with placeholders. When an upstream README disagrees
