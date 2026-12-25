@@ -4,6 +4,10 @@ description: "Why we skipped rewriting a second backend for hosted mode, how per
 icon: server
 ---
 
+<Note>
+  This describes the hosted server and the public demo of Unicorn 0.1. Current versions run only on [your own Cloudflare account](/unicorn/deploy).
+</Note>
+
 Unicorn started as a single-user Cloudflare Worker on D1 and KV. That fits students who want their own free Cloudflare account with nobody else holding their tokens.
 
 Two new requirements then arrived together: a multi-tenant Node.js server for classes and friends who do not want to touch Cloudflare, and a public live demo (`try-unicorn.tuuhub.com`) anyone can click into from the landing page.

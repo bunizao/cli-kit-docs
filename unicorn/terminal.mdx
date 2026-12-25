@@ -1,0 +1,58 @@
+---
+title: "In a terminal"
+description: "Open your units, save files and hand in work with the unicorn command."
+sidebarTitle: "Terminal"
+icon: terminal
+---
+
+The `unicorn` command shows the same pages your agent reads. It follows the same [permissions](/unicorn/permissions), and what it does is listed under **Activity** on your panel. You need [your own Unicorn](/unicorn/deploy) first.
+
+## Install and connect
+
+```bash
+npm install -g @tuuhub/unicorn
+unicorn login https://unicorn.<you>.workers.dev
+```
+
+Your browser opens. Sign in with your panel password and allow it. Do this once per computer.
+
+## Read
+
+| Command | What you get |
+| --- | --- |
+| `unicorn` | Your units and what is due |
+| `unicorn UNIT/grades` | Any page. A Moodle or Ed link works too. |
+| `unicorn search "hash table" UNIT` | Pages with these words. Leave out the unit to search them all. |
+| `unicorn changes --days 14` | What is new. Seven days if you don't say. |
+| `unicorn pull <page> [folder]` | The page and its files, saved on your computer |
+
+Every page lists the pages under it, so you can start at `unicorn` and follow the addresses.
+
+`pull` never writes over a file you changed. It leaves out the files you handed in; add `--mine` to save those too.
+
+## Hand in, reply and post
+
+```bash
+unicorn act submit <page> report.pdf
+unicorn act reply <page> --body @answer.md
+```
+
+`@answer.md` takes the text from that file. `unicorn act` alone lists everything you can do and on which pages. Add `--preview` to see what would be sent without sending it.
+
+If your permissions say to ask first, the command opens your panel and waits for your yes.
+
+## For agents and scripts
+
+An agent that can run commands but isn't connected to Unicorn can use this one. It can't say yes for you: when an action has to wait, the command prints your panel's address and stops with exit code 75, or waits if you add `--wait`.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | It failed, or you said no |
+| 2 | Wrong usage |
+| 3 | Sign in first |
+| 4 | No such page |
+| 5 | Moodle, Ed Discussion or OnTrack refused, or didn't answer |
+| 75 | Waiting for your yes |
+
+On a computer without a browser, set `UNICORN_URL` to your Unicorn's address and `UNICORN_TOKEN` to the access token on **Connect**.

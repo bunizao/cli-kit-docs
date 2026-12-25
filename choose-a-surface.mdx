@@ -1,41 +1,38 @@
 ---
-title: Choose a surface
-description: Pick between the local CLIs, remote MCP, and the web panel based on where you are working.
+title: Which one to use
+description: Pick between Unicorn and the command-line tools by where you work and what you want done.
 icon: split
 ---
 
-import { UnicornSystemFlow } from "/snippets/unicorn-diagrams.jsx";
+Unicorn and the command-line tools reach the same three sites. You can use both.
 
-Use the surface that matches where you are working right now. You can mix them freely on the same courses.
+| You want to | Use |
+| --- | --- |
+| Ask about your units in Claude, ChatGPT or another chat app | [Unicorn](/unicorn/index) |
+| Ask from your phone | [Unicorn](/unicorn/index) |
+| Hear about new deadlines, marks and staff posts | [Unicorn](/unicorn/panel) |
+| Use the same plan and preferences in every AI app | [Unicorn](/unicorn/your-page) |
+| Look at deadlines, grades and your timetable in a browser | [Unicorn's panel](/unicorn/panel) |
+| Work in a terminal, or write a script | The command-line tools |
+| Give a coding agent one site, with nothing running in the cloud | The command-line tool for that site |
+| Connect one site to an AI app without setting up Unicorn | [MCP servers](/mcp/index) for Moodle and Ed Discussion |
 
-| Where you are working | What to use | Why |
+## Where your sign-in stays
+
+| | Unicorn | Command-line tools |
 | --- | --- | --- |
-| Terminal or shell script | `moodle`, `edstem`, or `ontrack` | Prints tables in a terminal and JSON when piped. Runs straight from your computer for fast reads, downloads, and submissions. |
-| Coding agent (Claude Code, Codex, Cursor) | Standalone CLIs plus Unicorn `/mcp` | Shell commands handle live reads and local files, while Unicorn `/mcp` supplies change history, shared notes, and memory across sessions. |
-| Web, desktop, or mobile AI (Claude, ChatGPT, Cowork) | Unicorn `/mcp` | Sign in once over OAuth. Every chat starts with your profile, current courses, and relevant notes, and supported clients render interactive cards. |
-| Checking or editing things yourself | Web panel (`/panel`) | Review deadlines, grades, notes, memory history, and the 30-day activity log, or export a `.ics` calendar feed. |
+| Runs on | Your own Cloudflare account | Your computer |
+| Keeps your sign-in | Encrypted on that account | On your computer |
+| Works while your computer is off | Yes | No |
+| Asks before handing in or posting | Yes, unless you [change that](/unicorn/permissions) | Yes, in the terminal. In a script you pass `--yes`. |
 
-<UnicornSystemFlow initialMode="widget" />
-
-## What stays local vs. cloud
-
-<Warning>
-  Cloud surfaces (Unicorn `/mcp`, cards, `/panel`, and remote Moodle MCP) never write to campus platforms. Assignment uploads (`submit`) and local file downloads (`download`) run on your computer through `moodle`, `edstem`, `ontrack`, or `moodle mcp serve` so your files never pass through a cloud server.
-</Warning>
-
-<Warning>
-  Ed Discussion posting tools (`create_thread` and `reply_thread`) are disabled by default on Ed MCP servers. Turn them on only if you want them via `EDSTEM_ALLOW_POSTING=1` (stdio), `MCP_ALLOW_POSTING=1` (Worker), or the OAuth posting scope (hosted).
-</Warning>
-
-<Warning>
-  `ontrack` runs as a local CLI only today. It has no standalone MCP server and is not synced by Unicorn's cloud memory yet.
-</Warning>
+If you use both, each signs in by itself. A permission you set in Unicorn covers what goes through Unicorn. It doesn't stop a coding agent from running `moodle` or `edstem` on your computer.
 
 <Columns cols={2}>
-  <Card title="Architecture" icon="layers" href="/unicorn/architecture">
-    How local execution, cloud sync, memory, and trust boundaries work.
+  <Card title="Set up Unicorn" icon="rocket" href="/unicorn/deploy">
+    One command puts it on your Cloudflare account.
   </Card>
-  <Card title="Connect an AI app" icon="plug" href="/mcp/index">
-    Setup steps for Claude, ChatGPT, Claude Code, Codex, and editors.
+  <Card title="Install a command-line tool" icon="terminal" href="/quickstart#install-a-command-line-tool">
+    Pick the site you need.
   </Card>
 </Columns>

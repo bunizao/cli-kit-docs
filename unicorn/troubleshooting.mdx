@@ -1,205 +1,74 @@
 ---
 title: "Troubleshooting"
-description: "Fix Unicorn sync errors, expired sessions, Worker secret overrides, Gmail OAuth errors, stopped schedulers, and client connection issues."
+description: "Fix sites that stop syncing, apps that can't connect, and setup problems."
 icon: life-buoy
 ---
 
-Start with two quick checks. They pinpoint most issues:
+Look at **Connect** on the panel first. A site with a problem says what is wrong and what to do. You can also open `https://<your-worker>.workers.dev/health`. A working Unicorn answers `"status":"ready"` and `"scheduler":"running"`.
 
-1. Open `https://<your-worker>.workers.dev/health`. Expect HTTP `200` with `"status":"ready"`, `"database":true`, and `"scheduler":"running"`.
-2. Open `/settings` and `/panel/activity` (or ask your AI assistant to check Unicorn's status). Each source shows a status dot, last sync time, item count, and last error, and `/panel/activity` records every sync and tool call for 30 days.
+## Nothing new arrives
 
-Source errors use two prefixes:
-
-```text
-pull:unauthorized
-pull:http_503
-pull:network
-pull:timeout
-ingest:<code>
-```
-
-`pull:` means Unicorn could not fetch or parse the upstream source. `ingest:` means Unicorn fetched items and rejected them during validation. A failed sync never deletes previously stored items and retries on the next hour.
-
-## Scheduler and sync errors
-
-### Scheduler is stopped
-
-When `/health` reports `"scheduler":"stopped"`, hourly syncs are paused.
-
-Open `/settings` or `/panel/deployment` and click **Start scheduler**. The first sync runs about 5 seconds later, then every hour.
-
-Or start it from your terminal:
-
-```bash
-curl -X POST https://<your-worker>.workers.dev/schedule -H "Authorization: Bearer <your-admin-token>"
-```
-
-If `"scheduler"` is `"running"` yet nothing has synced for hours, check **Source synchronization** under **Maintenance** on `/settings`. Turn it on, click **Save changes**, and click **Sync now**.
-
-### Source shows `pull:unauthorized`
-
-The upstream platform returned HTTP `401` or `403`, meaning your token or session is invalid, expired, or revoked.
-
-| Source | Fix |
+| What you see | What to do |
 | --- | --- |
-| Ed Discussion | Generate a new token on Ed's API tokens page, paste it on the **Ed Discussion** card, click **Save**, then **Test connection**. |
-| Canvas | Create a new token under **Account → Settings → New access token**, paste it on the **Canvas** card, confirm **Base URL**, click **Save**, then **Test connection**. |
-| Moodle | Follow [Moodle session is invalid](#moodle-session-is-invalid) below. |
+| **Connect** says hourly sync is off | Start it from the same line, or turn on **Check your sites every hour** in **Settings**. |
+| `"scheduler":"stopped"` | Open **Connect** and start hourly sync. |
+| A site is paused | Open it on **Connect** and turn its switch on. |
+| "didn't answer" or "asked for fewer requests" | Wait an hour. Unicorn tries again by itself. |
+| Your agent doesn't see something you just did on a site | Ask it to read the page fresh. Lists can be up to an hour old. |
 
-If one Canvas course hides its Assignments, Announcements, or Discussions tab, Unicorn skips that tab and syncs the rest.
+## A site signed you out
 
-If saving a new credential on `/settings` does not clear the error, a Worker secret set via `npx wrangler secret put` may be overriding it. See [Saved setting is ignored](#saved-setting-is-ignored).
+**"Moodle signed this session out."** You used a cookie or Moodle's own page, and it ran out. Sign in again on **Connect**. If your university uses Okta, choose **Okta** so it doesn't happen again.
 
-### Moodle session is invalid
+**"Ed Discussion refused the saved sign-in."** The token was deleted. Create a new one on Ed's [API tokens page](https://edstem.org/settings/api-tokens) and paste it.
 
-Moodle sessions expire on your university's schedule. When a cookie expires, Moodle redirects to login (Unicorn does not follow redirects) or returns an unauthenticated page, producing errors like:
+**Okta messages:**
 
-```text
-pull:http_302
-pull:http_303
-pull:sesskey_missing
-```
-
-To fix manually, sign in to Moodle in your browser, copy the `MoodleSession` cookie value from developer tools (without `MoodleSession=`), paste it into **Session cookie** on the **Moodle** card in `/settings`, and click **Save**.
-
-Or push a fresh session from your computer using `okta` and the repository script:
-
-```bash
-okta login https://moodle.example.edu
-npm run moodle:push https://moodle.example.edu
-```
-
-If you previously pushed a session to Cloudflare (`npm run moodle:push` or `npx wrangler secret put MOODLE_SESSION`), that Worker secret overrides cookies pasted in `/settings`. Push a new session, update `MOODLE_SESSION`, or delete the secret first (see [Saved setting is ignored](#saved-setting-is-ignored)).
-
-If Moodle syncs with no items, check **Base URL** on the **Moodle** card. Saving your own **Base URL** overrides the shipped default without redeploying.
-
-### Network, timeout, and HTTP errors
-
-| Error | Cause | Fix |
-| --- | --- | --- |
-| `pull:network` | Unicorn could not reach the host | Check **Base URL** for typos, including `https://`. |
-| `pull:timeout` or `pull:aborted` | Upstream did not respond within 15 seconds | Wait for the next hourly cycle. Repeating timeouts usually mean an upstream outage. |
-| `pull:http_404` | Host answered, path not found | Verify **Base URL** on the source card. |
-| `pull:http_429` | Upstream rate limit hit | Wait for the next hourly retry. |
-| `pull:http_500`+ (such as `pull:http_503`) | Upstream server error | Wait for the platform to recover. |
-| `pull:sync_failed` | Unexpected sync failure | Click **Test connection** on the card to view the full error. |
-
-### Ingestion validation errors (`ingest:<code>`)
-
-Unicorn fetched records and rejected them during validation. For built-in sources, this points to an upstream schema change.
-
-For a custom manifest, a mapping path likely resolved to an empty required field (`id`, `kind`, `title`, or `timestamp`). Mount the admin connection (see [Mount the admin connection](/unicorn/custom-tools#mount-the-admin-connection)) and ask your agent to verify the manifest against a live sample.
-
-## Credentials and secret overrides
-
-### Saved credential cannot decrypt
-
-A source card shows:
-
-```text
-Saved credential no longer decrypts (ADMIN_TOKEN may have rotated) — re-enter it below.
-```
-
-Credentials entered in `/settings` are encrypted using a key derived from `ADMIN_TOKEN`. After replacing `ADMIN_TOKEN`, re-enter any credentials stored in `/settings` and click **Save**. Worker secrets set via `npx wrangler secret put` are unaffected.
-
-### Saved setting is ignored
-
-Worker secrets set with `npx wrangler secret put` override `/settings` for `ED_API_TOKEN`, `MOODLE_SESSION`, `CANVAS_BASE_URL`, and `PLUGIN_SECRET_CANVAS_TOKEN`. The one exception is **Base URL** on the **Moodle** card, which overrides Unicorn's shipped default from `/settings`.
-
-Update the Worker secret:
-
-```bash
-npx wrangler secret put ED_API_TOKEN
-```
-
-Or delete the Worker secret so `/settings` takes effect:
-
-```bash
-npx wrangler secret delete ED_API_TOKEN
-```
-
-### Lost admin token
-
-Cloudflare cannot display stored Worker secrets. Set a new one and save it in a password manager:
-
-```bash
-npx wrangler secret put ADMIN_TOKEN
-```
-
-Then re-enter any source credentials saved in `/settings`.
-
-## Gmail errors
-
-| Error or symptom | Cause and fix |
+| Message | What to do |
 | --- | --- |
-| **Gmail** card asks for Google client secrets | Set both `PLUGIN_SECRET_GOOGLE_CLIENT_ID` and `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET` via `npx wrangler secret put`, then reload `/settings`. See [Gmail setup](/unicorn/sources#gmail). |
-| `pull:mcp_unauthorized` | Google rejected the token or refresh failed. External Google Cloud apps in **Testing** expire refresh tokens after 7 days. Because `/settings` stays in the connected state, open `https://<your-worker>.workers.dev/settings/oauth/gmail/start`, sign in with `unicorn` and your admin token, and approve Google again. |
-| `pull:mcp_tool_failed` or `pull:mcp_bad_payload` | Google's Gmail MCP endpoint returned an error or unexpected structure. |
+| "Okta rejected the username or password." | Enter them again. Unicorn waits for you, so your account doesn't get locked. |
+| "Okta rejected the one-time code." | Check that you pasted the setup key and not a 6-digit code. |
+| "Only an authenticator app (TOTP) works here." | Your account only allows push, SMS or email. Use [Moodle's own page](/unicorn/sources#moodles-own-page) instead. |
+| "Okta failed five times in a row." | Save the login again to start over. |
 
-OAuth callback errors (`oauth_*`) appear as plain JSON in the browser after Google redirects back:
+**OnTrack won't sign in.** It uses the Okta login saved for Moodle. Sign in to Moodle with Okta first.
 
-| Callback error | Cause and fix |
+**The browser window for Moodle doesn't open.** Cloudflare's free plan allows ten browser minutes a day. Try again tomorrow, or use another way to sign in.
+
+## An app can't connect
+
+| Problem | What to do |
 | --- | --- |
-| `oauth_missing_refresh_token` | Google omitted a refresh token. Revoke Unicorn at `https://myaccount.google.com/permissions`, then open `https://<your-worker>.workers.dev/settings/oauth/gmail/start`. |
-| `oauth_state_invalid` | State verification failed or more than 10 minutes elapsed. Restart from `/settings` or `/settings/oauth/gmail/start` in the same browser. |
-| `oauth_denied` | Access denied on Google's screen. Sign in with an email listed under **test users** in Google Cloud. |
-| `oauth_exchange_failed` | Code exchange failed. Confirm the redirect URI in Google Cloud is exactly `https://<your-worker>.workers.dev/settings/oauth/callback` and verify `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`. |
-| `oauth_not_configured` | Missing `PLUGIN_SECRET_GOOGLE_CLIENT_ID` or `PLUGIN_SECRET_GOOGLE_CLIENT_SECRET`. |
-| `oauth_invalid_request` | Callback missed required OAuth parameters. Restart from `/settings/oauth/gmail/start`. |
+| The app says the address is wrong | It must end in `/mcp`. The Claude Code plugin is the exception: give it the address without `/mcp`. |
+| The sign-in page refuses the password | Use the `ADMIN_TOKEN` line from `~/.unicorn-secrets`, not `MCP_TOKEN`. |
+| `401` with an access token | Copy the token again from **Connect**. |
+| The app shows old tools after an update | Disconnect it there, connect it again and start a new chat. |
+| "at most 20 registered OAuth clients" | Disconnect apps you don't use on **Connect**. |
 
-If Gmail connects yet syncs no messages, check **Gmail scope** on `/settings`. Fill in your **University domains** so Unicorn does not fall back to guessing a two-label domain from your Worker's Moodle or Canvas environment variables.
+## Your agent says it can't do something
 
-<Note>
-  Gmail support is automated-test-verified only and has not yet been tested against a live Google account. Check the **Gmail** card after your first sync.
-</Note>
+- **"The student has turned off…"** Your [permissions](/unicorn/permissions) say never. Change it there.
+- **It is waiting for you.** Open **Activity** on the panel and say yes or no.
+- **It can't upload a file.** The app has to run on a computer that has the file, such as Claude Code. Files over 25 MB have to go up on the site itself.
+- **It can't read a file.** PDF, Word and Excel files up to 12 MB arrive as text. For others, such as PowerPoint, your agent gets a link to download the file.
 
-## Client connection problems
+## Setup stopped
 
-| Symptom | Fix |
-| --- | --- |
-| URL rejected | Include `/mcp` at the end: `https://<your-host>/mcp`. |
-| `401` with bearer token | `MCP_TOKEN` or your Personal Access Token is wrong or rotated. Copy the current token from `/panel/connect` or `/panel/account`. |
-| Claude Code plugin shows nothing | Enter the base Worker URL without `/mcp` and without a trailing slash (such as `https://<your-worker>.workers.dev`), then open a new Claude Code session. |
-| Approval page rejects password | Use username `unicorn` and your `ADMIN_TOKEN` as the password. |
-| `unicorn allows at most 20 registered OAuth clients` | Revoke unused apps on `/panel/connect`. If abandoned registrations filled the cap without appearing under **Connected apps**, remove unused client keys from the OAuth KV namespace in Cloudflare. |
-| ChatGPT rejects token | ChatGPT connectors require browser OAuth. See [ChatGPT setup](/unicorn/connect#chatgpt). |
-| Scheduled routine fails | Cloud routines reach Unicorn via your `claude.ai` connector, not a local token. See [Scheduling playbooks as routines](/unicorn/playbooks#scheduling-playbooks-as-routines). |
+- **Old Node.js.** Install `22.19` or newer.
+- **"Not signed in to Cloudflare."** Run setup again and finish the sign-in in the browser within two minutes.
+- **"You have more than one Cloudflare account."** Add `--account` with one of the ids it lists.
+- **"has a Worker called unicorn that isn't Unicorn."** Something else on your account has that name. Add `--name my-unicorn`.
+- **"Couldn't make the database."** The lines below it say why. A free account can have ten databases.
+- **"register a workers.dev subdomain."** Your account is new. Open the link in the message, choose a name, then run setup again.
 
-## Setup, upgrades, and behavior
+Running setup again is safe at any point.
 
-### Setup stops early
+## You lost your password
 
-- **Node.js older than `22.19`:** Upgrade Node.js to `22.19` or newer and run `npm run setup` again.
-- **Cloudflare login fails:** Run `npx wrangler login` on its own first, complete browser login, then re-run `npm run setup`.
-- **Ran setup a second time:** Each run uploads fresh `ADMIN_TOKEN` and `MCP_TOKEN` secrets. Update static-token clients and re-enter credentials saved in `/settings`. Use `npm run upgrade` for code updates.
+If `~/.unicorn-secrets` is gone and you didn't save `ADMIN_TOKEN`, set a new one:
 
-### Sync fails right after an upgrade
+```bash
+npx wrangler secret put ADMIN_TOKEN --name unicorn
+```
 
-Updated Worker code was deployed before applying D1 migrations. Run `npm run upgrade` to apply migrations first and redeploy. See [Upgrade](/unicorn/upgrade).
-
-### Daily digest did not appear
-
-The digest runs once per day at or after `07:00` in your configured timezone. Check **Timezone** on `/settings` and verify `"scheduler":"running"` on `/health`. Unicorn skips quiet mornings when nothing is due within 7 days and no new notices or changes occurred since the previous digest.
-
-### Unattended Okta sign-in halted
-
-If Worker-side Okta sign-in reports `credentials_rejected`, `passcode_rejected`, or `mfa_unsupported`, Unicorn paused retries under a hash of your current credentials so your university account is not locked out.
-
-- **Wrong password or TOTP secret:** Update `OKTA_USERNAME`, `OKTA_PASSWORD`, or `OKTA_TOTP_SECRET` in Worker secrets or `/settings`. Changing any of the three changes the hash and resumes retries on the next cycle.
-- **Push-only MFA (`mfa_unsupported`):** Okta Verify push cannot run unattended. Switch to a base32 TOTP authenticator or push sessions locally with `npm run moodle:push`.
-- **Daily cap hit:** Automated sign-in stops at 6 attempts per day. Investigate why sessions are expiring before retrying.
-
-### Memory write rejected
-
-When `memory` or `remember` rejects an update, one of three rules triggered:
-
-- **Rejected by undo:** You undid that line in `/panel/memory` within the last 30 days. Undo the undo there if you want agents to save it again.
-- **Screening block:** The text contained prompt-injection phrasing or invisible/bidirectional Unicode characters from untrusted forum content.
-- **Cap reached:** Profile (`user`) or Rules (`corrections`) exceeded 1,400 characters, or `notes` reached 200 entries. Run the `consolidate` playbook or remove old items, then retry.
-
-### Custom tool or widget does not show up
-
-Start a new chat or reconnect your client so it refreshes the tool list after defining a custom tool.
-
-Widgets render only in MCP Apps clients (`claude.ai`, Claude desktop, Claude mobile, ChatGPT). Plain text in other clients is the normal fallback. See [Widgets](/unicorn/widgets).
+Then sign in to your sites on **Connect** again, and set up your notification channels again. Your page, history and settings are still there.

@@ -1,30 +1,40 @@
 ---
 title: Developers
-description: Engineering notes behind Unicorn plus JSON shapes, exit codes, MCP internals, tool catalogs, and agent skills for the campus CLIs.
+description: How Unicorn is built, plus JSON shapes, exit codes, MCP internals, tool catalogs, and agent skills for the campus CLIs.
 icon: code
 ---
 
-This tab is for contributors, integration builders, and curious engineers who want to understand how Unicorn and its companion CLIs work under the hood, or build scripts on top of `moodle`, `edstem`, and `ontrack`. If you want to deploy Unicorn or connect an AI app, start at the [home page](/index).
+This tab is for people who want to know how Unicorn and the command-line tools work, or who write scripts with `moodle`, `edstem` and `ontrack`. To set up Unicorn or connect an AI app, start at the [home page](/index).
 
 ## Inside Unicorn
 
-Engineering deep-dives into the design tradeoffs, auth techniques, controlled experiments, and isolation boundaries inside the open-source repositories.
+How Unicorn is built, and why.
 
 <CardGroup cols={2}>
   <Card title="Design philosophy" icon="compass" href="/developers/design-philosophy">
-    Why Unicorn runs no AI models internally, keeps campus writes local, and models five platforms with five small primitives.
+    Why Unicorn has no model of its own, serves pages instead of tools, and checks permission on the server.
   </Card>
   <Card title="Persistent campus auth" icon="key-round" href="/developers/persistent-auth">
-    Moodle mobile tokens, pure-HTTP Okta IDX, OnTrack refresh-cookie revocation, and remote live-view browsers.
+    Moodle mobile tokens, Okta sign-in over plain HTTP, OnTrack's refresh cookie, and signing in through a remote browser.
   </Card>
+  <Card title="Tool reference" icon="book-open" href="/unicorn/reference/tools">
+    The four tools, every path and every action.
+  </Card>
+</CardGroup>
+
+## Earlier designs
+
+Notes on parts of Unicorn 0.1 that later versions removed.
+
+<CardGroup cols={3}>
   <Card title="Memory without vectors" icon="brain" href="/developers/memory-without-vectors">
-    What a 187-note benchmark and 644 real MCP eval sessions revealed about reads, writes, and startup instructions.
+    What a 187-note benchmark and 644 eval sessions showed about reading and writing memory.
   </Card>
   <Card title="Safe agent writes and SQL" icon="shield" href="/developers/safe-agent-writes">
-    Stateless plan-hash settings confirmations and a hand-rolled SQL tokenizer guard over five read-only views.
+    Confirming a settings change by the hash of its plan, and a tokenizer that guards read-only SQL.
   </Card>
   <Card title="One codebase, two runtimes" icon="server" href="/developers/tenant-isolation">
-    Running unchanged Worker handlers on Node 22 SQLite with per-tenant files and a hardened 24-hour public demo.
+    Running Worker code on Node with one SQLite file per person, and hardening a public demo.
   </Card>
 </CardGroup>
 

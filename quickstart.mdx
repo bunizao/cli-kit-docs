@@ -1,39 +1,36 @@
 ---
 title: Quickstart
-description: Deploy Unicorn on a free Cloudflare account for AI memory across courses, or install a standalone CLI for live Moodle, Ed Discussion, or OnTrack commands.
+description: Set up Unicorn for your AI app, or install a command-line tool for Moodle, Ed Discussion or OnTrack.
 icon: rocket
 ---
 
-Pick the path that fits what you want to do first. You can start with Unicorn in the cloud, start with a local CLI in your terminal, or use both together.
+Set up Unicorn if you want your AI app to work with your units. Install a command-line tool if you work in a terminal. [Which one to use](/choose-a-surface) compares them.
 
-If you want to see Unicorn before installing anything, open the [live demo](https://try-unicorn.tuuhub.com/login?next=%2Fpanel). It gives you an isolated sample semester for 24 hours with nothing to configure.
+## Set up Unicorn
 
-## Deploy Unicorn on Cloudflare
-
-Requires Node.js `22.19` or newer and a free Cloudflare account.
+You need Node.js `22.19` or newer and a free [Cloudflare account](https://dash.cloudflare.com/sign-up).
 
 <Steps>
-  <Step title="Clone the repository">
-    ```bash
-    git clone https://github.com/TuuHub/unicorn.git
-    cd unicorn
-    ```
-  </Step>
   <Step title="Run setup">
     ```bash
-    npm run setup
+    npx @tuuhub/unicorn setup
     ```
 
-    Setup creates your Cloudflare Worker and D1 database, prints your admin token, and walks you through connecting your first source. You can also let a coding agent run the setup for you using the [agent setup guide](/unicorn/agent-setup).
+    A browser window opens for you to sign in to Cloudflare. Setup then prints your password and opens your panel.
   </Step>
-  <Step title="Connect your AI client">
-    Open your Worker URL in a browser to sign in to `/panel`, add your sources, and copy the `/mcp` address into Claude, ChatGPT, Claude Code, or Cursor. See [Connect your agent](/unicorn/connect).
+  <Step title="Sign in to your sites">
+    Open the panel and sign in to Moodle, Ed Discussion and OnTrack on **Connect**. See [Sign in to your sites](/unicorn/sources).
+  </Step>
+  <Step title="Add it to your AI app">
+    Copy the address on **Connect** into Claude, ChatGPT or another app, and ask what's due this week. See [Connect your AI app](/unicorn/connect).
   </Step>
 </Steps>
 
-## Install a standalone CLI
+If you use a coding agent, it can [run the setup for you](/unicorn/agent-setup).
 
-Use the standalone CLIs for live terminal commands, local file downloads, and assignment uploads. Minimum runtime versions:
+## Install a command-line tool
+
+Each tool covers one site and runs on your computer. Minimum versions:
 
 | Tool | Node.js | Bun |
 | --- | --- | --- |
@@ -89,15 +86,17 @@ Use the standalone CLIs for live terminal commands, local file downloads, and as
   </Step>
 </Steps>
 
-<Note>
-  A unified `@tuuhub/unicorn` CLI is planned so you can install one binary for Moodle, Ed Discussion, OnTrack, and cloud setup. It is not published on npm yet. See [CLI status](/unicorn/cli).
-</Note>
-
 <Columns cols={2}>
-  <Card title="Unicorn overview" icon="sparkles" href="/unicorn/index">
-    How hourly sync, memory, shared notes, and `/panel` work together.
+  <Card title="Moodle CLI" icon="graduation-cap" href="/moodle/index">
+    Deadlines, grades, forums, downloads and submissions.
   </Card>
-  <Card title="Choose a surface" icon="split" href="/choose-a-surface">
-    Decide between the CLIs, remote MCP, and the web panel.
+  <Card title="Ed Discussion CLI" icon="message-square" href="/edstem/index">
+    Threads, lessons, grades, files and quiz slides.
+  </Card>
+  <Card title="OnTrack CLI" icon="list-checks" href="/ontrack/index">
+    Tasks, task chats, downloads and teaching roles.
+  </Card>
+  <Card title="Unicorn" icon="sparkles" href="/unicorn/index">
+    All three sites in the AI app you already use.
   </Card>
 </Columns>

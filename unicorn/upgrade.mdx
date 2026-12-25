@@ -1,148 +1,54 @@
 ---
-title: "Upgrade"
-description: "Back up your D1 database, pull a new Unicorn release, apply migrations before deploying, or roll back safely."
+title: "Update Unicorn"
+description: "Get a new version, move from the older Unicorn with memory and playbooks, or go back."
+sidebarTitle: "Update"
 icon: refresh-cw
 ---
 
-Running `npm run upgrade` inside your cloned Unicorn repository applies pending remote D1 migrations first and then deploys the updated Worker. Your synced items, change history, sources, plans, notes, memory, 30-day activity log, and connected apps stay intact.
-
-On a [hosted server](/unicorn/hosted), pull the new image or rebuild `dist/server.mjs` and restart. Tenant migrations run on startup.
-
-## Versions
-
-Unicorn carries one product version (such as `0.1.0`) shared by the Worker, Node server, panel, and GitHub release tags (`v0.1.0`).
-
-Two internal numbers track subsystem designs:
-
-| Field | Example | Meaning |
-| --- | --- | --- |
-| `memory` | `5.2` | Memory design version. Major increments when the data model or agent contract changes, minor for behavior updates within it. |
-| `schema` | `24` | Latest SQL migration expected by this build. If the database is behind, apply migrations first via `npm run upgrade`. |
-
-`/health` returns all three plus `build` (the Cloudflare deployment ID) so two deploys of the same version stay distinguishable:
-
-```json
-{ "status": "ready", "version": "0.1.0", "memory": "5.2", "schema": 24, "build": "4f1c…", "database": true, "scheduler": "running" }
+```bash
+npx @tuuhub/unicorn@latest upgrade
 ```
 
-The sign-in page shows the version at the end of its status line. Hover over it to view the build ID.
+It works from any computer where you can sign in to your Cloudflare account. Your sign-ins, connected apps, page and settings stay. If you already have the newest version, it says so and changes nothing.
 
-## Upgrade a Cloudflare deployment
+If you set Unicorn up from a copy of the repository, use this command too. You don't need the copy any more.
 
-<Steps>
-  <Step title="Back up your D1 database">
-    ```bash
-    npx wrangler d1 export unicorn --remote --output backup.sql
-    ```
+## From Unicorn with memory and playbooks
 
-    Cloudflare's free plan does not include point-in-time restore, so keep `backup.sql` until you verify the upgraded Worker.
-  </Step>
-  <Step title="Pull updates and install dependencies">
-    Because `npm run setup` writes your personal `database_id` into `wrangler.jsonc`, `git pull` can conflict if the new release also changes `wrangler.jsonc`. Save your `database_id` or run `git stash` before pulling:
+Unicorn used to keep memory entries, playbooks, briefs and shared notes, and read Canvas and Gmail. This version replaces all of that with direct access to Moodle, Ed Discussion and OnTrack, and [one page about you](/unicorn/your-page).
 
-    ```bash
-    git pull
-    npm install
-    ```
+1. Your old memory, notes, plans and briefs stay in the database, and **Export** under **Settings**, **Deployment** still downloads them. To keep a copy from before the update too, open `/panel/export` first.
+2. Update as above.
+3. In Claude, ChatGPT or another app, start a new chat. Apps that keep an old list of tools need to be disconnected and [connected again](/unicorn/connect).
+4. On **Connect**, [sign in to OnTrack](/unicorn/sources#ontrack) if your units use it.
 
-    If you stashed local edits, run `git stash pop` afterward. On a conflict in `wrangler.jsonc`, keep your own `database_id` and accept every other upstream change.
-  </Step>
-  <Step title="Apply migrations and deploy">
-    ```bash
-    npm run upgrade
-    ```
+What changed for you:
 
-    This runs `wrangler d1 migrations apply unicorn --remote` followed by `wrangler deploy`. A running scheduler stays active across normal deploys.
-  </Step>
-  <Step title="Verify health">
-    Check `https://<your-worker>.workers.dev/health` and confirm HTTP `200` with `"status": "ready"`, `"database": true`, `"scheduler": "running"`, and the new `"version"`. Then ask a connected client to check Unicorn's status.
-  </Step>
-</Steps>
+| Before | Now |
+| --- | --- |
+| Memory, notebook, plans | [Your page](/unicorn/your-page) |
+| Morning brief and digest | [Notifications](/unicorn/panel#notifications), and asking what changed |
+| Playbooks | Ask in your own words, or [wake your agent](/unicorn/connect#wake-your-agent) |
+| Canvas, Gmail and custom feeds | Not read any more. Their old items leave the panel. |
+| Cards inside Claude and ChatGPT | Text answers |
+| Custom SQL tools and the admin address | Gone |
 
-## Trigger a manual sync
+## Go back
 
-Run a sync now instead of waiting for the next hour:
-
-- Open `/settings`, expand **Maintenance**, and click **Sync now**.
-- Or call `/sync` with your admin token:
+An update ends with the commands that undo it, for your account and that moment. The first one brings back the version you had:
 
 ```bash
-curl -X POST https://<your-worker>.workers.dev/sync -H "Authorization: Bearer <your-admin-token>"
+npx wrangler rollback <version-id> --name unicorn
 ```
 
-HTTP `200` means every configured source succeeded. HTTP `207` means at least one source returned an error, named in the JSON body.
+That is usually enough, because an older version can read an updated database.
 
-## Why migrations must run first
-
-The new Worker's hourly sync reads tables and columns added by the latest migrations. Deploying new code before migrating causes syncs to fail until migrations run. Migrating first keeps the running Worker working while additive changes land.
-
-Never upgrade with `npx wrangler deploy` alone. Always run `npm run upgrade`, or apply remote migrations before deploying.
-
-Check which migrations are already applied:
+If the update changed the database, there is a second one that puts the database back too:
 
 ```bash
-npx wrangler d1 migrations list unicorn --remote
+npx wrangler d1 time-travel restore unicorn --bookmark <bookmark>
 ```
 
-Recorded migrations are never applied twice.
-
-## Upgrading from very old releases (migration 0011 or earlier)
-
-Early Unicorn versions ran an internal AI agent inside the Worker on an older schema. Upgrading from migration `0011` or earlier to the current schema (`0024`) also:
-
-- Removes old agent conversations, notification queues, and job rows (keep `backup.sql` if you need them).
-- Preserves your `remember` corrections, synced items, plans, briefs, sources, and settings.
-- Migrates change history into the current format and removes noisy legacy counter events (views, votes, stars, replies) while keeping real changes and sequence numbers intact.
-- Adds custom tools, encrypted `/settings` credentials, memory v5, notebook, and agent wake-ups.
-- Removes the old `AgentSession` class from the Worker.
-
-Old model and notifier Worker secrets are no longer read. Check which ones exist with `npx wrangler secret list` and delete any obsolete entries:
-
-```bash
-npx wrangler secret list
-npx wrangler secret delete AI_API_KEY
-npx wrangler secret delete TELEGRAM_BOT_TOKEN
-npx wrangler secret delete TELEGRAM_CHAT_ID
-npx wrangler secret delete NOTIFIER_URL
-npx wrangler secret delete RESEND_API_KEY
-npx wrangler secret delete EMAIL_FROM
-npx wrangler secret delete EMAIL_TO
-```
-
-Keep `ADMIN_TOKEN`, `MCP_TOKEN`, and your active source credentials.
-
-## Roll back
-
-SQL migrations only move forward, and `backup.sql` cannot overwrite an already-migrated database. To roll back, restore `backup.sql` into a fresh D1 database and point the previous checkout at it while keeping your original `unicorn` database untouched:
-
-<Steps>
-  <Step title="Create and populate a rollback database">
-    ```bash
-    npx wrangler d1 create unicorn-rollback
-    npx wrangler d1 execute unicorn-rollback --remote --file backup.sql
-    ```
-
-    Copy the printed `database_id`.
-  </Step>
-  <Step title="Check out the previous commit">
-    ```bash
-    git checkout <previous-commit>
-    ```
-  </Step>
-  <Step title="Point wrangler.jsonc at the rollback database">
-    Set `database_name` to `unicorn-rollback` and `database_id` to the new ID.
-
-    If rolling back to a pre-memory-layer release (migration `0011` or earlier), append this entry to `migrations` in `wrangler.jsonc` because Cloudflare already deleted the old class:
-
-    ```json
-    { "tag": "v4", "new_sqlite_classes": ["AgentSession"] }
-    ```
-  </Step>
-  <Step title="Deploy the previous version">
-    ```bash
-    npx wrangler deploy
-    ```
-  </Step>
-</Steps>
-
-Rollback restores database contents from `backup.sql` only. Deleted conversation state from pre-0012 releases cannot be restored.
+<Warning>
+  This throws away everything Unicorn saved after the update. Cloudflare keeps the older state for 7 days on the free plan.
+</Warning>
